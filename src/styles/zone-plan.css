@@ -1,0 +1,638 @@
+/* Prompt 18 (Itzik 2.12.2026): "התוכנית שלי". A wizard of four steps and the goals that come out of it.
+   One question on a screen, big numbers, few colours. The page's own tokens: readable by day and by night. */
+
+.pl {
+  display: grid;
+  gap: 16px;
+  max-width: 880px;
+  margin-inline: auto;
+}
+/* a number is always written left to right, and its figures keep one width so nothing jumps while typing */
+.pl-num,
+.pl-eq,
+.pl-input {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+.pl-num {
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the wizard */
+.pl-wizard {
+  display: grid;
+  gap: 22px;
+  max-width: 560px;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 36px);
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.pl-progress {
+  display: grid;
+  gap: 8px;
+}
+.pl-progress-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.pl-progress-bar i {
+  height: 6px;
+  border-radius: 99px;
+  background: rgb(var(--g) / 0.16);
+  transition: background-color 260ms var(--ease);
+}
+.pl-progress-bar i.is-done {
+  background: var(--gold);
+}
+.pl-progress-bar i.is-now {
+  background: linear-gradient(90deg, var(--gold-hi6), var(--gold-lo2));
+}
+.pl-progress span {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.pl-step-body {
+  display: grid;
+  gap: 10px;
+  animation: pl-in 260ms var(--ease) both;
+}
+@keyframes pl-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.pl-q {
+  font-size: clamp(26px, 4.4vw, 34px);
+  font-weight: 900;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--text);
+  outline: none;
+}
+.pl-lead {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.pl-fields {
+  display: grid;
+  gap: 20px;
+  margin-block-start: 10px;
+}
+.pl-field {
+  display: grid;
+  gap: 8px;
+}
+.pl-label {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+.pl-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pl-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  /* the sum of money reads left to right: the sign first, then the figures */
+  direction: ltr;
+}
+.pl-sign {
+  position: absolute;
+  inset-block: 0;
+  left: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.pl-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text);
+  transition:
+    border-color var(--t) var(--ease),
+    box-shadow var(--t) var(--ease);
+}
+.pl-input::placeholder {
+  font-weight: 600;
+  color: var(--text-faint);
+}
+.pl-input:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgb(var(--g) / 0.18);
+}
+.pl-field.is-big .pl-input {
+  min-height: 76px;
+  border-radius: 22px;
+  font-size: clamp(30px, 8vw, 42px);
+  font-weight: 900;
+}
+.pl-field.is-big .pl-sign {
+  font-size: 28px;
+}
+.pl-field.has-error .pl-input {
+  border-color: #b3261e;
+}
+html[data-mode='night'] .pl-field.has-error .pl-input {
+  border-color: #ffb4ab;
+}
+.pl-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease),
+    transform 120ms var(--ease);
+}
+.pl-step svg {
+  width: 20px;
+  height: 20px;
+}
+.pl-step:hover:not([disabled]) {
+  border-color: var(--line-gold);
+  background: rgb(var(--g) / 0.1);
+}
+.pl-step:active:not([disabled]) {
+  transform: scale(0.94);
+}
+.pl-step[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pl-hint {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.pl-example {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  justify-self: start;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px dashed var(--line-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.pl-example svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-block-start: 2px;
+  color: var(--gold-soft);
+}
+.pl-error {
+  min-height: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #b3261e;
+}
+.pl-error:empty {
+  display: none;
+}
+html[data-mode='night'] .pl-error {
+  color: #ffb4ab;
+}
+.pl-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: 4px;
+}
+.pl-actions .btn {
+  min-height: 52px;
+}
+/* step 1 has no "חזרה": "הבא" takes the row */
+.pl-actions > span {
+  display: none;
+}
+.pl-actions > span + .btn-gold {
+  max-width: none;
+}
+.pl-actions .btn-gold {
+  flex: 1;
+  max-width: 260px;
+  justify-content: center;
+}
+.pl-note {
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the goals */
+.pl-goals {
+  display: grid;
+  gap: 20px;
+}
+.pl-head h1 {
+  font-size: clamp(28px, 4.4vw, 40px);
+  font-weight: 900;
+  line-height: 1.12;
+  color: var(--text);
+}
+.pl-head p {
+  margin-block-start: 6px;
+  font-size: 17.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.pl-head p .pl-num {
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  animation: pl-in 320ms var(--ease) both;
+}
+.pl-card:nth-child(2) {
+  animation-delay: 50ms;
+}
+.pl-card:nth-child(3) {
+  animation-delay: 100ms;
+}
+.pl-card:nth-child(4) {
+  animation-delay: 150ms;
+}
+.pl-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.pl-card-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: rgb(var(--g) / 0.12);
+  color: var(--gold-soft);
+}
+.pl-card-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.pl-card h2 {
+  flex: 1;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-how-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color var(--t) var(--ease),
+    background-color var(--t) var(--ease);
+}
+.pl-how-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--gold-soft);
+}
+.pl-how-btn:hover,
+.pl-how-btn[aria-expanded='true'] {
+  border-color: var(--line-gold);
+  background: rgb(var(--g) / 0.1);
+}
+.pl-chev {
+  transition: transform 220ms var(--ease);
+}
+.pl-how-btn[aria-expanded='true'] .pl-chev {
+  transform: rotate(180deg);
+}
+.pl-week {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.pl-big {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 9vw, 54px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.pl-week span {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.pl-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.pl-spread > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.pl-spread dt {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.pl-spread dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-how {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px dashed var(--line-strong);
+  animation: pl-in 220ms var(--ease) both;
+}
+.pl-how ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-how li {
+  display: grid;
+  gap: 3px;
+}
+.pl-how li span {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.pl-eq {
+  justify-self: end;
+  font-size: 15.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--gold-soft);
+}
+
+/* the agent's own numbers */
+.pl-inputs {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.pl-inputs h2 {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-inputs-lead {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.pl-rows {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-row + .pl-row {
+  border-top: 1px solid var(--line);
+}
+.pl-row-btn,
+.pl-row.is-read {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  font-family: inherit;
+  text-align: start;
+  color: var(--text);
+}
+.pl-row-btn {
+  border-radius: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t) var(--ease);
+}
+.pl-row-btn:hover {
+  background: rgb(var(--g) / 0.07);
+}
+.pl-row-label {
+  display: grid;
+  justify-items: start;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+.pl-row-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-row-pen {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--gold-soft);
+}
+.pl-row-edit {
+  display: grid;
+  gap: 10px;
+  padding: 12px 4px;
+}
+.pl-row-edit .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+.pl-reset {
+  justify-self: center;
+  min-height: 44px;
+  color: var(--text-dim);
+}
+.pl-confirm {
+  display: grid;
+  gap: 16px;
+}
+.pl-confirm p {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.pl-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pl-confirm-actions .btn {
+  flex: 1 1 150px;
+  min-height: 48px;
+  justify-content: center;
+}
+.pl-danger {
+  border: 1px solid #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.pl-danger:hover {
+  background: #9a1f18;
+}
+
+/* the manager's view: the same plan, for reading only */
+.pl-viewer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.pl-viewer svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 3px;
+  color: var(--gold-soft);
+}
+.pl-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: clamp(28px, 6vw, 48px) 20px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: center;
+}
+.pl-empty h1 {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--text);
+}
+.pl-empty p {
+  font-size: 17px;
+  color: var(--text-dim);
+}
+.zn-soon-go {
+  min-height: 48px;
+}
+.zn-chip.is-open {
+  box-shadow: inset 0 0 0 1px var(--line-gold);
+}
+.pl :is(button, a):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-step-body,
+  .pl-card,
+  .pl-how {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ a phone */
+@media (max-width: 720px) {
+  .pl-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pl-wizard {
+    padding: 20px 16px;
+    border-radius: 26px;
+  }
+  .pl-actions .btn-gold {
+    max-width: none;
+  }
+  .pl-step {
+    width: 48px;
+    height: 48px;
+  }
+  .pl-row-val {
+    font-size: 17px;
+  }
+  .zn-soon-go {
+    width: 100%;
+    justify-content: center;
+  }
+}

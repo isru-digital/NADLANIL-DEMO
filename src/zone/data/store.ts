@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { SCHEMA_VERSION, seed, upgrade } from './schema'
 import type { ModuleId, Role, ZoneData, ZoneEnvelope } from './schema'
+import { emptyPlan } from '../plan/planMath'
+import type { PlanData } from '../plan/planMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -81,7 +83,16 @@ export const zoneActions = {
     if (env.data.role !== role) commit({ ...env.data, role })
   },
   /** A module writes its own slot through here, and nothing else of the data. */
-  async setModule(id: ModuleId, value: unknown) {
+  /** "התוכנית שלי": the wizard and the goals screen keep the plan through here, marked as demo data. */
+  async setPlan(plan: PlanData) {
+    commit({ ...env.data, modules: { ...env.data.modules, plan: { ...plan, demo: env.demo, updatedAt: Date.now() } } })
+  },
+  /** "התחלה מחדש" of the plan: only the plan goes back to empty, the rest of the zone stays. */
+  async resetPlan() {
+    const { plan: _gone, ...rest } = env.data.modules
+    commit({ ...env.data, modules: rest })
+  },
+  async setModule(id: Exclude<ModuleId, 'plan'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -90,6 +101,12 @@ export const zoneActions = {
     env = fresh()
     listeners.forEach((l) => l())
   },
+}
+
+const NO_PLAN = emptyPlan()
+/** The agent's plan. Before anything was typed it is the empty plan (the same object each time). */
+export function usePlan(): PlanData {
+  return useZone((d) => d.modules.plan ?? NO_PLAN)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */

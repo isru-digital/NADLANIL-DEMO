@@ -17,6 +17,8 @@ export type ZoneScreenDef = {
   short?: string
   icon: LucideIcon
   role?: Role
+  /** true once the screen is built: it no longer shows a "בקרוב" page */
+  built?: boolean
   line: string
   points: string[]
 }
@@ -27,7 +29,8 @@ export const SCREENS: ZoneScreenDef[] = [
     id: 'plan',
     title: 'התוכנית שלי',
     icon: Target,
-    role: 'agent',
+    // open to both roles: a manager sees the agent's plan (prompt 18), the data stays the agent's
+    built: true,
     line: 'התוכנית העסקית והיעדים, במקום אחד.',
     points: ['יעד שנתי שמתפרק לחודשים ולשבועות', 'מה צריך לקרות השבוע כדי לעמוד ביעד', 'התקדמות מול היעד, במבט אחד'],
   },

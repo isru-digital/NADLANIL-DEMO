@@ -5,7 +5,10 @@
  * `migrations` that turns the shape before it into the new one. Whatever a browser already holds is then carried
  * forward step by step, and nothing a person entered is lost.
  */
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
+
+import { normalizePlan } from '../plan/planMath'
+import type { PlanData } from '../plan/planMath'
 
 /** The two roles of the office's area. In the demo the role is a switch; see roles.ts for what a real server must do. */
 export type Role = 'agent' | 'manager'
@@ -29,7 +32,10 @@ export type ZoneData = {
   /** the office's people */
   agents: ZoneAgent[]
   /** one slot per module; a module defines its own shape when it is built (and raises SCHEMA_VERSION) */
-  modules: Partial<Record<ModuleId, unknown>>
+  modules: Partial<Record<Exclude<ModuleId, 'plan'>, unknown>> & {
+    /** "התוכנית שלי" (version 2): what the agent typed in the wizard. The goals are computed, never kept. */
+    plan?: PlanData
+  }
 }
 
 /** What is actually written to storage: the data, wrapped with its version and a clear mark that it is demo data. */
@@ -56,11 +62,17 @@ export function seed(): ZoneData {
 }
 
 /**
- * migrations[n] turns data of version n into data of version n + 1. Empty for now: version 1 is the first shape.
- * Example for the day the plan module arrives:
- *   1: (old) => ({ ...old, modules: { ...old.modules, plan: { goals: [] } } }),
+ * migrations[n] turns data of version n into data of version n + 1.
+ *   1 -> 2 (prompt 18): the plan module got its shape. Whatever stood in its slot is read as a plan, or dropped if it
+ *   is not one. Everything else of the data is carried over as it is.
  */
-export const migrations: Record<number, (old: any) => any> = {}
+export const migrations: Record<number, (old: any) => any> = {
+  1: (old) => {
+    const modules = { ...(old?.modules ?? {}) }
+    if ('plan' in modules) modules.plan = normalizePlan(modules.plan)
+    return { ...old, modules }
+  },
+}
 
 /** Brings whatever was read from storage up to the current version, or says it cannot be used (null). */
 export function upgrade(raw: unknown): ZoneEnvelope | null {
@@ -84,7 +96,7 @@ export function upgrade(raw: unknown): ZoneEnvelope | null {
     data: {
       role: data.role === 'manager' ? 'manager' : 'agent',
       agents: Array.isArray(data.agents) ? data.agents : base.agents,
-      modules: data.modules && typeof data.modules === 'object' ? data.modules : {},
+      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}) } : {},
     },
   }
 }

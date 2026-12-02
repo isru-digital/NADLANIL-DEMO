@@ -175,7 +175,7 @@ for (const dev of [
         hello: root.querySelector('h1')?.textContent.trim(),
         chip: root.querySelector('.zn-hero [data-chip="soon"]')?.textContent.trim(),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === 'בקרוב' && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (a.dataset.tile === 'plan' ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
@@ -183,7 +183,7 @@ for (const dev of [
       }
     })
     check(`${t}: the agent's home says hello by name and says "בקרוב", it is not an empty page`, /^שלום, \S+$/.test(home.hello ?? '') && home.chip === 'בקרוב', home.hello)
-    check(`${t}: the home has a tile for each module that has no place in the menu, each marked "בקרוב"`, JSON.stringify(home.tiles) === JSON.stringify(['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']) && home.allSoon && home.cut === 0 && home.small === 0, home.tiles)
+    check(`${t}: the home has a tile for each module that has no place in the menu, each marked "בקרוב" (and "פתוח" on the one that is built, the plan)`, JSON.stringify(home.tiles) === JSON.stringify(['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']) && home.allSoon && home.cut === 0 && home.small === 0, home.tiles)
     check(`${t}: the zone says that its data is demo data`, /נתוני דמו/.test(home.foot), home.foot)
     check(`${t}: no dashes in the zone's words`, !/[–—]/.test(home.text))
     for (const [name, sel, need] of [
@@ -209,8 +209,11 @@ for (const dev of [
     await shot('2-agent-home')
 
     // every screen that is not built yet: a "בקרוב" page with what will be there, never an empty page
+    // "התוכנית שלי" is built since prompt 18: the menu opens the plan itself, not a "בקרוב" page
+    await page.evaluate((sel) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === 'התוכנית שלי').click(), NAV)
+    await wait(500)
+    check(`${t}: the menu's "התוכנית שלי" opens the plan (built in prompt 18), and is the open line`, (await path()) === '/app/zone/plan' && (await page.evaluate(() => !!document.querySelector('[data-plan-screen]') && !document.querySelector('[data-soon]'))) && JSON.stringify((await menu()).active) === JSON.stringify(['התוכנית שלי']))
     const agentScreens = [
-      ['plan', 'התוכנית שלי'],
       ['listings', 'מודעות ונכסים'],
       ['learn', 'למידה'],
       ['activity', 'רישום פעילות יומי'],
@@ -220,7 +223,7 @@ for (const dev of [
       ['alerts', 'התראות'],
       ['profile', 'הפרופיל שלי'],
     ]
-    for (const [id, title] of agentScreens.slice(0, 3)) {
+    for (const [id, title] of agentScreens.slice(0, 2)) {
       // through the menu itself
       await page.evaluate((sel, label) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === label).click(), NAV, title)
       await wait(500)
@@ -234,7 +237,7 @@ for (const dev of [
       check(`${t}: /app/zone/${id}: "${title}", "בקרוב", one line and three points of what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.line.length > 8 && s.points === 3 && s.icon && s.back === 'חזרה לבית' && s.h > 300 && s.cut === 0, s)
       check(`${t}: /app/zone/${id} does not scroll sideways`, (await sideways()) <= 0)
     }
-    await go('/app/zone/plan')
+    await go('/app/zone/listings')
     for (const [name, sel, need] of [
       ['the title', '[data-soon] h1', 3],
       ['the line', '[data-soon] .zn-soon-line', 4.5],
@@ -244,7 +247,7 @@ for (const dev of [
       const c = await contrastOf(page, sel)
       check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
     }
-    await shot('3-soon-plan')
+    await shot('3-soon-listings')
     await page.$eval('[data-act="soon-home"]', (a) => a.click())
     await wait(450)
     check(`${t}: "חזרה לבית" on a "בקרוב" page leads home`, (await path()) === '/app/zone')
@@ -310,11 +313,11 @@ for (const dev of [
     }
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 1 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 2 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
-    await go('/app/zone/plan')
+    await go('/app/zone/listings')
     check(`${t}: a manager who types an agent's screen is sent to the manager's first screen`, (await path()) === '/app/zone/team', await path())
     await go('/app/zone')
     check(`${t}: the zone's own address leads a manager to "צוות"`, (await path()) === '/app/zone/team', await path())
@@ -334,12 +337,12 @@ for (const dev of [
       await go('/app/zone')
       check(`${t}: with ${name} in storage the zone still opens, on its example data`, (await page.evaluate(() => !!document.querySelector('[data-zone-home]'))) && (await path()) === '/app/zone')
     }
-    await page.evaluate(() => localStorage.setItem('nadlanup-zone', JSON.stringify({ version: 1, demo: true, savedAt: 1, data: { role: 'manager', agents: [{ id: 'x', name: 'בדיקה', city: '', role: 'agent', demo: true }], modules: { plan: { kept: 7 } } } })))
+    await page.evaluate(() => localStorage.setItem('nadlanup-zone', JSON.stringify({ version: 1, demo: true, savedAt: 1, data: { role: 'manager', agents: [{ id: 'x', name: 'בדיקה', city: '', role: 'agent', demo: true }], modules: { activity: { kept: 7 } } } })))
     await go('/app/zone')
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds is read and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.plan?.kept === 7 && kept.version === 1, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to version 2 and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.activity?.kept === 7 && kept.version === 2, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()
@@ -352,7 +355,7 @@ const files = zoneFiles('src/zone')
 const touching = files.filter((f) => /localStorage|sessionStorage/.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')))
 check('code: only the data layer (src/zone/data/store.ts) touches the browser storage; no screen does', JSON.stringify(touching) === JSON.stringify(['src/zone/data/store.ts']), touching)
 const schema = readFileSync('src/zone/data/schema.ts', 'utf8')
-check('code: the data has a version number and a place for the steps between versions', /export const SCHEMA_VERSION = 1\b/.test(schema) && /export const migrations/.test(schema) && /demo: true/.test(schema))
+check('code: the data has a version number and a place for the steps between versions', /export const SCHEMA_VERSION = \d+\b/.test(schema) && /1: \(old\) =>/.test(schema) && /export const migrations/.test(schema) && /demo: true/.test(schema))
 const roles = readFileSync('src/zone/roles.ts', 'utf8')
 check('code: a note says that the permissions are interface only and that a real server must enforce them', /INTERFACE/.test(roles) && /checked on the SERVER/.test(roles))
 check('code: the zone does not touch the CRM', !files.some((f) => /from '\.\.\/(\.\.\/)?crm\//.test(readFileSync(f, 'utf8'))))

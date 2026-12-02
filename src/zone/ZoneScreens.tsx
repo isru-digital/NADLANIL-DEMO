@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Hourglass, Sparkles } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
@@ -5,9 +6,10 @@ import { brokerById } from '../data/demo'
 import { useRole } from './roles'
 import { HOME_TILES, ZONE, homeOf, screenById } from './zoneNav'
 import type { ZoneScreenDef } from './zoneNav'
+import PlanScreen from './plan/PlanScreen'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
-export function Soon({ screen }: { screen: ZoneScreenDef }) {
+export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
   const { role } = useRole()
   return (
     <section className="zn-soon" data-soon={screen.id}>
@@ -30,6 +32,7 @@ export function Soon({ screen }: { screen: ZoneScreenDef }) {
           </li>
         ))}
       </ul>
+      {children}
       <Link to={homeOf(role)} className="btn btn-ghost zn-soon-back" data-act="soon-home">
         {role === 'manager' ? 'חזרה לצוות' : 'חזרה לבית'} <ArrowLeft aria-hidden />
       </Link>
@@ -63,7 +66,9 @@ function AgentHome() {
                 </span>
                 <strong>{s.title}</strong>
                 <small>{s.line}</small>
-                <em className="zn-chip is-sm">בקרוב</em>
+                <em className={`zn-chip is-sm${s.built ? ' is-open' : ''}`} data-chip={s.built ? 'open' : 'soon'}>
+                  {s.built ? 'פתוח' : 'בקרוב'}
+                </em>
               </Link>
             </li>
           )
@@ -88,5 +93,15 @@ export function ZoneScreen() {
   const { role } = useRole()
   const screen = screenById(id)
   if (!screen || (screen.role && screen.role !== role)) return <Navigate to={homeOf(role)} replace />
+  if (screen.id === 'plan') return <PlanScreen />
+  // until the managers' own screen is built, "צוות" already leads to the one plan there is: the example agent's
+  if (screen.id === 'team')
+    return (
+      <Soon screen={screen}>
+        <Link to={`${ZONE}/plan`} className="btn btn-gold zn-soon-go" data-act="team-plan">
+          לתוכנית של {brokerById(CURRENT_BROKER_ID).name} <ArrowLeft aria-hidden />
+        </Link>
+      </Soon>
+    )
   return <Soon screen={screen} />
 }
