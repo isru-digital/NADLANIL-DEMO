@@ -38,6 +38,8 @@ const KEYS = [
   'nadlanup-match-shown-v1',
   'nadlanup-referrals-sent-v1',
   'nadlanup-sim-interest-v1',
+  // 1.12.2026: what a person keeps in "אזור הסוכן" is their own too (see zone/data/store.ts)
+  'nadlanup-zone',
 ]
 const STATE = 'brokers-demo-state-v5'
 const OWNER = 'nadlanup-area-of'

@@ -1,6 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, BadgeCheck, Check, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BadgeCheck, BriefcaseBusiness, Check, Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMember } from '../config/member'
 import { OFFICE_NAME } from '../config/office'
@@ -10,7 +10,9 @@ import { extraById, extras } from './officeData'
 import type { Extra } from './officeData'
 import OfficeStory from './OfficeStory'
 import { AssistantScreen, BadgeScreen, BenefitsScreen, DealScreen, GrowthScreen, LeadsScreen, PitchScreen, ReportScreen } from './OfficeScreens'
+import { ZONE, ZONE_NAME } from '../zone/zoneNav'
 import '../styles/office.css'
+import '../styles/zone.css'
 
 /**
  * "המשרד שלי" (green version): what only the office gives. An office member opens every screen. A community member
@@ -59,6 +61,20 @@ export function OfficeHub() {
           </div>
         </div>
       )}
+
+      {/* the way into "אזור הסוכן" (prompt 17): the agent's own area inside the office, and the managers' view */}
+      <Link to={ZONE} className="of-zone" data-act="open-zone">
+        <i aria-hidden>
+          <BriefcaseBusiness />
+        </i>
+        <span>
+          <b>{ZONE_NAME}</b>
+          <small>התוכנית, היעדים, המודעות והלמידה שלכם במשרד.</small>
+        </span>
+        <em>
+          <span>לכניסה</span> <ArrowLeft aria-hidden />
+        </em>
+      </Link>
 
       <ul className="of-grid">
         {extras.map((x, i) => (

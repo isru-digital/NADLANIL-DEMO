@@ -1,0 +1,167 @@
+import { BellRing, CalendarDays, ClipboardList, FileBarChart, Gauge, GraduationCap, Home, LibraryBig, Megaphone, MessagesSquare, Settings, Target, UserPlus, UserRound, Users } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { Role } from './data/schema'
+import { COMMUNITY_FEED } from '../config/community'
+
+/** The address of "אזור הסוכן". It opens from "המשרד שלי". */
+export const ZONE = '/app/zone'
+export const ZONE_NAME = 'אזור הסוכן'
+
+/**
+ * Every screen of the zone, built or not. A screen that is not built yet shows a "בקרוב" page made from these words.
+ * `role` is who the screen belongs to; a screen with no role is open to both.
+ */
+export type ZoneScreenDef = {
+  id: string
+  title: string
+  short?: string
+  icon: LucideIcon
+  role?: Role
+  line: string
+  points: string[]
+}
+
+export const SCREENS: ZoneScreenDef[] = [
+  // ---- the agent's screens
+  {
+    id: 'plan',
+    title: 'התוכנית שלי',
+    icon: Target,
+    role: 'agent',
+    line: 'התוכנית העסקית והיעדים, במקום אחד.',
+    points: ['יעד שנתי שמתפרק לחודשים ולשבועות', 'מה צריך לקרות השבוע כדי לעמוד ביעד', 'התקדמות מול היעד, במבט אחד'],
+  },
+  {
+    id: 'listings',
+    title: 'מודעות ונכסים',
+    icon: Megaphone,
+    role: 'agent',
+    line: 'מכסת המודעות, והחיבור למאגרי הנכסים.',
+    points: ['כמה מודעות נשארו החודש', 'הנכסים שמפורסמים עכשיו', 'חיבור למאגרי נכסים'],
+  },
+  {
+    id: 'learn',
+    title: 'למידה',
+    icon: GraduationCap,
+    role: 'agent',
+    line: 'ספריית הידע והקורסים של המשרד.',
+    points: ['קורסים קצרים לפי נושא', 'מסמכים ותבניות של המשרד', 'מה כבר נלמד ומה הבא בתור'],
+  },
+  {
+    id: 'activity',
+    title: 'רישום פעילות יומי',
+    icon: ClipboardList,
+    role: 'agent',
+    line: 'מה נעשה היום: שיחות, פגישות וסיורים.',
+    points: ['רישום מהיר, בכמה נגיעות', 'סיכום של היום ושל השבוע', 'מתחבר ליעדים שבתוכנית'],
+  },
+  {
+    id: 'calendar',
+    title: 'יומן ופגישות',
+    icon: CalendarDays,
+    role: 'agent',
+    line: 'הפגישות והמשימות, לפי יום.',
+    points: ['הפגישות של היום ושל השבוע', 'תזכורת לפני כל פגישה', 'פגישות ליווי עם המשרד'],
+  },
+  {
+    id: 'onboarding',
+    title: 'קליטה למשרד',
+    icon: UserPlus,
+    role: 'agent',
+    line: 'הצעדים הראשונים במשרד, לפי הסדר.',
+    points: ['רשימת צעדים ברורה', 'מה כבר הושלם ומה נשאר', 'למי פונים בכל שלב'],
+  },
+  {
+    id: 'report',
+    title: 'דוח חודשי',
+    icon: FileBarChart,
+    role: 'agent',
+    line: 'סיכום החודש: פעילות, יעדים ותוצאות.',
+    points: ['החודש מול היעד', 'השוואה לחודש הקודם', 'נשמר לצפייה בכל זמן'],
+  },
+  // ---- the manager's screens
+  {
+    id: 'team',
+    title: 'צוות',
+    icon: Users,
+    role: 'manager',
+    line: 'כל הסוכנים של המשרד, במסך אחד.',
+    points: ['מי עומד ביעד ומי צריך ליווי', 'הפעילות של כל סוכן', 'כניסה לתוכנית של כל סוכן'],
+  },
+  {
+    id: 'team-calendar',
+    title: 'יומן צוות',
+    icon: CalendarDays,
+    role: 'manager',
+    line: 'הפגישות של הצוות, לפי יום.',
+    points: ['פגישות הליווי של השבוע', 'קביעת פגישה עם סוכן', 'מבט על כל הצוות'],
+  },
+  {
+    id: 'quotas',
+    title: 'מכסות',
+    icon: Gauge,
+    role: 'manager',
+    line: 'מכסת המודעות של כל סוכן.',
+    points: ['כמה נוצל וכמה נשאר', 'שינוי מכסה לסוכן', 'התראה כשמכסה עומדת להיגמר'],
+  },
+  {
+    id: 'content',
+    title: 'ניהול תוכן',
+    icon: LibraryBig,
+    role: 'manager',
+    line: 'הקורסים והמסמכים שהסוכנים רואים.',
+    points: ['העלאת קורס או מסמך', 'סדר התכנים בספרייה', 'מי צפה במה'],
+  },
+  {
+    id: 'settings',
+    title: 'הגדרות',
+    icon: Settings,
+    role: 'manager',
+    line: 'ההגדרות של אזור הסוכן.',
+    points: ['יעדי ברירת מחדל למשרד', 'מי מנהל ומי סוכן', 'אילו התראות נשלחות'],
+  },
+  // ---- in the header, for both roles
+  {
+    id: 'alerts',
+    title: 'התראות',
+    icon: BellRing,
+    line: 'מה שדורש תשומת לב, במקום אחד.',
+    points: ['תזכורת לפגישה ולמשימה', 'עדכון על יעד ועל מכסה', 'הודעות מהמשרד'],
+  },
+  {
+    id: 'profile',
+    title: 'הפרופיל שלי',
+    icon: UserRound,
+    line: 'הפרטים שלכם באזור הסוכן.',
+    points: ['שם, תמונה ואזורי פעילות', 'העדפות להתראות', 'מה המשרד רואה עליכם'],
+  },
+]
+
+export const screenById = (id?: string) => SCREENS.find((s) => s.id === id)
+
+/** One line of the zone's menu. `out` is a line that leaves the zone to a screen that already exists. */
+export type ZoneLink = { to: string; label: string; short: string; icon: LucideIcon; end?: boolean; out?: boolean }
+
+const link = (id: string): ZoneLink => {
+  const s = screenById(id)!
+  return { to: `${ZONE}/${s.id}`, label: s.title, short: s.short ?? s.title, icon: s.icon }
+}
+
+/** The agent's five: on a phone they are the bottom bar. "קהילה" leads to the existing community, it is not copied. */
+export const AGENT_NAV: ZoneLink[] = [
+  { to: ZONE, label: 'בית', short: 'בית', icon: Home, end: true },
+  link('plan'),
+  link('listings'),
+  link('learn'),
+  { to: COMMUNITY_FEED, label: 'קהילה', short: 'קהילה', icon: MessagesSquare, out: true },
+]
+
+/** The manager's menu. */
+export const MANAGER_NAV: ZoneLink[] = [link('team'), link('team-calendar'), link('quotas'), link('content'), link('settings')]
+
+export const navOf = (role: Role) => (role === 'manager' ? MANAGER_NAV : AGENT_NAV)
+/** The first screen of each role. */
+export const homeOf = (role: Role) => (role === 'manager' ? `${ZONE}/team` : ZONE)
+
+/** What the agent's home leads to besides the bottom bar: the modules that have no place in it. */
+export const HOME_TILES = ['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']

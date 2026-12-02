@@ -1,0 +1,92 @@
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Check, Hourglass, Sparkles } from 'lucide-react'
+import { CURRENT_BROKER_ID } from '../config'
+import { brokerById } from '../data/demo'
+import { useRole } from './roles'
+import { HOME_TILES, ZONE, homeOf, screenById } from './zoneNav'
+import type { ZoneScreenDef } from './zoneNav'
+
+/** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
+export function Soon({ screen }: { screen: ZoneScreenDef }) {
+  const { role } = useRole()
+  return (
+    <section className="zn-soon" data-soon={screen.id}>
+      <div className="zn-soon-art" aria-hidden>
+        <i />
+        <i />
+        <span>
+          <screen.icon />
+        </span>
+      </div>
+      <em className="zn-chip" data-chip="soon">
+        <Hourglass aria-hidden /> בקרוב
+      </em>
+      <h1>{screen.title}</h1>
+      <p className="zn-soon-line">{screen.line}</p>
+      <ul className="zn-soon-list" aria-label="מה יהיה כאן">
+        {screen.points.map((p) => (
+          <li key={p}>
+            <Check aria-hidden /> {p}
+          </li>
+        ))}
+      </ul>
+      <Link to={homeOf(role)} className="btn btn-ghost zn-soon-back" data-act="soon-home">
+        {role === 'manager' ? 'חזרה לצוות' : 'חזרה לבית'} <ArrowLeft aria-hidden />
+      </Link>
+    </section>
+  )
+}
+
+/** The agent's home. The dashboard itself is a module of its own; until then: a hello, and the way to everything. */
+function AgentHome() {
+  const me = brokerById(CURRENT_BROKER_ID)
+  const first = me.name.trim().split(/\s+/)[0]
+  return (
+    <div className="zn-home" data-zone-home>
+      <section className="zn-hero">
+        <em className="zn-chip is-on-deep" data-chip="soon">
+          <Hourglass aria-hidden /> בקרוב
+        </em>
+        <h1>שלום, {first}</h1>
+        <p>כאן יהיה הדשבורד: היעדים, הפעילות של היום ומה שמחכה לטיפול.</p>
+        <Sparkles className="zn-hero-spark" aria-hidden />
+      </section>
+      <h2 className="zn-h2">מה נבנה כאן</h2>
+      <ul className="zn-tiles">
+        {HOME_TILES.map((id) => {
+          const s = screenById(id)!
+          return (
+            <li key={id}>
+              <Link to={`${ZONE}/${id}`} className="zn-tile" data-tile={id}>
+                <span className="zn-tile-ico" aria-hidden>
+                  <s.icon />
+                </span>
+                <strong>{s.title}</strong>
+                <small>{s.line}</small>
+                <em className="zn-chip is-sm">בקרוב</em>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/** The first screen of the zone: the agent's home, or the manager's team. */
+export function ZoneIndex() {
+  const { role } = useRole()
+  return role === 'manager' ? <Navigate to={homeOf('manager')} replace /> : <AgentHome />
+}
+
+/**
+ * One screen of the zone. A screen of the other role is not shown: the visitor is sent to their own first screen.
+ * (Interface only. A real server must refuse the other role's data by itself, see roles.ts.)
+ */
+export function ZoneScreen() {
+  const { screen: id } = useParams()
+  const { role } = useRole()
+  const screen = screenById(id)
+  if (!screen || (screen.role && screen.role !== role)) return <Navigate to={homeOf(role)} replace />
+  return <Soon screen={screen} />
+}

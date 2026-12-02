@@ -58,6 +58,10 @@ import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
+import ZoneShell from './zone/ZoneShell'
+import { ZoneIndex, ZoneScreen } from './zone/ZoneScreens'
+import { ZONE } from './zone/zoneNav'
+import { zoneActions } from './zone/data/store'
 import './styles/lite.css'
 import './styles/theme-green.css'
 
@@ -80,6 +84,7 @@ registerReset(() => clientActions.reset())
 registerReset(() => ownerActions.reset())
 registerReset(() => referralActions.reset())
 registerReset(() => pickActions.reset())
+registerReset(() => void zoneActions.reset())
 // the CRM's clients are one simple table (search, types, matches, quick marks); the board keeps the properties
 registerCrm({
   Clients: ClientsTable,
@@ -164,6 +169,18 @@ start(<HomeGreen />, {
   routes: (
     <>
       <Route path={COMMUNITY_HOME} element={<CommunityHome />} />
+      {/* "אזור הסוכן" (prompt 17): the office's area for its agents, with a frame of its own; it opens from "המשרד שלי" */}
+      <Route
+        path={ZONE}
+        element={
+          <AppGuard>
+            <ZoneShell />
+          </AppGuard>
+        }
+      >
+        <Route index element={<ZoneIndex />} />
+        <Route path=":screen" element={<ZoneScreen />} />
+      </Route>
       {/* joining the community is real now: a form, an approver's yes, and a sign-in link by e-mail */}
       <Route path={COMMUNITY_JOIN} element={<SignUp />} />
       <Route path="/join/community" element={<SignUp />} />
