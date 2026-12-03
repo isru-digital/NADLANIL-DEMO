@@ -5,12 +5,14 @@
  * `migrations` that turns the shape before it into the new one. Whatever a browser already holds is then carried
  * forward step by step, and nothing a person entered is lost.
  */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 import { normalizePlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
 import { normalizeActivity } from '../activity/activityMath'
 import type { ActivityData } from '../activity/activityMath'
+import { normalizeMessages } from '../team/teamMath'
+import type { TeamMessage } from '../team/teamMath'
 
 /** The two roles of the office's area. In the demo the role is a switch; see roles.ts for what a real server must do. */
 export type Role = 'agent' | 'manager'
@@ -28,17 +30,29 @@ export type ZoneAgent = {
   demo: boolean
 }
 
+/**
+ * "צוות" (version 4): the example plans of the demo's invented agents, and the short messages a manager wrote.
+ * The plan and the records of the agent who is signed in are NOT here: they stay in their own slots, untouched.
+ */
+export type TeamData = {
+  /** by agent id: the plan of an example agent. An agent with no plan here did not finish the wizard yet. */
+  plans: Record<string, PlanData>
+  messages: TeamMessage[]
+}
+
 export type ZoneData = {
   /** who is looking, in the demo (interface only, see roles.ts) */
   role: Role
   /** the office's people */
   agents: ZoneAgent[]
   /** one slot per module; a module defines its own shape when it is built (and raises SCHEMA_VERSION) */
-  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity'>, unknown>> & {
+  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity' | 'team'>, unknown>> & {
     /** "התוכנית שלי" (version 2): what the agent typed in the wizard. The goals are computed, never kept. */
     plan?: PlanData
     /** "הפעילות שלי" (version 3): one record for each thing the agent did. The sums of the week are computed, never kept. */
     activity?: ActivityData
+    /** "צוות" (version 4): the example agents' plans, and the messages from a manager to an agent. */
+    team?: TeamData
   }
 }
 
@@ -51,6 +65,35 @@ export type ZoneEnvelope = {
   data: ZoneData
 }
 
+const examplePlan = (annualIncome: number, avgCommission: number, recruitsPerYear: number): PlanData =>
+  normalizePlan({ demo: true, step: 3, done: true, inputs: { annualIncome, avgCommission, meetingsPerDeal: 5, showingsPerMeeting: 3, recruitsPerYear, workWeeks: 46 }, example: { meetingsPerDeal: true, showingsPerMeeting: true }, updatedAt: 0 })
+
+/**
+ * The example plans of the demo's agents. Three have a plan (their week comes out green, yellow and red, see
+ * team/teamMath.ts, DEMO_PACE) and the fourth, demo-a4, has none: "עוד אין תוכנית". All invented, all `demo: true`.
+ */
+export function seedTeam(): TeamData {
+  return {
+    plans: {
+      'demo-a1': examplePlan(600_000, 30_000, 4),
+      'demo-a2': examplePlan(480_000, 24_000, 0),
+      'demo-a3': examplePlan(900_000, 30_000, 2),
+    },
+    messages: [],
+  }
+}
+
+/** Whatever stood in the team's slot, as data the screens can trust. What cannot be used falls back to the example. */
+export function normalizeTeam(raw: unknown): TeamData {
+  const base = seedTeam()
+  if (!raw || typeof raw !== 'object') return base
+  const r = raw as Record<string, any>
+  const plans: Record<string, PlanData> = {}
+  const src = r.plans && typeof r.plans === 'object' ? (r.plans as Record<string, unknown>) : base.plans
+  for (const id of Object.keys(src)) if (src[id] && typeof src[id] === 'object') plans[id] = normalizePlan(src[id])
+  return { plans, messages: normalizeMessages(r.messages) }
+}
+
 /** The example data of the demo. Every record carries `demo: true`: the names are invented. */
 export function seed(): ZoneData {
   return {
@@ -61,7 +104,7 @@ export function seed(): ZoneData {
       { id: 'demo-a3', name: 'עדי מזרחי', city: 'ראשון לציון', role: 'agent', demo: true },
       { id: 'demo-a4', name: 'שחר לוין', city: 'באר שבע', role: 'agent', demo: true },
     ],
-    modules: {},
+    modules: { team: seedTeam() },
   }
 }
 
@@ -71,6 +114,9 @@ export function seed(): ZoneData {
  *   is not one. Everything else of the data is carried over as it is.
  *   2 -> 3 (prompt 19): the activity module got its shape, a list of records. Whatever stood in its slot is read as
  *   records, or dropped if it is not. The plan that was kept is carried over untouched.
+ *   3 -> 4 (prompt 20): the team module got its shape: the example agents' plans and the managers' messages.
+ *   Whatever stood in its slot is read as that, or replaced by the example. The plan and the records that were
+ *   kept are carried over untouched.
  */
 export const migrations: Record<number, (old: any) => any> = {
   1: (old) => {
@@ -81,6 +127,11 @@ export const migrations: Record<number, (old: any) => any> = {
   2: (old) => {
     const modules = { ...(old?.modules ?? {}) }
     if ('activity' in modules) modules.activity = normalizeActivity(modules.activity)
+    return { ...old, modules }
+  },
+  3: (old) => {
+    const modules = { ...(old?.modules ?? {}) }
+    modules.team = normalizeTeam(modules.team)
     return { ...old, modules }
   },
 }
@@ -107,7 +158,7 @@ export function upgrade(raw: unknown): ZoneEnvelope | null {
     data: {
       role: data.role === 'manager' ? 'manager' : 'agent',
       agents: Array.isArray(data.agents) ? data.agents : base.agents,
-      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}) } : {},
+      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}), team: normalizeTeam(data.modules.team) } : { team: seedTeam() },
     },
   }
 }

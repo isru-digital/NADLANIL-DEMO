@@ -1,0 +1,663 @@
+/* Prompt 20 (Itzik 3.12.2026): the managers' screen "צוות", the card of an agent and "הודעה לסוכן".
+   Light and quick, like a feed on a phone: one card for a person, big targets, a colour that always comes with words.
+   The page's own tokens, and four state colours that are set once here for day and for night. */
+
+.tm,
+.tm-notes {
+  --tm-green: #1f9d55;
+  --tm-green-bg: #dff3e4;
+  --tm-green-ink: #14532d;
+  --tm-yellow: #c99700;
+  --tm-yellow-bg: #fdf0c4;
+  --tm-yellow-ink: #5f4500;
+  --tm-red: #d9534f;
+  --tm-red-bg: #fde2df;
+  --tm-red-ink: #8c1d18;
+  --tm-grey: #7b8794;
+  --tm-error: #b3261e;
+}
+html[data-mode='night'] .tm,
+html[data-mode='night'] .tm-notes {
+  --tm-green: #4cc38a;
+  --tm-green-bg: rgb(46 160 90 / 0.22);
+  --tm-green-ink: #b6f2cd;
+  --tm-yellow: #e6b93c;
+  --tm-yellow-bg: rgb(214 170 40 / 0.2);
+  --tm-yellow-ink: #ffe59a;
+  --tm-red: #f08a80;
+  --tm-red-bg: rgb(230 90 80 / 0.22);
+  --tm-red-ink: #ffc9c2;
+  --tm-grey: #9aa5b1;
+  --tm-error: #ffb4ab;
+}
+
+.tm {
+  display: grid;
+  gap: 18px;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.tm-agent {
+  max-width: 760px;
+}
+
+/* ------------------------------------------------------------------ the head of the screen */
+.tm-head {
+  display: grid;
+  gap: 8px;
+}
+.tm-head h1,
+.tm-agent-who h1 {
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.tm-head > p:not(.tm-sum) {
+  max-width: 44em;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.tm-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.tm-sum span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: pre;
+}
+.tm-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tm-grey);
+}
+.tm-dot[data-light='green'] {
+  background: var(--tm-green);
+}
+.tm-dot[data-light='yellow'] {
+  background: var(--tm-yellow);
+}
+.tm-dot[data-light='red'] {
+  background: var(--tm-red);
+}
+
+/* ------------------------------------------------------------------ the cards */
+.tm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.tm-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  animation: tm-in 280ms var(--ease) both;
+}
+.tm-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+.tm-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+.tm-card:nth-child(4) {
+  animation-delay: 120ms;
+}
+.tm-card:nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+@keyframes tm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.tm-how-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--g) / 0.06);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.tm-how-btn:hover {
+  border-color: var(--gold);
+}
+.tm-how-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.tm-chev {
+  transition: transform 200ms var(--ease);
+}
+.tm-how-btn[aria-expanded='true'] .tm-chev {
+  transform: rotate(180deg);
+}
+.tm-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  margin-inline: -6px;
+  padding: 4px 6px;
+  border-radius: 18px;
+  color: var(--text);
+  touch-action: manipulation;
+  transition: background-color 180ms var(--ease);
+}
+.tm-card-main:hover {
+  background: rgb(var(--g) / 0.08);
+}
+.tm-card-main:active {
+  transform: scale(0.99);
+}
+.tm-card-who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.tm-card-who strong {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+}
+.tm-card-who small,
+.tm-agent-who p {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.tm-card-go {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text-dim);
+}
+.tm-card-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tm-pill,
+.tm-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tm-pill {
+  background: rgb(var(--g) / 0.14);
+  color: var(--text);
+}
+.tm-pill svg,
+.tm-demo svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+.tm-pill[data-light='green'] {
+  background: var(--tm-green-bg);
+  color: var(--tm-green-ink);
+}
+.tm-pill[data-light='yellow'] {
+  background: var(--tm-yellow-bg);
+  color: var(--tm-yellow-ink);
+}
+.tm-pill[data-light='red'] {
+  background: var(--tm-red-bg);
+  color: var(--tm-red-ink);
+}
+.tm-demo {
+  border: 1px dashed var(--line-strong);
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.tm-pct {
+  display: grid;
+  gap: 8px;
+}
+.tm-pct p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.tm-pct-num {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text);
+}
+.tm-bar {
+  overflow: hidden;
+  height: 10px;
+  border-radius: 99px;
+  background: rgb(var(--g) / 0.18);
+}
+.tm-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--tm-grey);
+  /* the bar fills from the start of the line: from the right, in Hebrew */
+  transform-origin: right center;
+  transition: transform 420ms var(--ease);
+}
+.tm-bar[data-light='green'] i {
+  background: var(--tm-green);
+}
+.tm-bar[data-light='yellow'] i {
+  background: var(--tm-yellow);
+}
+.tm-bar[data-light='red'] i {
+  background: var(--tm-red);
+}
+.tm-none,
+.tm-quiet {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ "איך חישבנו" */
+.tm-how {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.05);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text);
+  animation: tm-in 220ms var(--ease) both;
+}
+.tm-how-rows {
+  display: grid;
+  gap: 8px;
+}
+.tm-how-rows li {
+  display: grid;
+  gap: 2px;
+}
+.tm-how-rows strong,
+.tm-how-pct,
+.tm-how-avg {
+  font-weight: 800;
+}
+.tm-how-rows li[data-counted='no'] span,
+.tm-how-note {
+  color: var(--text-dim);
+}
+.tm-how-note {
+  font-size: 14.5px;
+}
+
+/* ------------------------------------------------------------------ the card of one agent */
+.tm-back,
+.tm-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.tm-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tm-back svg,
+.tm-link svg {
+  width: 16px;
+  height: 16px;
+}
+.tm-agent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.tm-agent-who {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 6px;
+  min-width: 0;
+}
+.tm-agent-who h1 {
+  font-size: clamp(24px, 4vw, 32px);
+}
+.tm-write {
+  min-height: 52px;
+  padding-inline: 22px;
+  border-radius: 99px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.tm-sent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--tm-green-bg);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--tm-green-ink);
+  animation: tm-in 240ms var(--ease) both;
+}
+.tm-sent svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+.tm-sec {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.tm-sec h2 {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--text);
+}
+.tm-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.tm-sec-lead {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.tm-plan-line {
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.tm-goals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.tm-goals li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.05);
+  text-align: center;
+}
+.tm-goals .ac-num {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text);
+}
+.tm-goals span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.tm-days {
+  display: grid;
+  gap: 14px;
+}
+.tm-day {
+  display: grid;
+  gap: 8px;
+}
+.tm-day h3 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.tm-day ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tm-day li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 14px 4px 14px;
+  padding-inline-start: 5px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.05);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.tm-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgb(var(--g) / 0.16);
+  color: var(--text);
+}
+.tm-ico svg {
+  width: 16px;
+  height: 16px;
+}
+.tm-history {
+  display: grid;
+  gap: 10px;
+}
+.tm-history li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.05);
+}
+.tm-history p,
+.tm-note-main p {
+  font-size: 16.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.tm-history small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.tm-history em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: normal;
+  font-weight: 700;
+}
+.tm-history em svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+/* ------------------------------------------------------------------ "הודעה לסוכן" */
+.tm-msg {
+  display: grid;
+  gap: 10px;
+}
+.tm-msg label {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.tm-msg-text {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text);
+  resize: vertical;
+}
+.tm-msg-text[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.tm-msg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.tm-msg-help,
+.tm-msg-count,
+.tm-msg-date {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.tm-msg-count[data-over='yes'],
+.tm-error {
+  font-weight: 700;
+  color: var(--tm-error);
+}
+.tm-error {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.tm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tm-actions .btn {
+  flex: 1 1 150px;
+  min-height: 50px;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ the agent's home: a message from the office */
+.tm-notes {
+  display: grid;
+  gap: 10px;
+}
+.tm-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 1.5px solid var(--gold);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  animation: tm-in 260ms var(--ease) both;
+}
+.tm-note-main {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 4px;
+  min-width: 0;
+}
+.tm-note-main h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.tm-read {
+  min-height: 46px;
+  padding-inline: 18px;
+  border-radius: 99px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .tm-goals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tm-write,
+  .tm-read {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-card,
+  .tm-how,
+  .tm-sent,
+  .tm-note {
+    animation: none;
+  }
+  .tm-bar i,
+  .tm-chev {
+    transition: none;
+  }
+}

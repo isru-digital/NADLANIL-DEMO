@@ -1,15 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Calculator, CalendarCheck, Check, ChevronDown, Eye, Handshake, Info, KeyRound, Minus, Pencil, Plus, RotateCcw, UserPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { brokerById } from '../../data/demo'
 import { Modal } from '../../components/ui'
-import { usePlan, zoneActions } from '../data/store'
+import { usePlan, useTeam, useZone, zoneActions } from '../data/store'
 import { useRole } from '../roles'
-import { homeOf } from '../zoneNav'
-import { LIMITS, STEP_FIELDS, allValid, computePlan, fieldError, formatNumber, parseWhole, stepErrors } from './planMath'
+import { ZONE, homeOf } from '../zoneNav'
+import { LIMITS, STEP_FIELDS, allValid, computePlan, emptyPlan, fieldError, formatNumber, parseWhole, stepErrors } from './planMath'
 import type { GoalId, PlanData, PlanField, PlanInputs, PlanResult } from './planMath'
 import '../../styles/zone-plan.css'
 
@@ -514,10 +514,19 @@ function Goals({ plan, readOnly }: { plan: PlanData; readOnly: boolean }) {
  * for reading only: the data stays the agent's. (The managers' own screen is a later module. And as everywhere in the
  * zone, this is interface only: a real server must decide by itself whose plan a manager may read, see roles.ts.)
  */
+const NO_PLAN = emptyPlan()
+
 export default function PlanScreen() {
-  const plan = usePlan()
+  const own = usePlan()
   const { role, isManager } = useRole()
-  const me = brokerById(CURRENT_BROKER_ID)
+  // prompt 20: from the team's screen a manager opens the plan of one agent, by "?agent=". An agent always gets
+  // their own plan, whatever the address says. (Interface only: a real server must refuse it by itself.)
+  const [params] = useSearchParams()
+  const team = useTeam()
+  const agents = useZone((d) => d.agents)
+  const other = isManager ? agents.find((a) => a.id === params.get('agent') && a.id !== CURRENT_BROKER_ID) : undefined
+  const plan = other ? (team.plans[other.id] ?? NO_PLAN) : own
+  const me = other ?? brokerById(CURRENT_BROKER_ID)
 
   return (
     <div className="pl" data-plan-screen data-view={isManager ? 'manager' : 'agent'}>
@@ -533,7 +542,7 @@ export default function PlanScreen() {
         <section className="pl-empty" data-plan="empty">
           <h1>עוד אין תוכנית</h1>
           <p>התוכנית תופיע כאן אחרי שהסוכן ימלא את האשף.</p>
-          <Link to={homeOf(role)} className="btn btn-ghost">
+          <Link to={other ? `${ZONE}/team?agent=${other.id}` : homeOf(role)} className="btn btn-ghost">
             חזרה לצוות <ArrowLeft aria-hidden />
           </Link>
         </section>

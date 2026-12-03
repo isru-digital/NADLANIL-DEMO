@@ -261,7 +261,7 @@ for (const dev of [
     })
     check(`${t}: two taps (the button, then "פגישה") write one record for today and close the window`, first.length === 1 && first[0].type === 'meeting' && first[0].date === today && !toast1.sheet, first)
     check(`${t}: the record has an id, a kind, a day, a note and the agent it belongs to, and is marked as demo data`, typeof first[0]?.id === 'string' && first[0].id.length > 4 && first[0].note === '' && first[0].agentId === ME && first[0].demo === true && typeof first[0].createdAt === 'number', first[0])
-    check(`${t}: the data is kept as version 3`, env1?.version === 3 && env1.demo === true, env1?.version)
+    check(`${t}: the data is kept with its version number (4 since prompt 20)`, env1?.version === 4 && env1.demo === true, env1?.version)
     check(`${t}: a short "נרשם" shows, with "ביטול" (44px at least), and is read out politely`, toast1.kind === 'logged' && toast1.text === 'נרשם: פגישה' && toast1.undo === 'ביטול' && toast1.undoH >= 44 && toast1.live === 'polite', toast1)
     check(`${t}: the message is inside the screen${phone ? ', above the floating button and the bottom bar' : ''}`, toast1.box && toast1.box.left >= 0 && toast1.box.right <= toast1.vw && (!phone || (toast1.box.bottom <= toast1.fab.top && toast1.box.bottom <= toast1.nav.top)), toast1)
     for (const [name, sel] of [
@@ -576,7 +576,7 @@ for (const dev of [
     await openLog()
     await click('[data-log-type="deal"]', 520)
     const up = await stored()
-    check(`${t}: after a record the data is version 3, and the plan of version 2 is whole`, up.version === 3 && eq(up.data.modules.plan.inputs, PLAN.inputs) && up.data.modules.plan.done === true && eq(up.data.modules.plan.example, PLAN.example), up.data.modules.plan)
+    check(`${t}: after a record the data is carried to the version of today, and the plan of version 2 is whole`, up.version === 4 && eq(up.data.modules.plan.inputs, PLAN.inputs) && up.data.modules.plan.done === true && eq(up.data.modules.plan.example, PLAN.example), up.data.modules.plan)
     check(`${t}: the rest of version 2 is carried over (the agents, another module's slot), and what stood in the activity slot and was not records is dropped`, up.data.agents?.[0]?.id === 'x' && up.data.modules.dashboard?.keep === 1 && Array.isArray(up.data.modules.activity.entries) && up.data.modules.activity.entries.length === 1 && up.data.modules.activity.kept === undefined, up.data.modules.activity)
 
     // =============================================================== 9. the managers' screen is not built here
@@ -658,7 +658,7 @@ const bare = (f) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm
 const touching = files.filter((f) => /localStorage|sessionStorage|indexedDB/.test(bare(f)))
 check('code: the records are kept through src/zone/data/store.ts only: no other file of the zone touches the browser storage', eq(touching, ['src/zone/data/store.ts']), touching)
 const schema = readFileSync('src/zone/data/schema.ts', 'utf8')
-check('code: the data is version 3, with a step from version 2 that reads the activity slot and leaves the plan as it is', /export const SCHEMA_VERSION = 3\b/.test(schema) && /2: \(old\) =>[\s\S]{0,200}normalizeActivity/.test(schema) && /1: \(old\) =>/.test(schema))
+check('code: the data has a version (3 since this prompt, raised by later ones), with a step from version 2 that reads the activity slot and leaves the plan as it is', /export const SCHEMA_VERSION = \d+\b/.test(schema) && /2: \(old\) =>[\s\S]{0,200}normalizeActivity/.test(schema) && /1: \(old\) =>/.test(schema))
 const math = readFileSync('src/zone/activity/activityMath.ts', 'utf8')
 const ui = readFileSync('src/zone/activity/Activity.tsx', 'utf8')
 const css = readFileSync('src/styles/zone-activity.css', 'utf8')

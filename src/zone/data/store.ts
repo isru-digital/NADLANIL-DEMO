@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { SCHEMA_VERSION, seed, upgrade } from './schema'
-import type { ModuleId, Role, ZoneData, ZoneEnvelope } from './schema'
+import { SCHEMA_VERSION, seed, seedTeam, upgrade } from './schema'
+import type { ModuleId, Role, TeamData, ZoneData, ZoneEnvelope } from './schema'
 import { emptyPlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
-import { cleanNote, emptyActivity, hasPhone, isDayKey, newId } from '../activity/activityMath'
+import { cleanNote, dayKey, emptyActivity, hasPhone, isDayKey, newId } from '../activity/activityMath'
 import type { ActivityData, ActivityEntry, ActivityType } from '../activity/activityMath'
+import { cleanMessage, messageError } from '../team/teamMath'
+import type { TeamMessage } from '../team/teamMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -120,7 +122,31 @@ export const zoneActions = {
     if (!now.entries.some((e) => e.id === id)) return
     commit({ ...env.data, modules: { ...env.data.modules, activity: { entries: now.entries.filter((e) => e.id !== id) } } })
   },
-  async setModule(id: Exclude<ModuleId, 'plan' | 'activity'>, value: unknown) {
+  /**
+   * "הודעה לסוכן": a manager writes one short message to one agent. A message with a phone number in it, an empty
+   * one or one that is too long is never kept (the screen refuses it first; this is the second lock).
+   *
+   * IMPORTANT, for the real server: in this demo the permissions are in the interface only. Nothing here checks
+   * that the one who writes is a manager, or that the one who marks "קראתי" is the agent the message is for:
+   * the screens simply do not offer it to anyone else. A real server must enforce both on its own side, and must
+   * hand an agent only the messages that were written to them (see roles.ts).
+   */
+  async sendTeamMessage(input: { toAgentId: string; text: string }): Promise<TeamMessage | null> {
+    const text = cleanMessage(input.text)
+    if (!input.toAgentId || messageError(text) !== null) return null
+    const message: TeamMessage = { id: newId().replace(/^act-/, 'msg-'), toAgentId: input.toAgentId, text, date: dayKey(), createdAt: Date.now(), readAt: null, demo: env.demo }
+    const now = env.data.modules.team ?? seedTeam()
+    commit({ ...env.data, modules: { ...env.data.modules, team: { ...now, messages: [...now.messages, message] } } })
+    return message
+  },
+  /** "קראתי": the agent the message is for marks it, and it leaves their home. The message itself is kept. */
+  async markMessageRead(id: string, agentId: string) {
+    const now = env.data.modules.team ?? seedTeam()
+    if (!now.messages.some((m) => m.id === id && m.toAgentId === agentId && m.readAt === null)) return
+    const messages = now.messages.map((m) => (m.id === id && m.toAgentId === agentId ? { ...m, readAt: Date.now() } : m))
+    commit({ ...env.data, modules: { ...env.data.modules, team: { ...now, messages } } })
+  },
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -141,6 +167,12 @@ const NO_ACTIVITY: ActivityData = emptyActivity()
 /** The records of "הפעילות שלי". Before anything was written it is the empty list (the same object each time). */
 export function useActivity(): ActivityData {
   return useZone((d) => d.modules.activity ?? NO_ACTIVITY)
+}
+
+const NO_TEAM: TeamData = seedTeam()
+/** "צוות": the example agents' plans and the managers' messages (the same object each time until something changes). */
+export function useTeam(): TeamData {
+  return useZone((d) => d.modules.team ?? NO_TEAM)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */

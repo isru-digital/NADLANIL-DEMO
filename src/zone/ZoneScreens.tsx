@@ -8,6 +8,7 @@ import { HOME_TILES, ZONE, homeOf, screenById } from './zoneNav'
 import type { ZoneScreenDef } from './zoneNav'
 import PlanScreen from './plan/PlanScreen'
 import ActivityScreen, { ActivityLogger, WeekCard } from './activity/Activity'
+import TeamScreen, { OfficeNotes } from './team/Team'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -56,6 +57,7 @@ function AgentHome() {
         <ActivityLogger className="zn-hero-log" />
         <Sparkles className="zn-hero-spark" aria-hidden />
       </section>
+      <OfficeNotes />
       <WeekCard />
       <h2 className="zn-h2">מה נבנה כאן</h2>
       <ul className="zn-tiles">
@@ -98,14 +100,7 @@ export function ZoneScreen() {
   if (!screen || (screen.role && screen.role !== role)) return <Navigate to={homeOf(role)} replace />
   if (screen.id === 'plan') return <PlanScreen />
   if (screen.id === 'activity') return <ActivityScreen />
-  // until the managers' own screen is built, "צוות" already leads to the one plan there is: the example agent's
-  if (screen.id === 'team')
-    return (
-      <Soon screen={screen}>
-        <Link to={`${ZONE}/plan`} className="btn btn-gold zn-soon-go" data-act="team-plan">
-          לתוכנית של {brokerById(CURRENT_BROKER_ID).name} <ArrowLeft aria-hidden />
-        </Link>
-      </Soon>
-    )
+  // the managers' own screen (prompt 20): every agent with their week, and from there to each agent's card and plan
+  if (screen.id === 'team') return <TeamScreen />
   return <Soon screen={screen} />
 }

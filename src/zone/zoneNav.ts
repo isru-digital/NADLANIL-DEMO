@@ -90,8 +90,10 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'צוות',
     icon: Users,
     role: 'manager',
+    // built in prompt 20: every agent with their week against their own plan
+    built: true,
     line: 'כל הסוכנים של המשרד, במסך אחד.',
-    points: ['מי עומד ביעד ומי צריך ליווי', 'הפעילות של כל סוכן', 'כניסה לתוכנית של כל סוכן'],
+    points: ['מי בקצב טוב ולמי כדאי להציע עזרה', 'הפעילות של כל סוכן', 'כניסה לתוכנית של כל סוכן'],
   },
   {
     id: 'team-calendar',

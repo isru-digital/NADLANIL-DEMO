@@ -9,6 +9,7 @@ import { Modal } from '../../components/ui'
 import { useActivity, usePlan, zoneActions } from '../data/store'
 import { ZONE } from '../zoneNav'
 import { computePlan, formatNumber } from '../plan/planMath'
+import type { PlanResult } from '../plan/planMath'
 import { ACTIVITY_TYPES, GOAL_OF, NOTE_MAX, addDays, countIn, dayKey, dayName, formatDay, isDayKey, monthOf, noteError, progressOf, sortEntries, weekRange } from './activityMath'
 import type { ActivityEntry, ActivityType } from './activityMath'
 import '../../styles/zone-activity.css'
@@ -33,7 +34,7 @@ const NOTE_HELP = 'בלי שמות ובלי טלפונים של לקוחות'
 const UNDO_MS = 5000
 
 /** A number on the screen: always left to right, so a date or a figure with a point never breaks inside Hebrew. */
-function Num({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Num({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <bdi dir="ltr" className={`ac-num ${className}`.trim()}>
       {children}
@@ -42,7 +43,7 @@ function Num({ children, className = '' }: { children: ReactNode; className?: st
 }
 
 /** "היום", "אתמול", or the day's name with its date. */
-function DayLabel({ day, today }: { day: string; today: string }) {
+export function DayLabel({ day, today }: { day: string; today: string }) {
   if (day === today) return <>היום</>
   if (day === addDays(today, -1)) return <>אתמול</>
   return (
@@ -270,6 +271,56 @@ function HowMany({ n }: { n: number }) {
 }
 
 /**
+ * The four bars of a week: for each kind, what was written against the weekly goal. Used by the agent's own card
+ * "השבוע שלי", and by the managers' card of an agent (prompt 20), which hands in that agent's sums.
+ */
+export function WeekRows({ counts, goals }: { counts: Record<ActivityType, number>; goals: PlanResult }) {
+  return (
+    <ul className="ac-rows">
+      {ACTIVITY_TYPES.map((t) => {
+        const def = TYPES[t]
+        const p = progressOf(counts[t], goals[GOAL_OF[t]].week)
+        return (
+          <li key={t} className={`ac-row${p.reached ? ' is-reached' : ''}`} data-week-row={t} data-count={p.count} data-goal={p.goal ?? ''} data-reached={p.reached ? 'yes' : 'no'}>
+            <span className="ac-row-ico" aria-hidden>
+              <def.icon />
+            </span>
+            <div className="ac-row-main">
+              <div className="ac-row-top">
+                <strong>{def.many}</strong>
+                {p.goal !== null ? (
+                  <span className="ac-row-val" data-week-val>
+                    <Num>{p.count}</Num> מתוך <Num>{formatNumber(p.goal)}</Num>
+                  </span>
+                ) : (
+                  <span className="ac-row-val" data-week-val>
+                    <Num>{p.count}</Num> נרשמו
+                  </span>
+                )}
+              </div>
+              {p.percent !== null ? (
+                <div className="ac-bar" role="progressbar" aria-label={`${def.many}: התקדמות השבוע`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent} data-week-bar>
+                  <i style={{ transform: `scaleX(${p.percent / 100})` }} />
+                </div>
+              ) : (
+                <small className="ac-row-none" data-week-nogoal>
+                  אין יעד שבועי בתוכנית
+                </small>
+              )}
+              {p.reached && (
+                <em className="ac-reached" data-week-reached>
+                  <Check aria-hidden /> היעד השבועי הושג
+                </em>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
  * The home's card: for each of the four kinds, what was written this week against the weekly goal of the plan.
  * The week starts on Sunday. Without a plan the card leads to the wizard, and writing records works all the same.
  */
@@ -292,47 +343,7 @@ export function WeekCard() {
       </header>
 
       {goals ? (
-        <ul className="ac-rows">
-          {ACTIVITY_TYPES.map((t) => {
-            const def = TYPES[t]
-            const p = progressOf(counts[t], goals[GOAL_OF[t]].week)
-            return (
-              <li key={t} className={`ac-row${p.reached ? ' is-reached' : ''}`} data-week-row={t} data-count={p.count} data-goal={p.goal ?? ''} data-reached={p.reached ? 'yes' : 'no'}>
-                <span className="ac-row-ico" aria-hidden>
-                  <def.icon />
-                </span>
-                <div className="ac-row-main">
-                  <div className="ac-row-top">
-                    <strong>{def.many}</strong>
-                    {p.goal !== null ? (
-                      <span className="ac-row-val" data-week-val>
-                        <Num>{p.count}</Num> מתוך <Num>{formatNumber(p.goal)}</Num>
-                      </span>
-                    ) : (
-                      <span className="ac-row-val" data-week-val>
-                        <Num>{p.count}</Num> נרשמו
-                      </span>
-                    )}
-                  </div>
-                  {p.percent !== null ? (
-                    <div className="ac-bar" role="progressbar" aria-label={`${def.many}: התקדמות השבוע`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.percent} data-week-bar>
-                      <i style={{ transform: `scaleX(${p.percent / 100})` }} />
-                    </div>
-                  ) : (
-                    <small className="ac-row-none" data-week-nogoal>
-                      אין יעד שבועי בתוכנית
-                    </small>
-                  )}
-                  {p.reached && (
-                    <em className="ac-reached" data-week-reached>
-                      <Check aria-hidden /> היעד השבועי הושג
-                    </em>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+        <WeekRows counts={counts} goals={goals} />
       ) : (
         <div className="ac-noplan" data-week-noplan>
           <span className="ac-noplan-ico" aria-hidden>

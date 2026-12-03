@@ -299,12 +299,14 @@ for (const dev of [
     await wait(600)
     const MANAGER = ['צוות', 'יומן צוות', 'מכסות', 'ניהול תוכן', 'הגדרות']
     const mm = await menu()
-    check(`${t}: "צפייה כמנהל" opens the manager's first screen (צוות)`, (await path()) === '/app/zone/team' && (await soon())?.h1 === 'צוות' && (await page.evaluate(() => document.querySelector('[data-zone]').dataset.role)) === 'manager', await path())
+    check(`${t}: "צפייה כמנהל" opens the manager's first screen (צוות)`, (await path()) === '/app/zone/team' && (await page.evaluate(() => document.querySelector('[data-team-screen] h1')?.textContent.trim())) === 'צוות' && (await page.evaluate(() => document.querySelector('[data-zone]').dataset.role)) === 'manager', await path())
     check(`${t}: the manager's menu is exactly: ${MANAGER.join(', ')}`, mm.shown && JSON.stringify(mm.labels) === JSON.stringify(MANAGER) && JSON.stringify(mm.active) === JSON.stringify(['צוות']), mm.labels)
     check(`${t}: every line of the manager's menu is 44px at least, whole, and inside the screen`, mm.small === 0 && mm.cut.length === 0 && mm.out === 0, mm)
     await shot('4-manager-team')
+    // "צוות" is built since prompt 20: its address opens the team itself, not a "בקרוב" page
+    await go('/app/zone/team')
+    check(`${t}: manager, /app/zone/team opens "צוות" (built in prompt 20), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-team-screen] h1')?.textContent.trim() === 'צוות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     for (const [id, title] of [
-      ['team', 'צוות'],
       ['team-calendar', 'יומן צוות'],
       ['quotas', 'מכסות'],
       ['content', 'ניהול תוכן'],
@@ -317,7 +319,7 @@ for (const dev of [
     }
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 3 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 4 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
@@ -346,7 +348,7 @@ for (const dev of [
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 3, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 4, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()
