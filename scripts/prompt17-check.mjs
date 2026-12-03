@@ -176,7 +176,7 @@ for (const dev of [
         log: root.querySelector('.zn-hero [data-act="log-open"]')?.textContent.trim(),
         week: !!root.querySelector('.ac-week'),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
@@ -218,7 +218,6 @@ for (const dev of [
     const agentScreens = [
       ['listings', 'מודעות ונכסים'],
       ['learn', 'למידה'],
-      ['calendar', 'יומן ופגישות'],
       ['onboarding', 'קליטה למשרד'],
       ['report', 'דוח חודשי'],
       ['alerts', 'התראות'],
@@ -238,6 +237,9 @@ for (const dev of [
       check(`${t}: /app/zone/${id}: "${title}", "בקרוב", one line and three points of what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.line.length > 8 && s.points === 3 && s.icon && s.back === 'חזרה לבית' && s.h > 300 && s.cut === 0, s)
       check(`${t}: /app/zone/${id} does not scroll sideways`, (await sideways()) <= 0)
     }
+    // "יומן ופגישות" is built since prompt 21: its address opens the calendar itself, not a "בקרוב" page
+    await go('/app/zone/calendar')
+    check(`${t}: /app/zone/calendar opens "יומן ופגישות" (built in prompt 21), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-calendar-screen] h1')?.textContent.trim() === 'יומן ופגישות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
     await go('/app/zone/activity')
     check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
@@ -306,8 +308,10 @@ for (const dev of [
     // "צוות" is built since prompt 20: its address opens the team itself, not a "בקרוב" page
     await go('/app/zone/team')
     check(`${t}: manager, /app/zone/team opens "צוות" (built in prompt 20), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-team-screen] h1')?.textContent.trim() === 'צוות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
+    // "יומן צוות" is built since prompt 21: its address opens the team's week itself, not a "בקרוב" page
+    await go('/app/zone/team-calendar')
+    check(`${t}: manager, /app/zone/team-calendar opens "יומן צוות" (built in prompt 21), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-team-calendar] h1')?.textContent.trim() === 'יומן צוות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     for (const [id, title] of [
-      ['team-calendar', 'יומן צוות'],
       ['quotas', 'מכסות'],
       ['content', 'ניהול תוכן'],
       ['settings', 'הגדרות'],
@@ -319,7 +323,7 @@ for (const dev of [
     }
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 4 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 5 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
@@ -348,7 +352,7 @@ for (const dev of [
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 4, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 5, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()

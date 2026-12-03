@@ -1,0 +1,943 @@
+/* Prompt 21 (Itzik 3.12.2026): "יומן ופגישות", "קביעת פגישה" and the managers' "יומן צוות".
+   Light and quick, like a feed on a phone: the next meeting first, a week under the thumb, big targets, one accent.
+   The page's own tokens, so it reads by day and by night. Dates and hours are always left to right (.ac-num). */
+
+.cl,
+.cl-row,
+.cl-form {
+  --cl-ok-bg: #dff3e4;
+  --cl-ok-ink: #14532d;
+  --cl-error: #b3261e;
+  --cl-tint: rgb(var(--g) / 0.12);
+}
+html[data-mode='night'] .cl,
+html[data-mode='night'] .cl-row,
+html[data-mode='night'] .cl-form {
+  --cl-ok-bg: rgb(46 160 90 / 0.22);
+  --cl-ok-ink: #b6f2cd;
+  --cl-error: #ffb4ab;
+  --cl-tint: rgb(var(--g) / 0.16);
+}
+
+.cl {
+  display: grid;
+  gap: 18px;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.cl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the head */
+.cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+}
+.cl-head > div {
+  display: grid;
+  flex: 1 1 280px;
+  gap: 6px;
+  min-width: 0;
+}
+.cl-head h1 {
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.cl-head p {
+  max-width: 44em;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.cl-new,
+.cl-next-btn,
+.cl-office {
+  min-height: 52px;
+  padding-inline: 22px;
+  border-radius: 99px;
+  font-size: 17px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.cl-new svg,
+.cl-next-btn svg,
+.cl-office svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+.cl-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--cl-ok-bg);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--cl-ok-ink);
+  animation: cl-in 240ms var(--ease) both;
+}
+.cl-status svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+@keyframes cl-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ------------------------------------------------------------------ "הפגישה הבאה" */
+.cl-next {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 26px);
+  border-radius: 28px;
+  border: 1.5px solid var(--gold);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--g) / 0.16), transparent 60%),
+    var(--panel);
+  box-shadow: var(--shadow-1);
+  animation: cl-in 280ms var(--ease) both;
+}
+.cl-next[data-next='none'] {
+  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+}
+.cl-next-ico,
+.cl-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cl-tint);
+  color: var(--text);
+}
+.cl-next-ico {
+  width: 58px;
+  height: 58px;
+}
+.cl-next-ico svg {
+  width: 28px;
+  height: 28px;
+}
+.cl-ico svg {
+  width: 21px;
+  height: 21px;
+}
+.cl-next-main {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.cl-next h2 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.cl-next-when {
+  font-size: clamp(26px, 5.4vw, 36px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--text);
+}
+.cl-next-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.cl-next-what strong {
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-next-what [data-next-place] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cl-next-what svg,
+.cl-item-place svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.cl-next-empty {
+  max-width: 28em;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--text);
+}
+.cl-next-btn {
+  margin-block-start: 6px;
+}
+.cl-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cl-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------------ the week */
+.cl-week {
+  display: grid;
+  gap: 12px;
+}
+.cl-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cl-nav-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+.cl-nav-btn:hover {
+  background: var(--cl-tint);
+}
+.cl-nav-btn:active {
+  transform: scale(0.95);
+}
+.cl-nav-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.cl-nav-label {
+  flex: 1 1 160px;
+  min-width: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text);
+}
+.cl-nav-today {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cl-nav-today:hover {
+  background: var(--cl-tint);
+}
+
+.cl-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.cl-daybtn {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-height: 150px;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  font-family: inherit;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease),
+    transform 160ms var(--ease);
+}
+.cl-daybtn:hover {
+  border-color: var(--line-strong);
+  background: var(--cl-tint);
+}
+.cl-daybtn:active {
+  transform: scale(0.98);
+}
+.cl-daybtn[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    var(--shadow-1);
+}
+.cl-daybtn-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.cl-short {
+  display: none;
+}
+.cl-daybtn-num {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.cl-daybtn-today {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--text);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 800;
+  color: var(--bg);
+}
+.cl-dots {
+  display: none;
+}
+.cl-chips {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.cl-chip {
+  overflow: hidden;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--cl-tint);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ the meetings of a day */
+.cl-daylist,
+.cl-agent {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 22px);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.cl-daylist h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-quiet {
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.cl-items {
+  display: grid;
+  gap: 2px;
+}
+.cl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.cl-item:first-child {
+  border-block-start: 0;
+  padding-block-start: 2px;
+}
+.cl-item-main {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.cl-item-main strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-item-when {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cl-item-place,
+.cl-item-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+}
+.cl-item[data-past='yes'] .cl-ico {
+  opacity: 0.6;
+}
+.cl-item[data-live='yes'] .cl-ico {
+  background: var(--text);
+  color: var(--bg);
+}
+.cl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cl-tags:empty {
+  display: none;
+}
+.cl-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--cl-tint);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+.cl-tag svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+.cl-tag.is-demo {
+  border: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--text-dim);
+}
+.cl-tag.is-done {
+  background: var(--cl-ok-bg);
+  color: var(--cl-ok-ink);
+}
+.cl-log {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-block-start: 4px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1.5px solid var(--gold);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease);
+}
+.cl-log:hover {
+  background: var(--cl-tint);
+}
+.cl-log svg {
+  width: 17px;
+  height: 17px;
+}
+.cl-item-acts {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.cl-ico-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease);
+}
+.cl-ico-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.cl-ico-btn:hover {
+  background: var(--cl-tint);
+}
+.cl-ico-btn.is-danger:hover {
+  color: var(--danger);
+}
+.cl-google {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.cl-google svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------------ the form */
+.cl-form {
+  display: grid;
+  gap: 16px;
+}
+.cl-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cl-field > label,
+.cl-field > legend {
+  padding: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-field > legend {
+  margin-block-end: 8px;
+}
+.cl-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cl-type {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  font-family: inherit;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+.cl-type strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.cl-type .cl-ico {
+  width: 38px;
+  height: 38px;
+}
+.cl-type:hover {
+  border-color: var(--line-strong);
+}
+.cl-type:active {
+  transform: scale(0.98);
+}
+.cl-type[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--cl-tint);
+  box-shadow: 0 0 0 1.5px var(--gold);
+}
+.cl-fixed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--cl-tint);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-fixed svg {
+  width: 20px;
+  height: 20px;
+}
+.cl-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 17px;
+  color: var(--text);
+}
+.cl-ltr {
+  direction: ltr;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
+}
+html[data-mode='night'] .cl-ltr {
+  color-scheme: dark;
+}
+.cl-input[aria-invalid='true'] {
+  border-color: var(--cl-error);
+}
+.cl-hours-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cl-help {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.cl-error {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--cl-error);
+}
+.cl-seg {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.08);
+}
+.cl-seg button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+.cl-seg button[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    var(--shadow-1);
+  font-weight: 800;
+}
+.cl-repeat {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.cl-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+}
+.cl-check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.cl-check span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cl-check svg {
+  width: 18px;
+  height: 18px;
+}
+.cl-repeat-body {
+  display: grid;
+  gap: 12px;
+  animation: cl-in 220ms var(--ease) both;
+}
+.cl-repeat-sum {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cl-actions .btn {
+  flex: 1 1 150px;
+  min-height: 50px;
+  justify-content: center;
+}
+.cl-danger {
+  border: 1px solid #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.cl-danger:hover {
+  background: #9a1f18;
+}
+.cl-confirm {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ the agent's home: one small line */
+.cl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    transform 160ms var(--ease);
+}
+.cl-row:hover {
+  border-color: var(--gold);
+}
+.cl-row:active {
+  transform: scale(0.99);
+}
+.cl-row-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-row-main strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.cl-row-main > span {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text);
+}
+.cl-row-go {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* ------------------------------------------------------------------ "יומן צוות" */
+.cl-team-sum {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.cl-agents {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.cl-agent {
+  animation: cl-in 280ms var(--ease) both;
+}
+.cl-agent:nth-child(2) {
+  animation-delay: 40ms;
+}
+.cl-agent:nth-child(3) {
+  animation-delay: 80ms;
+}
+.cl-agent:nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+.cl-agent-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cl-agent-who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.cl-agent-who strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-agent-who small {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.cl-office {
+  justify-content: center;
+  min-height: 48px;
+  font-size: 15.5px;
+}
+
+.cl :is(button, a):focus-visible,
+.cl-row:focus-visible,
+.cl-form :is(button, input):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ a phone */
+@media (max-width: 760px) {
+  .cl-new {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .cl-next {
+    gap: 12px;
+  }
+  .cl-next-ico {
+    width: 48px;
+    height: 48px;
+  }
+  /* a strip of days under the thumb: it scrolls by itself, the page never moves sideways */
+  .cl-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-inline: -4px;
+    padding: 4px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .cl-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .cl-daybtn {
+    flex: none;
+    justify-items: center;
+    align-content: center;
+    width: 64px;
+    min-height: 92px;
+    padding: 8px 4px;
+    scroll-snap-align: center;
+  }
+  .cl-short {
+    display: inline;
+  }
+  .cl-long,
+  .cl-chips {
+    display: none;
+  }
+  .cl-daybtn-today {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  .cl-dots {
+    display: flex;
+    gap: 3px;
+    min-height: 6px;
+  }
+  .cl-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+  .cl-item {
+    flex-wrap: wrap;
+  }
+  .cl-item-acts {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-block-start: -6px;
+  }
+  .cl-types {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-next,
+  .cl-status,
+  .cl-agent,
+  .cl-repeat-body {
+    animation: none;
+  }
+  .cl-daybtn,
+  .cl-nav-btn,
+  .cl-type,
+  .cl-row {
+    transition: none;
+  }
+}

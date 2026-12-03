@@ -65,8 +65,10 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'יומן ופגישות',
     icon: CalendarDays,
     role: 'agent',
-    line: 'הפגישות והמשימות, לפי יום.',
-    points: ['הפגישות של היום ושל השבוע', 'תזכורת לפני כל פגישה', 'פגישות ליווי עם המשרד'],
+    // built in prompt 21: the next meeting, the week, and setting a meeting
+    built: true,
+    line: 'הפגישה הבאה והשבוע, לפי יום.',
+    points: ['הפגישות של היום ושל השבוע', 'פגישה שחוזרת כל שבוע', 'פגישות ליווי עם המשרד'],
   },
   {
     id: 'onboarding',
@@ -100,7 +102,9 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'יומן צוות',
     icon: CalendarDays,
     role: 'manager',
-    line: 'הפגישות של הצוות, לפי יום.',
+    // built in prompt 21: the week of the whole team, by agent
+    built: true,
+    line: 'הפגישות של הצוות, לפי סוכן.',
     points: ['פגישות הליווי של השבוע', 'קביעת פגישה עם סוכן', 'מבט על כל הצוות'],
   },
   {

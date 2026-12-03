@@ -7,6 +7,8 @@ import { cleanNote, dayKey, emptyActivity, hasPhone, isDayKey, newId } from '../
 import type { ActivityData, ActivityEntry, ActivityType } from '../activity/activityMath'
 import { cleanMessage, messageError } from '../team/teamMath'
 import type { TeamMessage } from '../team/teamMath'
+import { ACTIVITY_OF, applyEdit, cleanText, draftErrors, emptyCalendar, isPast, newMeetingId, nowOf, occurrenceDays, removeFrom, repeatError, NOTE_MAX as MEET_NOTE_MAX, PLACE_MAX } from '../calendar/calendarMath'
+import type { CalendarData, Meeting, MeetingDraft, MeetingPatch, Repeat, Scope } from '../calendar/calendarMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -146,7 +148,59 @@ export const zoneActions = {
     const messages = now.messages.map((m) => (m.id === id && m.toAgentId === agentId ? { ...m, readAt: Date.now() } : m))
     commit({ ...env.data, modules: { ...env.data.modules, team: { ...now, messages } } })
   },
-  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team'>, value: unknown) {
+  /**
+   * "קביעת פגישה": one meeting, or a weekly series (a row for each time, sharing one `seriesId`). The rows are handed
+   * back. A place or a note with a phone number in it, hours that do not hold, or a series that cannot be made are
+   * never kept (the screen refuses them first; this is the second lock).
+   *
+   * IMPORTANT, for the real server: as everywhere in the zone, the permissions are in the interface only. Nothing
+   * here checks that the one who writes into an agent's calendar is that agent or a manager, that only a manager
+   * sets `byManager`, or that a manager is never handed an agent's note: the screens simply do not offer it. A real
+   * server must enforce all of it on its own side (see roles.ts).
+   */
+  async addMeetings(input: { draft: MeetingDraft; repeat: Repeat; agentId: string; byManager?: boolean }): Promise<Meeting[] | null> {
+    const d = input.draft
+    if (!input.agentId || Object.keys(draftErrors(d)).length > 0 || d.type === null || repeatError(d.date, input.repeat) !== null) return null
+    const days = occurrenceDays(d.date, input.repeat)
+    const seriesId = days.length > 1 ? newMeetingId('series') : null
+    const createdAt = Date.now()
+    const rows: Meeting[] = days.map((date, i) => ({ id: newMeetingId(), agentId: input.agentId, type: d.type!, date, start: d.start, end: d.end, place: cleanText(d.place, PLACE_MAX), note: input.byManager ? '' : cleanText(d.note, MEET_NOTE_MAX), seriesId, byManager: input.byManager === true, loggedActivityId: null, demo: env.demo, createdAt: createdAt + i }))
+    const now = env.data.modules.calendar ?? emptyCalendar()
+    commit({ ...env.data, modules: { ...env.data.modules, calendar: { meetings: [...now.meetings, ...rows] } } })
+    return rows
+  },
+  /** A change to a meeting: that time alone ('one'), or every time of its series ('series'). */
+  async updateMeeting(id: string, draft: MeetingDraft, scope: Scope): Promise<boolean> {
+    const now = env.data.modules.calendar ?? emptyCalendar()
+    const target = now.meetings.find((m) => m.id === id)
+    if (!target || Object.keys(draftErrors(draft)).length > 0 || draft.type === null) return false
+    const patch: MeetingPatch = { type: draft.type, date: draft.date, start: draft.start, end: draft.end, place: cleanText(draft.place, PLACE_MAX), ...(target.byManager ? {} : { note: cleanText(draft.note, MEET_NOTE_MAX) }) }
+    commit({ ...env.data, modules: { ...env.data.modules, calendar: { meetings: applyEdit(now.meetings, id, patch, scope) } } })
+    return true
+  },
+  /** A meeting is removed: that time alone, or every time of its series. The records of "הפעילות שלי" stay. */
+  async removeMeeting(id: string, scope: Scope) {
+    const now = env.data.modules.calendar ?? emptyCalendar()
+    if (!now.meetings.some((m) => m.id === id)) return
+    commit({ ...env.data, modules: { ...env.data.modules, calendar: { meetings: removeFrom(now.meetings, id, scope) } } })
+  },
+  /**
+   * "רישום כפעילות": a meeting that passed is written into "הפעילות שלי" by its kind (a meeting or a showing), on
+   * the day it happened, and the meeting remembers the record. A meeting whose record still exists is never written
+   * a second time. The note is not copied.
+   */
+  async logMeetingAsActivity(id: string): Promise<ActivityEntry | null> {
+    const cal = env.data.modules.calendar ?? emptyCalendar()
+    const act = env.data.modules.activity ?? emptyActivity()
+    const m = cal.meetings.find((x) => x.id === id)
+    const type = m ? ACTIVITY_OF[m.type] : null
+    if (!m || !type || !isPast(m, nowOf())) return null
+    if (m.loggedActivityId && act.entries.some((e) => e.id === m.loggedActivityId)) return null
+    const entry: ActivityEntry = { id: newId(), type, date: m.date, note: '', agentId: m.agentId, demo: env.demo, createdAt: Date.now() }
+    commit({ ...env.data, modules: { ...env.data.modules, activity: { entries: [...act.entries, entry] }, calendar: { meetings: cal.meetings.map((x) => (x.id === id ? { ...x, loggedActivityId: entry.id } : x)) } } })
+    return entry
+  },
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -173,6 +227,12 @@ const NO_TEAM: TeamData = seedTeam()
 /** "צוות": the example agents' plans and the managers' messages (the same object each time until something changes). */
 export function useTeam(): TeamData {
   return useZone((d) => d.modules.team ?? NO_TEAM)
+}
+
+const NO_CALENDAR: CalendarData = emptyCalendar()
+/** "יומן ופגישות": every meeting that is kept. Before anything was set it is the empty calendar (the same object each time). */
+export function useCalendar(): CalendarData {
+  return useZone((d) => d.modules.calendar ?? NO_CALENDAR)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */

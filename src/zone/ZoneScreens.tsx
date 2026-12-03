@@ -9,6 +9,8 @@ import type { ZoneScreenDef } from './zoneNav'
 import PlanScreen from './plan/PlanScreen'
 import ActivityScreen, { ActivityLogger, WeekCard } from './activity/Activity'
 import TeamScreen, { OfficeNotes } from './team/Team'
+import CalendarScreen, { NextRow } from './calendar/Calendar'
+import TeamCalendarScreen from './calendar/TeamCalendar'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -58,6 +60,7 @@ function AgentHome() {
         <Sparkles className="zn-hero-spark" aria-hidden />
       </section>
       <OfficeNotes />
+      <NextRow />
       <WeekCard />
       <h2 className="zn-h2">מה נבנה כאן</h2>
       <ul className="zn-tiles">
@@ -102,5 +105,8 @@ export function ZoneScreen() {
   if (screen.id === 'activity') return <ActivityScreen />
   // the managers' own screen (prompt 20): every agent with their week, and from there to each agent's card and plan
   if (screen.id === 'team') return <TeamScreen />
+  // prompt 21: the agent's own calendar, and the week of the whole team for a manager
+  if (screen.id === 'calendar') return <CalendarScreen />
+  if (screen.id === 'team-calendar') return <TeamCalendarScreen />
   return <Soon screen={screen} />
 }
