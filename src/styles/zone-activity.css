@@ -1,0 +1,675 @@
+/* Prompt 19 (Itzik 2.12.2026): "רישום פעילות", the card "השבוע שלי" and the screen "הפעילות שלי".
+   Light and quick, like a feed on a phone: big targets, few colours, one accent. The page's own tokens: readable
+   by day and by night. */
+
+.ac-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the button "רישום פעילות" */
+.ac-log,
+.ac-fab {
+  min-height: 52px;
+  padding-inline: 22px;
+  border-radius: 99px;
+  font-size: 17px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.ac-log svg,
+.ac-fab svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.6;
+}
+.zn-hero-log {
+  margin-block-start: 8px;
+}
+/* on a computer the button sits where it was placed; the floating one is for a phone */
+.ac-fab {
+  display: none;
+}
+@media (max-width: 980px) {
+  .ac-log {
+    display: none;
+  }
+  .ac-fab {
+    position: fixed;
+    /* at the start of the line (the right, in Hebrew): under the thumb, and never on a row's edit and delete buttons */
+    inset-inline-start: 14px;
+    /* above the bottom bar (74px), never on it */
+    inset-block-end: calc(86px + env(safe-area-inset-bottom));
+    z-index: calc(var(--z-nav) - 1);
+    display: inline-flex;
+    min-height: 54px;
+    box-shadow: 0 14px 30px -10px rgb(0 0 0 / 0.5);
+    animation: ac-pop 260ms var(--ease) both;
+  }
+  .ac-fab:active {
+    transform: scale(0.97);
+  }
+  /* the last lines of the page stay clear of the floating button */
+  .zn-home,
+  .ac {
+    padding-block-end: 64px;
+  }
+}
+@keyframes ac-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+/* ------------------------------------------------------------------ the window: four kinds, then the details */
+.ac-sheet {
+  display: grid;
+  gap: 16px;
+}
+.ac-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ac-type {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-height: 112px;
+  padding: 14px 8px;
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  font-family: inherit;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+.ac-type strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+.ac-type-ico,
+.ac-row-ico,
+.ac-noplan-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: rgb(var(--g) / 0.16);
+  color: var(--gold-soft);
+}
+.ac-type-ico svg,
+.ac-row-ico svg,
+.ac-noplan-ico svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+.ac-type:hover {
+  border-color: var(--gold);
+  background: rgb(var(--g) / 0.08);
+}
+.ac-type:active {
+  transform: scale(0.97);
+}
+.ac-type[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgb(var(--g) / 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.ac-sheet :is(button, input, a):focus-visible,
+.ac :is(button, a):focus-visible,
+.ac-week :is(button, a):focus-visible,
+.ac-fab:focus-visible,
+.ac-undo:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.ac-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--text);
+  cursor: pointer;
+}
+.ac-more svg {
+  width: 16px;
+  height: 16px;
+}
+.ac-fields {
+  display: grid;
+  gap: 16px;
+  animation: ac-in 240ms var(--ease) both;
+}
+@keyframes ac-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ac-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ac-field > label,
+.ac-field > legend,
+.ac-date > span {
+  padding: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ac-field > legend {
+  margin-block-end: 8px;
+}
+.ac-days,
+.ac-filter {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.08);
+}
+.ac-day,
+.ac-filter button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+.ac-day[aria-pressed='true'],
+.ac-filter button[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1.5px var(--gold),
+    var(--shadow-1);
+  font-weight: 800;
+}
+.ac-date {
+  display: grid;
+  gap: 6px;
+}
+.ac-date input,
+.ac-note {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 17px;
+  color: var(--text);
+}
+.ac-date input {
+  direction: ltr;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light dark;
+}
+.ac-date input[aria-invalid='true'],
+.ac-note[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.ac-help {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.ac-error {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #b3261e;
+}
+html[data-mode='night'] .ac-error {
+  color: #ffb4ab;
+}
+.ac-save {
+  min-height: 52px;
+  justify-content: center;
+  font-size: 17px;
+}
+.ac-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ac-actions .btn {
+  flex: 1 1 150px;
+  min-height: 50px;
+  justify-content: center;
+}
+.ac-danger {
+  border: 1px solid #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.ac-danger:hover {
+  background: #9a1f18;
+}
+.ac-confirm-text {
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+/* ------------------------------------------------------------------ "נרשם", with "ביטול" */
+.ac-toast-wrap {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 28px;
+  z-index: var(--z-toast);
+  display: grid;
+  justify-items: center;
+  padding-inline: 14px;
+  pointer-events: none;
+}
+.ac-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 56px;
+  padding: 6px 8px 6px 8px;
+  padding-inline-start: 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--k2));
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.55);
+  color: var(--text);
+  pointer-events: auto;
+  animation: ac-pop 240ms var(--ease) both;
+}
+.ac-toast strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  padding-inline-end: 8px;
+}
+.ac-toast-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: rgb(var(--k2));
+}
+.ac-toast-ico svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+.ac-undo {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1.5px solid var(--line-strong);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ac-undo:hover {
+  border-color: var(--gold);
+}
+@media (max-width: 980px) {
+  /* on a phone: above the floating button, which is above the bottom bar */
+  .ac-toast-wrap {
+    inset-block-end: calc(152px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------------ the home's card: "השבוע שלי" */
+.ac-week {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.ac-week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.ac-week-head h2 {
+  font-size: clamp(22px, 3vw, 26px);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.ac-week-head p {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.ac-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ac-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: rgb(var(--g) / 0.05);
+  transition: border-color 260ms var(--ease);
+}
+.ac-row.is-reached {
+  border-color: var(--gold);
+}
+.ac-row-main {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+}
+.ac-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+.ac-row-top strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ac-row-val {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ac-row-val .ac-num:first-child {
+  font-size: 20px;
+  font-weight: 900;
+}
+.ac-bar {
+  overflow: hidden;
+  height: 10px;
+  border-radius: 99px;
+  background: rgb(var(--g) / 0.18);
+}
+.ac-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold);
+  /* the bar fills from the start of the line: from the right, in Hebrew */
+  transform-origin: right center;
+  transition: transform 420ms var(--ease);
+}
+.ac-row-none {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.ac-reached {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+  color: var(--text);
+  animation: ac-in 320ms var(--ease) both;
+}
+.ac-reached svg {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--gold);
+  stroke-width: 3.4;
+  color: rgb(var(--k2));
+}
+.ac-noplan {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.05);
+}
+.ac-noplan p {
+  max-width: 34em;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ac-noplan .btn {
+  min-height: 50px;
+}
+.ac-week-foot {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ac-all {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--text);
+}
+.ac-all svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------------ the screen "הפעילות שלי" */
+.ac {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.ac-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.ac-head h1 {
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.ac-head p {
+  margin-block-start: 6px;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.ac-filter {
+  max-width: 420px;
+}
+.ac-sum {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.ac-list {
+  display: grid;
+  gap: 18px;
+}
+.ac-day-group {
+  display: grid;
+  gap: 8px;
+}
+.ac-day-group h2 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.ac-day-group ul {
+  display: grid;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.ac-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 10px 12px;
+  animation: ac-in 240ms var(--ease) both;
+}
+.ac-entry + .ac-entry {
+  border-top: 1px solid var(--line);
+}
+.ac-entry-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ac-entry-main strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ac-entry-main span {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.ac-ico-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease);
+}
+.ac-ico-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.ac-ico-btn:hover {
+  background: rgb(var(--g) / 0.14);
+}
+.ac-ico-btn.is-danger:hover {
+  color: var(--danger);
+}
+.ac-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 36px 20px;
+  border-radius: 24px;
+  border: 1px dashed var(--line-strong);
+  background: var(--panel);
+  text-align: center;
+}
+.ac-empty span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(var(--g) / 0.16);
+  color: var(--gold-soft);
+}
+.ac-empty svg {
+  width: 30px;
+  height: 30px;
+}
+.ac-empty p {
+  max-width: 26em;
+  font-size: 17.5px;
+  line-height: 1.55;
+  text-wrap: balance;
+  color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .ac-rows {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .ac-type {
+    min-height: 104px;
+  }
+  .ac-filter {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-fab,
+  .ac-toast,
+  .ac-fields,
+  .ac-entry,
+  .ac-reached {
+    animation: none;
+  }
+  .ac-bar i,
+  .ac-type {
+    transition: none;
+  }
+}

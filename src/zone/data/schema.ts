@@ -5,10 +5,12 @@
  * `migrations` that turns the shape before it into the new one. Whatever a browser already holds is then carried
  * forward step by step, and nothing a person entered is lost.
  */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 import { normalizePlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
+import { normalizeActivity } from '../activity/activityMath'
+import type { ActivityData } from '../activity/activityMath'
 
 /** The two roles of the office's area. In the demo the role is a switch; see roles.ts for what a real server must do. */
 export type Role = 'agent' | 'manager'
@@ -32,9 +34,11 @@ export type ZoneData = {
   /** the office's people */
   agents: ZoneAgent[]
   /** one slot per module; a module defines its own shape when it is built (and raises SCHEMA_VERSION) */
-  modules: Partial<Record<Exclude<ModuleId, 'plan'>, unknown>> & {
+  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity'>, unknown>> & {
     /** "התוכנית שלי" (version 2): what the agent typed in the wizard. The goals are computed, never kept. */
     plan?: PlanData
+    /** "הפעילות שלי" (version 3): one record for each thing the agent did. The sums of the week are computed, never kept. */
+    activity?: ActivityData
   }
 }
 
@@ -65,11 +69,18 @@ export function seed(): ZoneData {
  * migrations[n] turns data of version n into data of version n + 1.
  *   1 -> 2 (prompt 18): the plan module got its shape. Whatever stood in its slot is read as a plan, or dropped if it
  *   is not one. Everything else of the data is carried over as it is.
+ *   2 -> 3 (prompt 19): the activity module got its shape, a list of records. Whatever stood in its slot is read as
+ *   records, or dropped if it is not. The plan that was kept is carried over untouched.
  */
 export const migrations: Record<number, (old: any) => any> = {
   1: (old) => {
     const modules = { ...(old?.modules ?? {}) }
     if ('plan' in modules) modules.plan = normalizePlan(modules.plan)
+    return { ...old, modules }
+  },
+  2: (old) => {
+    const modules = { ...(old?.modules ?? {}) }
+    if ('activity' in modules) modules.activity = normalizeActivity(modules.activity)
     return { ...old, modules }
   },
 }
@@ -96,7 +107,7 @@ export function upgrade(raw: unknown): ZoneEnvelope | null {
     data: {
       role: data.role === 'manager' ? 'manager' : 'agent',
       agents: Array.isArray(data.agents) ? data.agents : base.agents,
-      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}) } : {},
+      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}) } : {},
     },
   }
 }

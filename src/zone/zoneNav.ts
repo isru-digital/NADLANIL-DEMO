@@ -52,11 +52,13 @@ export const SCREENS: ZoneScreenDef[] = [
   },
   {
     id: 'activity',
-    title: 'רישום פעילות יומי',
+    title: 'הפעילות שלי',
     icon: ClipboardList,
     role: 'agent',
-    line: 'מה נעשה היום: שיחות, פגישות וסיורים.',
-    points: ['רישום מהיר, בכמה נגיעות', 'סיכום של היום ושל השבוע', 'מתחבר ליעדים שבתוכנית'],
+    // built in prompt 19: the list of what was written, by day
+    built: true,
+    line: 'מה שנרשם: פגישות, הצגות נכס, עסקאות וגיוסים.',
+    points: ['רישום מהיר, בשתי נגיעות', 'ההתקדמות של השבוע מול היעדים', 'מתחבר ליעדים שבתוכנית'],
   },
   {
     id: 'calendar',

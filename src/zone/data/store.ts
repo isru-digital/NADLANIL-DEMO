@@ -3,6 +3,8 @@ import { SCHEMA_VERSION, seed, upgrade } from './schema'
 import type { ModuleId, Role, ZoneData, ZoneEnvelope } from './schema'
 import { emptyPlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
+import { cleanNote, emptyActivity, hasPhone, isDayKey, newId } from '../activity/activityMath'
+import type { ActivityData, ActivityEntry, ActivityType } from '../activity/activityMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -92,7 +94,33 @@ export const zoneActions = {
     const { plan: _gone, ...rest } = env.data.modules
     commit({ ...env.data, modules: rest })
   },
-  async setModule(id: Exclude<ModuleId, 'plan'>, value: unknown) {
+  /**
+   * "רישום פעילות": one new record. The record is handed back so the screen can offer "ביטול".
+   * A note with a phone number in it is never kept (the screen refuses it first; this is the second lock).
+   */
+  async addActivity(input: { type: ActivityType; date: string; note?: string; agentId: string }): Promise<ActivityEntry | null> {
+    if (!isDayKey(input.date)) return null
+    const note = cleanNote(input.note)
+    const entry: ActivityEntry = { id: newId(), type: input.type, date: input.date, note: hasPhone(note) ? '' : note, agentId: input.agentId, demo: env.demo, createdAt: Date.now() }
+    const now = env.data.modules.activity ?? emptyActivity()
+    commit({ ...env.data, modules: { ...env.data.modules, activity: { entries: [...now.entries, entry] } } })
+    return entry
+  },
+  /** A change to one record: its kind, its day or its note. Nothing else of it can change. */
+  async updateActivity(id: string, patch: { type?: ActivityType; date?: string; note?: string }) {
+    const now = env.data.modules.activity ?? emptyActivity()
+    if (patch.date !== undefined && !isDayKey(patch.date)) return
+    if (patch.note !== undefined && hasPhone(patch.note)) return
+    const entries = now.entries.map((e) => (e.id === id ? { ...e, ...(patch.type ? { type: patch.type } : {}), ...(patch.date ? { date: patch.date } : {}), ...(patch.note !== undefined ? { note: cleanNote(patch.note) } : {}) } : e))
+    commit({ ...env.data, modules: { ...env.data.modules, activity: { entries } } })
+  },
+  /** One record is removed, by its id, and no other. */
+  async removeActivity(id: string) {
+    const now = env.data.modules.activity ?? emptyActivity()
+    if (!now.entries.some((e) => e.id === id)) return
+    commit({ ...env.data, modules: { ...env.data.modules, activity: { entries: now.entries.filter((e) => e.id !== id) } } })
+  },
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -107,6 +135,12 @@ const NO_PLAN = emptyPlan()
 /** The agent's plan. Before anything was typed it is the empty plan (the same object each time). */
 export function usePlan(): PlanData {
   return useZone((d) => d.modules.plan ?? NO_PLAN)
+}
+
+const NO_ACTIVITY: ActivityData = emptyActivity()
+/** The records of "הפעילות שלי". Before anything was written it is the empty list (the same object each time). */
+export function useActivity(): ActivityData {
+  return useZone((d) => d.modules.activity ?? NO_ACTIVITY)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */

@@ -7,6 +7,7 @@ import { useRole } from './roles'
 import { HOME_TILES, ZONE, homeOf, screenById } from './zoneNav'
 import type { ZoneScreenDef } from './zoneNav'
 import PlanScreen from './plan/PlanScreen'
+import ActivityScreen, { ActivityLogger, WeekCard } from './activity/Activity'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -40,20 +41,22 @@ export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: R
   )
 }
 
-/** The agent's home. The dashboard itself is a module of its own; until then: a hello, and the way to everything. */
+/**
+ * The agent's home (prompt 19): a hello with the button "רישום פעילות", the card "השבוע שלי" with the week's progress
+ * against the goals of the plan, and the way to everything else.
+ */
 function AgentHome() {
   const me = brokerById(CURRENT_BROKER_ID)
   const first = me.name.trim().split(/\s+/)[0]
   return (
     <div className="zn-home" data-zone-home>
       <section className="zn-hero">
-        <em className="zn-chip is-on-deep" data-chip="soon">
-          <Hourglass aria-hidden /> בקרוב
-        </em>
         <h1>שלום, {first}</h1>
-        <p>כאן יהיה הדשבורד: היעדים, הפעילות של היום ומה שמחכה לטיפול.</p>
+        <p>מה נעשה היום? רישום קצר, וההתקדמות של השבוע מתעדכנת.</p>
+        <ActivityLogger className="zn-hero-log" />
         <Sparkles className="zn-hero-spark" aria-hidden />
       </section>
+      <WeekCard />
       <h2 className="zn-h2">מה נבנה כאן</h2>
       <ul className="zn-tiles">
         {HOME_TILES.map((id) => {
@@ -94,6 +97,7 @@ export function ZoneScreen() {
   const screen = screenById(id)
   if (!screen || (screen.role && screen.role !== role)) return <Navigate to={homeOf(role)} replace />
   if (screen.id === 'plan') return <PlanScreen />
+  if (screen.id === 'activity') return <ActivityScreen />
   // until the managers' own screen is built, "צוות" already leads to the one plan there is: the example agent's
   if (screen.id === 'team')
     return (

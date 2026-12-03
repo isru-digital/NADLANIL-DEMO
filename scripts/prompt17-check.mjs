@@ -173,17 +173,19 @@ for (const dev of [
       const tiles = [...root.querySelectorAll('[data-tile]')]
       return {
         hello: root.querySelector('h1')?.textContent.trim(),
-        chip: root.querySelector('.zn-hero [data-chip="soon"]')?.textContent.trim(),
+        log: root.querySelector('.zn-hero [data-act="log-open"]')?.textContent.trim(),
+        week: !!root.querySelector('.ac-week'),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (a.dataset.tile === 'plan' ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
         foot: document.querySelector('[data-zone-foot]')?.textContent.trim() ?? '',
       }
     })
-    check(`${t}: the agent's home says hello by name and says "בקרוב", it is not an empty page`, /^שלום, \S+$/.test(home.hello ?? '') && home.chip === 'בקרוב', home.hello)
-    check(`${t}: the home has a tile for each module that has no place in the menu, each marked "בקרוב" (and "פתוח" on the one that is built, the plan)`, JSON.stringify(home.tiles) === JSON.stringify(['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']) && home.allSoon && home.cut === 0 && home.small === 0, home.tiles)
+    // since prompt 19 the home is built: the hello carries "רישום פעילות", and the card "השבוע שלי" stands under it
+    check(`${t}: the agent's home says hello by name, with "רישום פעילות" and the card of the week: it is not an empty page`, /^שלום, \S+$/.test(home.hello ?? '') && home.log === 'רישום פעילות' && home.week, home.hello)
+    check(`${t}: the home has a tile for each module that has no place in the menu, each marked "בקרוב" (and "פתוח" on the two that are built, the plan and the activity)`, JSON.stringify(home.tiles) === JSON.stringify(['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']) && home.allSoon && home.cut === 0 && home.small === 0, home.tiles)
     check(`${t}: the zone says that its data is demo data`, /נתוני דמו/.test(home.foot), home.foot)
     check(`${t}: no dashes in the zone's words`, !/[–—]/.test(home.text))
     for (const [name, sel, need] of [
@@ -216,7 +218,6 @@ for (const dev of [
     const agentScreens = [
       ['listings', 'מודעות ונכסים'],
       ['learn', 'למידה'],
-      ['activity', 'רישום פעילות יומי'],
       ['calendar', 'יומן ופגישות'],
       ['onboarding', 'קליטה למשרד'],
       ['report', 'דוח חודשי'],
@@ -237,6 +238,9 @@ for (const dev of [
       check(`${t}: /app/zone/${id}: "${title}", "בקרוב", one line and three points of what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.line.length > 8 && s.points === 3 && s.icon && s.back === 'חזרה לבית' && s.h > 300 && s.cut === 0, s)
       check(`${t}: /app/zone/${id} does not scroll sideways`, (await sideways()) <= 0)
     }
+    // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
+    await go('/app/zone/activity')
+    check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     await go('/app/zone/listings')
     for (const [name, sel, need] of [
       ['the title', '[data-soon] h1', 3],
@@ -313,7 +317,7 @@ for (const dev of [
     }
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 2 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 3 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
@@ -337,12 +341,12 @@ for (const dev of [
       await go('/app/zone')
       check(`${t}: with ${name} in storage the zone still opens, on its example data`, (await page.evaluate(() => !!document.querySelector('[data-zone-home]'))) && (await path()) === '/app/zone')
     }
-    await page.evaluate(() => localStorage.setItem('nadlanup-zone', JSON.stringify({ version: 1, demo: true, savedAt: 1, data: { role: 'manager', agents: [{ id: 'x', name: 'בדיקה', city: '', role: 'agent', demo: true }], modules: { activity: { kept: 7 } } } })))
+    await page.evaluate(() => localStorage.setItem('nadlanup-zone', JSON.stringify({ version: 1, demo: true, savedAt: 1, data: { role: 'manager', agents: [{ id: 'x', name: 'בדיקה', city: '', role: 'agent', demo: true }], modules: { dashboard: { kept: 7 } } } })))
     await go('/app/zone')
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds (written by version 1) is read, carried to version 2 and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.activity?.kept === 7 && kept.version === 2, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 3, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()
