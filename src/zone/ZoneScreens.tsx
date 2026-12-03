@@ -11,6 +11,7 @@ import ActivityScreen, { ActivityLogger, WeekCard } from './activity/Activity'
 import TeamScreen, { OfficeNotes } from './team/Team'
 import CalendarScreen, { NextRow } from './calendar/Calendar'
 import TeamCalendarScreen from './calendar/TeamCalendar'
+import QuotaScreen, { QuotasScreen } from './quota/Quota'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -108,5 +109,8 @@ export function ZoneScreen() {
   // prompt 21: the agent's own calendar, and the week of the whole team for a manager
   if (screen.id === 'calendar') return <CalendarScreen />
   if (screen.id === 'team-calendar') return <TeamCalendarScreen />
+  // prompt 22: the agent's own quota of ads, and every agent's quota for a manager
+  if (screen.id === 'listings') return <QuotaScreen />
+  if (screen.id === 'quotas') return <QuotasScreen />
   return <Soon screen={screen} />
 }

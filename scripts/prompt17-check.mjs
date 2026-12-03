@@ -162,12 +162,12 @@ for (const dev of [
       const box = (sel) => {
         const e = document.querySelector('.zn-top ' + sel)
         const r = e?.getBoundingClientRect()
-        return { ok: !!r && r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth, label: e?.getAttribute('aria-label') ?? '', to: e?.pathname ?? '' }
+        return { ok: !!r && r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth, label: e?.getAttribute('aria-label') ?? '', to: e?.pathname ?? '', tag: e?.tagName ?? '' }
       }
       const menus = [...document.querySelectorAll('[data-nav] a')].map((a) => a.textContent.trim())
       return { bell: box('[data-act="zone-alerts"]'), me: box('[data-act="zone-profile"]'), inMenu: menus.some((x) => /התראות|פרופיל/.test(x)), sticky: getComputedStyle(document.querySelector('.zn-top')).position }
     })
-    check(`${t}: the alerts and the profile are in the header (44px at least), not in the menu`, head.bell.ok && head.me.ok && head.bell.label === 'התראות' && head.me.label === 'הפרופיל שלי' && head.bell.to.endsWith('/app/zone/alerts') && head.me.to.endsWith('/app/zone/profile') && !head.inMenu && head.sticky === 'sticky', head)
+    check(`${t}: the alerts and the profile are in the header (44px at least), not in the menu`, head.bell.ok && head.me.ok && /^התראות(,|$)/.test(head.bell.label) && head.me.label === 'הפרופיל שלי' && head.bell.tag === 'BUTTON' && head.me.to.endsWith('/app/zone/profile') && !head.inMenu && head.sticky === 'sticky', head)
     const home = await page.evaluate(() => {
       const root = document.querySelector('[data-zone-home]')
       const tiles = [...root.querySelectorAll('[data-tile]')]
@@ -176,7 +176,7 @@ for (const dev of [
         log: root.querySelector('.zn-hero [data-act="log-open"]')?.textContent.trim(),
         week: !!root.querySelector('.ac-week'),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar', 'listings'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
@@ -215,15 +215,18 @@ for (const dev of [
     await page.evaluate((sel) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === 'התוכנית שלי').click(), NAV)
     await wait(500)
     check(`${t}: the menu's "התוכנית שלי" opens the plan (built in prompt 18), and is the open line`, (await path()) === '/app/zone/plan' && (await page.evaluate(() => !!document.querySelector('[data-plan-screen]') && !document.querySelector('[data-soon]'))) && JSON.stringify((await menu()).active) === JSON.stringify(['התוכנית שלי']))
+    // "מודעות ונכסים" is built since prompt 22: the menu opens the quota itself, not a "בקרוב" page
+    await page.evaluate((sel) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === 'מודעות ונכסים').click(), NAV)
+    await wait(500)
+    check(`${t}: the menu's "מודעות ונכסים" opens the quota (built in prompt 22), and is the open line`, (await path()) === '/app/zone/listings' && (await page.evaluate(() => document.querySelector('[data-quota-screen] h1')?.textContent.trim() === 'מודעות ונכסים' && !document.querySelector('[data-soon]'))) && JSON.stringify((await menu()).active) === JSON.stringify(['מודעות ונכסים']) && (await sideways()) <= 0)
     const agentScreens = [
-      ['listings', 'מודעות ונכסים'],
       ['learn', 'למידה'],
       ['onboarding', 'קליטה למשרד'],
       ['report', 'דוח חודשי'],
       ['alerts', 'התראות'],
       ['profile', 'הפרופיל שלי'],
     ]
-    for (const [id, title] of agentScreens.slice(0, 2)) {
+    for (const [id, title] of agentScreens.slice(0, 1)) {
       // through the menu itself
       await page.evaluate((sel, label) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === label).click(), NAV, title)
       await wait(500)
@@ -243,7 +246,7 @@ for (const dev of [
     // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
     await go('/app/zone/activity')
     check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    await go('/app/zone/listings')
+    await go('/app/zone/learn')
     for (const [name, sel, need] of [
       ['the title', '[data-soon] h1', 3],
       ['the line', '[data-soon] .zn-soon-line', 4.5],
@@ -253,7 +256,7 @@ for (const dev of [
       const c = await contrastOf(page, sel)
       check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
     }
-    await shot('3-soon-listings')
+    await shot('3-soon-learn')
     await page.$eval('[data-act="soon-home"]', (a) => a.click())
     await wait(450)
     check(`${t}: "חזרה לבית" on a "בקרוב" page leads home`, (await path()) === '/app/zone')
@@ -311,8 +314,10 @@ for (const dev of [
     // "יומן צוות" is built since prompt 21: its address opens the team's week itself, not a "בקרוב" page
     await go('/app/zone/team-calendar')
     check(`${t}: manager, /app/zone/team-calendar opens "יומן צוות" (built in prompt 21), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-team-calendar] h1')?.textContent.trim() === 'יומן צוות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
+    // "מכסות" is built since prompt 22: its address opens every agent's quota, not a "בקרוב" page
+    await go('/app/zone/quotas')
+    check(`${t}: manager, /app/zone/quotas opens "מכסות" (built in prompt 22), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-quotas-screen] h1')?.textContent.trim() === 'מכסות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     for (const [id, title] of [
-      ['quotas', 'מכסות'],
       ['content', 'ניהול תוכן'],
       ['settings', 'הגדרות'],
       ['alerts', 'התראות'],
@@ -323,7 +328,7 @@ for (const dev of [
     }
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 5 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 6 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
@@ -352,7 +357,7 @@ for (const dev of [
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 5, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 6, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()

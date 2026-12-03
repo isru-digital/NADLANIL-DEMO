@@ -1,0 +1,824 @@
+/* Prompt 22 (Itzik 3.12.2026): "מודעות ונכסים" for the agent, "מכסות" for a manager, and the bell of the zone's header.
+   Light and quick, like a feed on a phone: one big number, three small ones, one button, and a list under it.
+   The page's own tokens, so it reads by day and by night. Numbers are always left to right (.ac-num). */
+
+.aq,
+.aq-form,
+.zb {
+  --aq-ok-bg: #dff3e4;
+  --aq-ok-ink: #14532d;
+  --aq-low-bg: #fdecc8;
+  --aq-low-ink: #7a4a00;
+  --aq-out-bg: #fbdcd8;
+  --aq-out-ink: #8c1d18;
+  --aq-error: #b3261e;
+  --aq-tint: rgb(var(--g) / 0.12);
+  --aq-dot: #c62828;
+}
+html[data-mode='night'] .aq,
+html[data-mode='night'] .aq-form,
+html[data-mode='night'] .zb {
+  --aq-ok-bg: rgb(46 160 90 / 0.22);
+  --aq-ok-ink: #b6f2cd;
+  --aq-low-bg: rgb(230 160 30 / 0.22);
+  --aq-low-ink: #ffdf9e;
+  --aq-out-bg: rgb(220 70 60 / 0.24);
+  --aq-out-ink: #ffc9c2;
+  --aq-error: #ffb4ab;
+  --aq-tint: rgb(var(--g) / 0.16);
+  --aq-dot: #ff6b5e;
+}
+
+.aq {
+  display: grid;
+  gap: 18px;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.aq-head {
+  display: grid;
+  gap: 6px;
+}
+.aq-head h1 {
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.aq-head p {
+  max-width: 44em;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.aq-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--aq-ok-bg);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--aq-ok-ink);
+  animation: aq-in 240ms var(--ease) both;
+}
+.aq-status svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+@keyframes aq-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ------------------------------------------------------------------ the sum: what is left, big */
+.aq-hero,
+.aq-card,
+.aq-list {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+.aq-hero {
+  border-color: var(--line-gold);
+  background: linear-gradient(160deg, rgb(var(--g) / 0.1), transparent 55%), var(--panel);
+  animation: aq-in 280ms var(--ease) both;
+}
+.aq-sum {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px 14px;
+}
+.aq-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.aq-left-num {
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.aq-sum.is-big .aq-left {
+  font-size: 19px;
+}
+.aq-sum.is-big .aq-left-num {
+  font-size: clamp(64px, 17vw, 92px);
+}
+.aq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+  background: var(--aq-ok-bg);
+  color: var(--aq-ok-ink);
+}
+.aq-pill svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+.aq-pill[data-state='low'] {
+  background: var(--aq-low-bg);
+  color: var(--aq-low-ink);
+}
+.aq-pill[data-state='out'] {
+  background: var(--aq-out-bg);
+  color: var(--aq-out-ink);
+}
+.aq-bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--aq-tint);
+}
+.aq-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--gold);
+  transform-origin: right center;
+  transition: transform 320ms var(--ease);
+}
+.aq-bar[data-state='low'] i {
+  background: #d98a00;
+}
+.aq-bar[data-state='out'] i {
+  background: #c8372d;
+}
+.aq-nums {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 8px;
+}
+.aq-nums div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--aq-tint);
+  text-align: center;
+}
+.aq-nums dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.aq-nums dd {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.aq-nums div[data-num='left'] {
+  outline: 1.5px solid var(--line-gold);
+}
+
+/* ------------------------------------------------------------------ "איך חישבנו" */
+.aq-how-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--g) / 0.06);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.aq-how-btn:hover {
+  border-color: var(--gold);
+}
+.aq-how-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.aq-chev {
+  transition: transform 200ms var(--ease);
+}
+.aq-how-btn[aria-expanded='true'] .aq-chev {
+  transform: rotate(180deg);
+}
+.aq-how {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.05);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text);
+  animation: aq-in 220ms var(--ease) both;
+}
+.aq-how-sum {
+  font-weight: 800;
+}
+.aq-how-note {
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the button, and the words at 0 */
+.aq-use {
+  min-height: 54px;
+  justify-content: center;
+  border-radius: 99px;
+  font-size: 17.5px;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.aq-use svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+.aq-use[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.aq-out,
+.aq-card-out {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--aq-out-bg);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--aq-out-ink);
+}
+.aq-out {
+  animation: aq-in 240ms var(--ease) both;
+}
+.aq-out svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 3px;
+}
+
+/* ------------------------------------------------------------------ the lines of a quota */
+.aq-list h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+}
+.aq-quiet {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.aq-moves {
+  display: grid;
+}
+.aq-move {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.aq-move:first-child {
+  border-top: 0;
+  padding-block-start: 0;
+}
+.aq-move:last-child {
+  padding-block-end: 0;
+}
+.aq-move-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--aq-tint);
+  color: var(--text);
+}
+.aq-move-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.aq-move[data-kind='grant'] .aq-move-ico {
+  background: var(--aq-ok-bg);
+  color: var(--aq-ok-ink);
+}
+.aq-move-main {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.aq-move-main strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.aq-move-main small {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.aq-move-note {
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.aq-move-n {
+  flex: none;
+  min-width: 2.4em;
+  font-size: 19px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--text);
+}
+.aq-move[data-kind='grant'] .aq-move-n {
+  color: var(--aq-ok-ink);
+}
+.aq-foot {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ "מכסות": a card for each agent */
+.aq-team-sum {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.aq-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.aq-card {
+  animation: aq-in 280ms var(--ease) both;
+}
+.aq-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+.aq-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+.aq-card:nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+.aq-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.aq-card-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.aq-card-who strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.aq-card-who small {
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.aq-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px dashed var(--line-strong);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-dim);
+}
+.aq-demo svg {
+  width: 14px;
+  height: 14px;
+}
+.aq-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aq-card-acts .btn {
+  flex: 1 1 96px;
+  min-height: 48px;
+  justify-content: center;
+  padding-inline: 12px;
+  border-radius: 99px;
+  font-size: 15.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.aq-card-acts .btn svg {
+  width: 17px;
+  height: 17px;
+}
+.aq-card-acts .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.aq-card-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.aq-card-lines {
+  padding-block-start: 4px;
+  animation: aq-in 220ms var(--ease) both;
+}
+
+/* ------------------------------------------------------------------ the form of one line */
+.aq-form {
+  display: grid;
+  gap: 16px;
+}
+.aq-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.aq-field label,
+.aq-field legend {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.aq-field legend {
+  margin-block-end: 8px;
+  padding: 0;
+}
+.aq-sites {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.aq-site {
+  min-height: 56px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease),
+    transform 120ms var(--ease);
+}
+.aq-site:active {
+  transform: scale(0.97);
+}
+.aq-site[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgb(var(--g) / 0.16);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.aq-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 17px;
+  color: var(--text);
+}
+.aq-input[type='date'],
+.aq-amount {
+  direction: ltr;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
+}
+html[data-mode='night'] .aq-input[type='date'],
+html[data-mode='night'] .aq-amount {
+  color-scheme: dark;
+}
+.aq-amount {
+  font-size: 22px;
+  font-weight: 800;
+}
+.aq-input[aria-invalid='true'] {
+  border-color: var(--aq-error);
+}
+.aq-help {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.aq-error {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--aq-error);
+}
+.aq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.aq-actions .btn {
+  flex: 1 1 150px;
+  min-height: 50px;
+  justify-content: center;
+}
+.aq-how-btn:focus-visible,
+.aq-site:focus-visible,
+.aq-input:focus-visible,
+.zb-item:focus-visible,
+.zb-x:focus-visible,
+.zb-panel:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ the bell and its list */
+.zb {
+  display: grid;
+}
+.zb-btn {
+  position: relative;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zb-dot {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 8px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  background: var(--aq-dot);
+}
+.zn-top-end {
+  position: relative;
+}
+.zb-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  background-color: rgb(var(--k2));
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.28);
+  animation: zb-in 200ms var(--ease) both;
+}
+@keyframes zb-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.zb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 6px 2px 2px;
+}
+.zb-head h2 {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--text);
+}
+.zb-x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.zb-x:hover {
+  background: var(--aq-tint);
+  color: var(--text);
+}
+.zb-x svg {
+  width: 20px;
+  height: 20px;
+}
+.zb-list {
+  display: grid;
+  gap: 2px;
+}
+.zb-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease);
+}
+.zb-item:hover,
+.zb-item:active {
+  background: var(--aq-tint);
+}
+.zb-item[data-read='no'] {
+  background: rgb(var(--g) / 0.09);
+}
+.zb-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--aq-tint);
+  color: var(--text);
+}
+.zb-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.zb-item[data-kind='low'] .zb-ico {
+  background: var(--aq-low-bg);
+  color: var(--aq-low-ink);
+}
+.zb-item[data-kind='out'] .zb-ico {
+  background: var(--aq-out-bg);
+  color: var(--aq-out-ink);
+}
+.zb-item[data-kind='grant'] .zb-ico {
+  background: var(--aq-ok-bg);
+  color: var(--aq-ok-ink);
+}
+.zb-main {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.zb-main strong {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.zb-item[data-read='no'] .zb-main strong {
+  font-weight: 900;
+}
+.zb-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.zb-main small {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.zb-new {
+  flex: none;
+  align-self: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--aq-dot);
+}
+.zb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.zb-empty {
+  padding: 18px 10px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.zb-foot {
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+/* on a phone the list of alerts spans the screen, under the whole header */
+@media (max-width: 980px) {
+  .zn-top-end {
+    position: static;
+  }
+  .zb-panel {
+    inset-inline: 12px;
+    inset-block-start: calc(100% + 8px);
+    width: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .aq {
+    gap: 14px;
+  }
+  .aq-sum {
+    grid-template-columns: 1fr;
+  }
+  .aq-sum .aq-pill {
+    justify-self: start;
+  }
+  .aq-card .aq-sum {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-status,
+  .aq-hero,
+  .aq-card,
+  .aq-how,
+  .aq-out,
+  .aq-card-lines,
+  .zb-panel {
+    animation: none;
+  }
+  .aq-bar i,
+  .aq-chev,
+  .aq-site {
+    transition: none;
+  }
+}

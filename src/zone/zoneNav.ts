@@ -39,7 +39,9 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'מודעות ונכסים',
     icon: Megaphone,
     role: 'agent',
-    line: 'מכסת המודעות, והחיבור למאגרי הנכסים.',
+    // built in prompt 22: how many ads were given, used and left, and writing a use
+    built: true,
+    line: 'כמה מודעות הוקצו, כמה בשימוש וכמה נשארו.',
     points: ['כמה מודעות נשארו החודש', 'הנכסים שמפורסמים עכשיו', 'חיבור למאגרי נכסים'],
   },
   {
@@ -112,6 +114,8 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'מכסות',
     icon: Gauge,
     role: 'manager',
+    // built in prompt 22: every agent's quota, with giving, using and handing back
+    built: true,
     line: 'מכסת המודעות של כל סוכן.',
     points: ['כמה נוצל וכמה נשאר', 'שינוי מכסה לסוכן', 'התראה כשמכסה עומדת להיגמר'],
   },

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { SCHEMA_VERSION, seed, seedTeam, upgrade } from './schema'
+import { SCHEMA_VERSION, seed, seedAdQuota, seedTeam, upgrade } from './schema'
 import type { ModuleId, Role, TeamData, ZoneData, ZoneEnvelope } from './schema'
 import { emptyPlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
@@ -9,6 +9,8 @@ import { cleanMessage, messageError } from '../team/teamMath'
 import type { TeamMessage } from '../team/teamMath'
 import { ACTIVITY_OF, applyEdit, cleanText, draftErrors, emptyCalendar, isPast, newMeetingId, nowOf, occurrenceDays, removeFrom, repeatError, NOTE_MAX as MEET_NOTE_MAX, PLACE_MAX } from '../calendar/calendarMath'
 import type { CalendarData, Meeting, MeetingDraft, MeetingPatch, Repeat, Scope } from '../calendar/calendarMath'
+import { applyMove, markRead } from '../quota/quotaMath'
+import type { MoveInput, QuotaAlert, QuotaData, QuotaMove } from '../quota/quotaMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -200,7 +202,31 @@ export const zoneActions = {
     commit({ ...env.data, modules: { ...env.data.modules, activity: { entries: [...act.entries, entry] }, calendar: { meetings: cal.meetings.map((x) => (x.id === id ? { ...x, loggedActivityId: entry.id } : x)) } } })
     return entry
   },
-  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar'>, value: unknown) {
+  /**
+   * "מכסת מודעות": one line of an agent's quota (ads the office gave, an ad that was used, ads handed back), with the
+   * alerts it brings to that agent's bell. The line and its alerts are handed back, or null when it cannot be
+   * written: a use at 0, a return of more than what is left, a number that is not whole and above 0, a note with a
+   * phone number in it (the screen refuses them first; this is the second lock, see quota/quotaMath.ts).
+   *
+   * IMPORTANT, for the real server: as everywhere in the zone, the permissions are in the interface only. Nothing
+   * here checks that the one who gives or takes back ads is really a manager, or that an agent writes a use only
+   * into their own quota: `by` is whatever the screen says. A real server must take the role from the signed-in
+   * account, enforce all of it on its own side, and keep what is left from going under 0 there (see roles.ts).
+   */
+  async addQuotaMove(input: MoveInput): Promise<{ move: QuotaMove; alerts: QuotaAlert[] } | null> {
+    const now = env.data.modules.adQuota ?? seedAdQuota()
+    const done = applyMove(now, input, dayKey(), { id: newId().replace(/^act-/, 'qm-'), createdAt: Date.now(), demo: env.demo })
+    if (!done) return null
+    commit({ ...env.data, modules: { ...env.data.modules, adQuota: done.data } })
+    return { move: done.move, alerts: done.alerts }
+  },
+  /** An alert of the bell is marked as read, by the agent it is for. The alert itself is kept. */
+  async markAlertRead(id: string, agentId: string) {
+    const now = env.data.modules.adQuota ?? seedAdQuota()
+    const next = markRead(now, id, agentId, Date.now())
+    if (next !== now) commit({ ...env.data, modules: { ...env.data.modules, adQuota: next } })
+  },
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -233,6 +259,12 @@ const NO_CALENDAR: CalendarData = emptyCalendar()
 /** "יומן ופגישות": every meeting that is kept. Before anything was set it is the empty calendar (the same object each time). */
 export function useCalendar(): CalendarData {
   return useZone((d) => d.modules.calendar ?? NO_CALENDAR)
+}
+
+const NO_QUOTA: QuotaData = seedAdQuota()
+/** "מכסת מודעות": every line of every agent's quota, and the alerts (the same object each time until something changes). */
+export function useQuota(): QuotaData {
+  return useZone((d) => d.modules.adQuota ?? NO_QUOTA)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */
