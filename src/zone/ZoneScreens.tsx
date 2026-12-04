@@ -14,6 +14,7 @@ import TeamCalendarScreen from './calendar/TeamCalendar'
 import QuotaScreen, { QuotasScreen } from './quota/Quota'
 import LearnScreen, { OnboardingCard, OnboardingScreen } from './learn/Learn'
 import ContentScreen from './learn/Content'
+import ReportScreen from './report/Report'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -120,5 +121,7 @@ export function ZoneScreen() {
   if (screen.id === 'learn') return <LearnScreen />
   if (screen.id === 'onboarding') return <OnboardingScreen />
   if (screen.id === 'content') return <ContentScreen />
+  // prompt 24: the agent's own month against the monthly goals of the plan. There is no manager's side to it
+  if (screen.id === 'report') return <ReportScreen />
   return <Soon screen={screen} />
 }

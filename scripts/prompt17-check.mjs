@@ -176,7 +176,7 @@ for (const dev of [
         log: root.querySelector('.zn-hero [data-act="log-open"]')?.textContent.trim(),
         week: !!root.querySelector('.ac-week'),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar', 'listings', 'learn'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar', 'listings', 'learn', 'report'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
@@ -225,8 +225,10 @@ for (const dev of [
     check(`${t}: the menu's "למידה" opens the courses (built in prompt 23), and is the open line`, (await path()) === '/app/zone/learn' && (await page.evaluate(() => document.querySelector('[data-learn-screen="list"] h1')?.textContent.trim() === 'למידה' && !document.querySelector('[data-soon]'))) && JSON.stringify((await menu()).active) === JSON.stringify(['למידה']) && (await sideways()) <= 0)
     await go('/app/zone/onboarding')
     check(`${t}: /app/zone/onboarding opens the three steps of "קליטה למשרד" (built in prompt 23), and does not scroll sideways`, (await page.evaluate(() => document.querySelectorAll('[data-onboarding-screen] [data-step]').length === 3 && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
+    // "דוח חודשי" is built since prompt 24: its address opens the report itself, not a "בקרוב" page
+    await go('/app/zone/report')
+    check(`${t}: /app/zone/report opens "דוח חודשי" (built in prompt 24), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-report-screen] h1')?.textContent.trim() === 'דוח חודשי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     const agentScreens = [
-      ['report', 'דוח חודשי'],
       ['alerts', 'התראות'],
       ['profile', 'הפרופיל שלי'],
     ]
@@ -251,7 +253,7 @@ for (const dev of [
     // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
     await go('/app/zone/activity')
     check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    await go('/app/zone/report')
+    await go('/app/zone/alerts')
     for (const [name, sel, need] of [
       ['the title', '[data-soon] h1', 3],
       ['the line', '[data-soon] .zn-soon-line', 4.5],
@@ -261,7 +263,7 @@ for (const dev of [
       const c = await contrastOf(page, sel)
       check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
     }
-    await shot('3-soon-report')
+    await shot('3-soon-alerts')
     await page.$eval('[data-act="soon-home"]', (a) => a.click())
     await wait(450)
     check(`${t}: "חזרה לבית" on a "בקרוב" page leads home`, (await path()) === '/app/zone')

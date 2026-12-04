@@ -89,8 +89,10 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'דוח חודשי',
     icon: FileBarChart,
     role: 'agent',
-    line: 'סיכום החודש: פעילות, יעדים ותוצאות.',
-    points: ['החודש מול היעד', 'השוואה לחודש הקודם', 'נשמר לצפייה בכל זמן'],
+    // built in prompt 24: what was written in a month against the monthly goals of the plan
+    built: true,
+    line: 'מה נרשם בחודש, מול היעד החודשי שבתוכנית.',
+    points: ['החודש מול היעד', 'מעבר לחודשים קודמים', 'הסבר פתוח לחישוב'],
   },
   // ---- the manager's screens
   {

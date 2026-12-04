@@ -1,0 +1,510 @@
+/* Prompt 24 (Itzik 4.12.2026): the agent's screen "דוח חודשי".
+   Light and quick, like a feed on a phone: one month at a time, big numbers, a colour that always comes with words.
+   The page's own tokens, set once here for day and for night. Numbers are always left to right (.ac-num). */
+
+.rp {
+  --rp-green: #1f9d55;
+  --rp-green-bg: #dff3e4;
+  --rp-green-ink: #14532d;
+  --rp-yellow: #c99700;
+  --rp-yellow-bg: #fdf0c4;
+  --rp-yellow-ink: #5f4500;
+  --rp-red: #d9534f;
+  --rp-red-bg: #fde2df;
+  --rp-red-ink: #8c1d18;
+  --rp-grey: #7b8794;
+  --rp-grey-bg: #e9ecef;
+  --rp-grey-ink: #353c44;
+  --rp-track: rgb(0 0 0 / 0.1);
+  --rp-tint: rgb(var(--g) / 0.12);
+  display: grid;
+  gap: 16px;
+  max-width: 820px;
+  margin-inline: auto;
+}
+html[data-mode='night'] .rp {
+  --rp-green: #4cc38a;
+  --rp-green-bg: rgb(46 160 90 / 0.22);
+  --rp-green-ink: #b6f2cd;
+  --rp-yellow: #e6b93c;
+  --rp-yellow-bg: rgb(214 170 40 / 0.2);
+  --rp-yellow-ink: #ffe59a;
+  --rp-red: #f08a80;
+  --rp-red-bg: rgb(230 90 80 / 0.22);
+  --rp-red-ink: #ffc9c2;
+  --rp-grey: #9aa5b1;
+  --rp-grey-bg: rgb(255 255 255 / 0.12);
+  --rp-grey-ink: #e6e9ec;
+  --rp-track: rgb(255 255 255 / 0.16);
+  --rp-tint: rgb(var(--g) / 0.16);
+}
+
+/* ------------------------------------------------------------------ the head and the month */
+.rp-head {
+  display: grid;
+  gap: 6px;
+}
+.rp-head h1 {
+  font-size: clamp(28px, 4.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.rp-head p {
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.rp-month {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.rp-month-mid {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+}
+.rp-month-mid h2 {
+  font-size: clamp(22px, 5.6vw, 28px);
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--text);
+}
+.rp-month-mid p {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.rp-step {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--rp-tint);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.rp-step svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+.rp-step:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+.rp-step:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.rp-step:disabled {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-dim);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.rp-now,
+.rp-how-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--g) / 0.06);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.rp-now:hover,
+.rp-how-btn:hover {
+  border-color: var(--gold);
+}
+.rp-now svg,
+.rp-how-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.rp-step:focus-visible,
+.rp-now:focus-visible,
+.rp-how-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ the month in one look */
+.rp-sum {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.45);
+  animation: rp-in 260ms var(--ease) both;
+}
+@keyframes rp-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.rp-ring {
+  --rp-c: var(--rp-grey);
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: none;
+}
+.rp-ring[data-light='green'] {
+  --rp-c: var(--rp-green);
+}
+.rp-ring[data-light='yellow'] {
+  --rp-c: var(--rp-yellow);
+}
+.rp-ring[data-light='red'] {
+  --rp-c: var(--rp-red);
+}
+.rp-ring > svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.rp-ring > svg circle {
+  fill: none;
+  stroke-width: 12;
+}
+.rp-ring-track {
+  stroke: var(--rp-track);
+}
+.rp-ring-fill {
+  stroke: var(--rp-c);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 420ms var(--ease);
+}
+.rp-ring-num,
+.rp-ring-ico {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.rp-ring-num {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.rp-ring-ico svg {
+  width: 44px;
+  height: 44px;
+  transform: none;
+  stroke-width: 1.8;
+  color: var(--rp-grey);
+}
+.rp-sum-text {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.rp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--rp-grey-bg);
+  font-size: 15.5px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--rp-grey-ink);
+}
+.rp-pill svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+.rp-pill[data-light='green'] {
+  background: var(--rp-green-bg);
+  color: var(--rp-green-ink);
+}
+.rp-pill[data-light='yellow'] {
+  background: var(--rp-yellow-bg);
+  color: var(--rp-yellow-ink);
+}
+.rp-pill[data-light='red'] {
+  background: var(--rp-red-bg);
+  color: var(--rp-red-ink);
+}
+.rp-sum-what {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.rp-sum-line {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--text);
+}
+.rp-plan {
+  min-height: 48px;
+  margin-block-start: 4px;
+}
+
+/* ------------------------------------------------------------------ the four kinds */
+.rp-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rp-kind {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.rp-kind-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rp-kind-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--rp-tint);
+  color: var(--text);
+}
+.rp-kind-ico svg {
+  width: 21px;
+  height: 21px;
+}
+.rp-kind h3 {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+}
+.rp-kind-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.rp-big {
+  font-size: clamp(40px, 11vw, 52px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.rp-kind-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rp-kind-facts div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(var(--g) / 0.06);
+}
+.rp-kind-facts dt {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.rp-kind-facts dd {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--text);
+}
+.rp-kind-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.rp-bar {
+  --rp-c: var(--rp-grey);
+  height: 10px;
+  border-radius: 99px;
+  background: var(--rp-track);
+  overflow: hidden;
+}
+.rp-bar[data-light='green'] {
+  --rp-c: var(--rp-green);
+}
+.rp-bar[data-light='yellow'] {
+  --rp-c: var(--rp-yellow);
+}
+.rp-bar[data-light='red'] {
+  --rp-c: var(--rp-red);
+}
+.rp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rp-c);
+  transform-origin: right center;
+  transition: transform 420ms var(--ease);
+}
+.rp-kind-pct {
+  min-width: 3.2em;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: end;
+  color: var(--text);
+}
+.rp-kind-none {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ the foot and "איך חישבנו" */
+.rp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.05);
+}
+.rp-foot p {
+  flex: 1 1 16em;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.rp-how-wrap {
+  display: grid;
+  gap: 10px;
+}
+.rp-chev {
+  transition: transform 200ms var(--ease);
+}
+.rp-how-btn[aria-expanded='true'] .rp-chev {
+  transform: rotate(180deg);
+}
+.rp-how {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.05);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--text);
+  animation: rp-in 220ms var(--ease) both;
+}
+.rp-how-rows {
+  display: grid;
+  gap: 8px;
+}
+.rp-how-rows li {
+  display: grid;
+  gap: 2px;
+}
+.rp-how-rows strong,
+.rp-how-pct,
+.rp-how-avg,
+.rp-how-formula {
+  font-weight: 800;
+}
+.rp-how-rows li[data-counted='no'] span,
+.rp-how-note {
+  color: var(--text-dim);
+}
+.rp-how-note {
+  font-size: 14.5px;
+}
+
+/* ------------------------------------------------------------------ a phone */
+@media (max-width: 980px) {
+  /* the last lines of the page stay clear of the floating "רישום פעילות" */
+  .rp {
+    padding-block-end: 64px;
+  }
+}
+@media (max-width: 720px) {
+  .rp {
+    gap: 14px;
+  }
+  .rp-sum {
+    gap: 14px;
+    padding: 16px;
+  }
+  .rp-ring {
+    width: 104px;
+    height: 104px;
+  }
+  .rp-ring-num {
+    font-size: 27px;
+  }
+  .rp-ring-ico svg {
+    width: 36px;
+    height: 36px;
+  }
+  .rp-sum-line {
+    font-size: 16px;
+  }
+  .rp-kinds {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-sum,
+  .rp-how {
+    animation: none;
+  }
+  .rp-ring-fill,
+  .rp-bar i,
+  .rp-step,
+  .rp-chev {
+    transition: none;
+  }
+}
