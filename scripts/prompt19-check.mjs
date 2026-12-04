@@ -261,7 +261,7 @@ for (const dev of [
     })
     check(`${t}: two taps (the button, then "פגישה") write one record for today and close the window`, first.length === 1 && first[0].type === 'meeting' && first[0].date === today && !toast1.sheet, first)
     check(`${t}: the record has an id, a kind, a day, a note and the agent it belongs to, and is marked as demo data`, typeof first[0]?.id === 'string' && first[0].id.length > 4 && first[0].note === '' && first[0].agentId === ME && first[0].demo === true && typeof first[0].createdAt === 'number', first[0])
-    check(`${t}: the data is kept with its version number (6 since prompt 22)`, env1?.version === 6 && env1.demo === true, env1?.version)
+    check(`${t}: the data is kept with its version number (7 since prompt 23)`, env1?.version === 7 && env1.demo === true, env1?.version)
     check(`${t}: a short "נרשם" shows, with "ביטול" (44px at least), and is read out politely`, toast1.kind === 'logged' && toast1.text === 'נרשם: פגישה' && toast1.undo === 'ביטול' && toast1.undoH >= 44 && toast1.live === 'polite', toast1)
     check(`${t}: the message is inside the screen${phone ? ', above the floating button and the bottom bar' : ''}`, toast1.box && toast1.box.left >= 0 && toast1.box.right <= toast1.vw && (!phone || (toast1.box.bottom <= toast1.fab.top && toast1.box.bottom <= toast1.nav.top)), toast1)
     for (const [name, sel] of [
@@ -576,7 +576,7 @@ for (const dev of [
     await openLog()
     await click('[data-log-type="deal"]', 520)
     const up = await stored()
-    check(`${t}: after a record the data is carried to the version of today, and the plan of version 2 is whole`, up.version === 6 && eq(up.data.modules.plan.inputs, PLAN.inputs) && up.data.modules.plan.done === true && eq(up.data.modules.plan.example, PLAN.example), up.data.modules.plan)
+    check(`${t}: after a record the data is carried to the version of today, and the plan of version 2 is whole`, up.version === 7 && eq(up.data.modules.plan.inputs, PLAN.inputs) && up.data.modules.plan.done === true && eq(up.data.modules.plan.example, PLAN.example), up.data.modules.plan)
     check(`${t}: the rest of version 2 is carried over (the agents, another module's slot), and what stood in the activity slot and was not records is dropped`, up.data.agents?.[0]?.id === 'x' && up.data.modules.dashboard?.keep === 1 && Array.isArray(up.data.modules.activity.entries) && up.data.modules.activity.entries.length === 1 && up.data.modules.activity.kept === undefined, up.data.modules.activity)
 
     // =============================================================== 9. the managers' screen is not built here

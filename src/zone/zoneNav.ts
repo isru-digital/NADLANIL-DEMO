@@ -49,6 +49,8 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'למידה',
     icon: GraduationCap,
     role: 'agent',
+    // built in prompt 23: the courses, their lessons in order, and marking a lesson as finished
+    built: true,
     line: 'ספריית הידע והקורסים של המשרד.',
     points: ['קורסים קצרים לפי נושא', 'מסמכים ותבניות של המשרד', 'מה כבר נלמד ומה הבא בתור'],
   },
@@ -77,6 +79,8 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'קליטה למשרד',
     icon: UserPlus,
     role: 'agent',
+    // built in prompt 23: the three steps of a new agent. On the home it is a card, not a tile
+    built: true,
     line: 'הצעדים הראשונים במשרד, לפי הסדר.',
     points: ['רשימת צעדים ברורה', 'מה כבר הושלם ומה נשאר', 'למי פונים בכל שלב'],
   },
@@ -124,6 +128,8 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'ניהול תוכן',
     icon: LibraryBig,
     role: 'manager',
+    // built in prompt 23: courses, chapters and lessons, "חובה לקליטה", hiding, and every agent's three steps
+    built: true,
     line: 'הקורסים והמסמכים שהסוכנים רואים.',
     points: ['העלאת קורס או מסמך', 'סדר התכנים בספרייה', 'מי צפה במה'],
   },
@@ -178,5 +184,8 @@ export const navOf = (role: Role) => (role === 'manager' ? MANAGER_NAV : AGENT_N
 /** The first screen of each role. */
 export const homeOf = (role: Role) => (role === 'manager' ? `${ZONE}/team` : ZONE)
 
-/** What the agent's home leads to besides the bottom bar: the modules that have no place in it. */
-export const HOME_TILES = ['plan', 'activity', 'calendar', 'listings', 'learn', 'onboarding', 'report', 'alerts']
+/**
+ * What the agent's home leads to besides the bottom bar: the modules that have no place in it.
+ * "קליטה למשרד" is not a tile since prompt 23: the card of the three steps on the home took its place.
+ */
+export const HOME_TILES = ['plan', 'activity', 'calendar', 'listings', 'learn', 'report', 'alerts']

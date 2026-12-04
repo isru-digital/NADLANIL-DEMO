@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { SCHEMA_VERSION, seed, seedAdQuota, seedTeam, upgrade } from './schema'
+import { SCHEMA_VERSION, seed, seedAdQuota, seedLearningData, seedTeam, upgrade } from './schema'
 import type { ModuleId, Role, TeamData, ZoneData, ZoneEnvelope } from './schema'
 import { emptyPlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
@@ -11,6 +11,8 @@ import { ACTIVITY_OF, applyEdit, cleanText, draftErrors, emptyCalendar, isPast, 
 import type { CalendarData, Meeting, MeetingDraft, MeetingPatch, Repeat, Scope } from '../calendar/calendarMath'
 import { applyMove, markRead } from '../quota/quotaMath'
 import type { MoveInput, QuotaAlert, QuotaData, QuotaMove } from '../quota/quotaMath'
+import { saveChapter, saveCourse, saveLesson, setCourseHidden, setLessonDone, setLessonHidden, setMandatory, setProfileDone } from '../learn/learnMath'
+import type { LearningData } from '../learn/learnMath'
 
 /**
  * The ONE data layer of "אזור הסוכן" (prompt 17, Itzik 1.12.2026).
@@ -226,7 +228,35 @@ export const zoneActions = {
     const next = markRead(now, id, agentId, Date.now())
     if (next !== now) commit({ ...env.data, modules: { ...env.data.modules, adQuota: next } })
   },
-  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota'>, value: unknown) {
+  /**
+   * "למידה" and "ניהול תוכן": every change to the courses and to what an agent finished goes through here. `change`
+   * is one of the pure steps of learn/learnMath.ts; a step that refuses (a name or a text with a phone number in it,
+   * an empty name, a lesson an agent cannot see) hands back null and nothing is kept. True when it was kept.
+   *
+   * IMPORTANT, for the real server: as everywhere in the zone, the permissions are in the interface only. Nothing
+   * here checks that the one who adds, edits, hides or marks "חובה לקליטה" is really a manager, or that an agent
+   * marks a lesson or the profile step only for themself: the screens simply do not offer it to anyone else. A real
+   * server must take the role from the signed-in account and enforce all of it on its own side, must never hand an
+   * agent a hidden course or lesson, and must hand a manager only the three steps of an agent (see roles.ts).
+   */
+  async changeLearning(change: (data: LearningData, ids: { newId: string; demo: boolean }) => LearningData | null): Promise<boolean> {
+    const now = env.data.modules.learning ?? seedLearningData()
+    const next = change(now, { newId: newId().replace(/^act-/, 'ln-'), demo: env.demo })
+    if (!next) return false
+    if (next !== now) commit({ ...env.data, modules: { ...env.data.modules, learning: next } })
+    return true
+  },
+  saveCourse: (input: { id?: string; title: string }) => zoneActions.changeLearning((d, x) => saveCourse(d, input, x.newId, x.demo)),
+  saveChapter: (input: { courseId: string; id?: string; title: string }) => zoneActions.changeLearning((d, x) => saveChapter(d, input, x.newId)),
+  saveLesson: (input: { courseId: string; chapterId: string; id?: string; title: string; text: string }) => zoneActions.changeLearning((d, x) => saveLesson(d, input, x.newId, x.demo)),
+  setLessonMandatory: (lessonId: string, on: boolean) => zoneActions.changeLearning((d) => setMandatory(d, lessonId, on)),
+  setLessonHidden: (lessonId: string, on: boolean) => zoneActions.changeLearning((d) => setLessonHidden(d, lessonId, on)),
+  setCourseHidden: (courseId: string, on: boolean) => zoneActions.changeLearning((d) => setCourseHidden(d, courseId, on)),
+  /** "סיימתי את השיעור", or taking the mark back. */
+  setLessonDone: (lessonId: string, agentId: string, on: boolean) => zoneActions.changeLearning((d) => setLessonDone(d, agentId, lessonId, on)),
+  /** "סיימתי" on the profile step of a new agent. */
+  setProfileStepDone: (agentId: string) => zoneActions.changeLearning((d) => setProfileDone(d, agentId)),
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
   },
   /** "איפוס הדמו": back to the example data. */
@@ -265,6 +295,12 @@ const NO_QUOTA: QuotaData = seedAdQuota()
 /** "מכסת מודעות": every line of every agent's quota, and the alerts (the same object each time until something changes). */
 export function useQuota(): QuotaData {
   return useZone((d) => d.modules.adQuota ?? NO_QUOTA)
+}
+
+const NO_LEARNING: LearningData = seedLearningData()
+/** "למידה": the courses, what each agent finished and the profile step (the same object each time until something changes). */
+export function useLearning(): LearningData {
+  return useZone((d) => d.modules.learning ?? NO_LEARNING)
 }
 
 /** For code outside React (and for the checks): what the zone holds now. */

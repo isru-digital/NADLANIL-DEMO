@@ -12,6 +12,8 @@ import TeamScreen, { OfficeNotes } from './team/Team'
 import CalendarScreen, { NextRow } from './calendar/Calendar'
 import TeamCalendarScreen from './calendar/TeamCalendar'
 import QuotaScreen, { QuotasScreen } from './quota/Quota'
+import LearnScreen, { OnboardingCard, OnboardingScreen } from './learn/Learn'
+import ContentScreen from './learn/Content'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -62,6 +64,8 @@ function AgentHome() {
       </section>
       <OfficeNotes />
       <NextRow />
+      {/* prompt 23: the three steps of a new agent. Once all are finished it is one quiet line */}
+      <OnboardingCard compact />
       <WeekCard />
       <h2 className="zn-h2">מה נבנה כאן</h2>
       <ul className="zn-tiles">
@@ -112,5 +116,9 @@ export function ZoneScreen() {
   // prompt 22: the agent's own quota of ads, and every agent's quota for a manager
   if (screen.id === 'listings') return <QuotaScreen />
   if (screen.id === 'quotas') return <QuotasScreen />
+  // prompt 23: the courses of the office for the agent, the three steps of a new agent, and the content for a manager
+  if (screen.id === 'learn') return <LearnScreen />
+  if (screen.id === 'onboarding') return <OnboardingScreen />
+  if (screen.id === 'content') return <ContentScreen />
   return <Soon screen={screen} />
 }

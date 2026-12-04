@@ -5,7 +5,7 @@
  * `migrations` that turns the shape before it into the new one. Whatever a browser already holds is then carried
  * forward step by step, and nothing a person entered is lost.
  */
-export const SCHEMA_VERSION = 6
+export const SCHEMA_VERSION = 7
 
 import { normalizePlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
@@ -17,6 +17,8 @@ import { normalizeCalendar } from '../calendar/calendarMath'
 import type { CalendarData } from '../calendar/calendarMath'
 import { normalizeQuota, seedQuota } from '../quota/quotaMath'
 import type { QuotaData } from '../quota/quotaMath'
+import { normalizeLearning, seedLearning } from '../learn/learnMath'
+import type { LearningData } from '../learn/learnMath'
 import { CURRENT_BROKER_ID } from '../../config'
 
 /** The two roles of the office's area. In the demo the role is a switch; see roles.ts for what a real server must do. */
@@ -51,7 +53,7 @@ export type ZoneData = {
   /** the office's people */
   agents: ZoneAgent[]
   /** one slot per module; a module defines its own shape when it is built (and raises SCHEMA_VERSION) */
-  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota'>, unknown>> & {
+  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning'>, unknown>> & {
     /** "התוכנית שלי" (version 2): what the agent typed in the wizard. The goals are computed, never kept. */
     plan?: PlanData
     /** "הפעילות שלי" (version 3): one record for each thing the agent did. The sums of the week are computed, never kept. */
@@ -62,6 +64,8 @@ export type ZoneData = {
     calendar?: CalendarData
     /** "מכסת מודעות" (version 6): the lines of every agent's quota, and the alerts of the bell. What is left is computed, never kept. */
     adQuota?: QuotaData
+    /** "למידה" and "קליטה למשרד" (version 7): the courses, what each agent marked as finished, and the profile step. The progress is computed, never kept. */
+    learning?: LearningData
   }
 }
 
@@ -111,6 +115,11 @@ export const seedAdQuota = (): QuotaData => seedQuota(CURRENT_BROKER_ID, todayKe
 /** Whatever stood in the quota's slot, as data the screens can trust. What is not a quota at all becomes the example. */
 export const normalizeAdQuota = (raw: unknown): QuotaData => normalizeQuota(raw) ?? seedAdQuota()
 
+/** The example courses of the demo and what the agents finished (learn/learnMath.ts, seedLearning). */
+export const seedLearningData = (): LearningData => seedLearning(CURRENT_BROKER_ID)
+/** Whatever stood in the learning slot, as data the screens can trust. What is not that at all becomes the example. */
+export const normalizeLearningData = (raw: unknown): LearningData => normalizeLearning(raw) ?? seedLearningData()
+
 /** The example data of the demo. Every record carries `demo: true`: the names are invented. */
 export function seed(): ZoneData {
   return {
@@ -121,7 +130,7 @@ export function seed(): ZoneData {
       { id: 'demo-a3', name: 'עדי מזרחי', city: 'ראשון לציון', role: 'agent', demo: true },
       { id: 'demo-a4', name: 'שחר לוין', city: 'באר שבע', role: 'agent', demo: true },
     ],
-    modules: { team: seedTeam(), adQuota: seedAdQuota() },
+    modules: { team: seedTeam(), adQuota: seedAdQuota(), learning: seedLearningData() },
   }
 }
 
@@ -139,6 +148,9 @@ export function seed(): ZoneData {
  *   5 -> 6 (prompt 22): the quota module got its shape: the lines of every agent's quota and the alerts of the bell.
  *   Whatever stood in its slot is read as that, or replaced by the example quotas. The plan, the records, the
  *   messages and the meetings are carried over untouched.
+ *   6 -> 7 (prompt 23): the learning module got its shape: the courses, what each agent finished, and the profile
+ *   step of a new agent. Whatever stood in its slot is read as that, or replaced by the example courses. The plan,
+ *   the records, the messages, the meetings, the quotas and the alerts are carried over untouched.
  */
 export const migrations: Record<number, (old: any) => any> = {
   1: (old) => {
@@ -166,6 +178,11 @@ export const migrations: Record<number, (old: any) => any> = {
     modules.adQuota = normalizeAdQuota(modules.adQuota)
     return { ...old, modules }
   },
+  6: (old) => {
+    const modules = { ...(old?.modules ?? {}) }
+    modules.learning = normalizeLearningData(modules.learning)
+    return { ...old, modules }
+  },
 }
 
 /** Brings whatever was read from storage up to the current version, or says it cannot be used (null). */
@@ -190,7 +207,7 @@ export function upgrade(raw: unknown): ZoneEnvelope | null {
     data: {
       role: data.role === 'manager' ? 'manager' : 'agent',
       agents: Array.isArray(data.agents) ? data.agents : base.agents,
-      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}), team: normalizeTeam(data.modules.team), calendar: normalizeCalendar(data.modules.calendar), adQuota: normalizeAdQuota(data.modules.adQuota) } : { team: seedTeam(), adQuota: seedAdQuota() },
+      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}), team: normalizeTeam(data.modules.team), calendar: normalizeCalendar(data.modules.calendar), adQuota: normalizeAdQuota(data.modules.adQuota), learning: normalizeLearningData(data.modules.learning) } : { team: seedTeam(), adQuota: seedAdQuota(), learning: seedLearningData() },
     },
   }
 }
