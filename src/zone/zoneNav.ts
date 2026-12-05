@@ -42,7 +42,8 @@ export const SCREENS: ZoneScreenDef[] = [
     // built in prompt 22: how many ads were given, used and left, and writing a use
     built: true,
     line: 'כמה מודעות הוקצו, כמה בשימוש וכמה נשארו.',
-    points: ['כמה מודעות נשארו החודש', 'הנכסים שמפורסמים עכשיו', 'חיבור למאגרי נכסים'],
+    // prompt 25: the points say what is really there. The connection to יד 2 and מדלן is not built yet
+    points: ['כמה מודעות נשארו', 'רישום שימוש במודעה, למעקב בלבד', 'חיבור ליד 2 ולמדלן, בקרוב'],
   },
   {
     id: 'learn',

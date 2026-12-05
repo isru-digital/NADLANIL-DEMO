@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { Ban, Calculator, Check, ChevronDown, CircleCheck, FlaskConical, ListChecks, Megaphone, PackagePlus, TriangleAlert, Undo2 } from 'lucide-react'
+import { Ban, Calculator, Check, ChevronDown, CircleCheck, Clock, FlaskConical, ListChecks, Megaphone, PackagePlus, TriangleAlert, Undo2, Unplug } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { brokerById } from '../../data/demo'
@@ -158,6 +158,33 @@ function Moves({ list }: { list: QuotaMove[] }) {
         )
       })}
     </ul>
+  )
+}
+
+/**
+ * "חיבור ליד 2 ולמדלן" (prompt 25, Itzik 5.12.2026): one card that says plainly there is no connection yet, so that
+ * nobody thinks a use written here publishes an ad or brings ads in. Words only: no link, no button to those sites,
+ * no address of them, no import and no file. It reads nothing and saves nothing. The agent's screen only.
+ */
+function ConnectSoon() {
+  const id = useId()
+  return (
+    <section className="aq-soon" aria-labelledby={`${id}-soon`} data-connect-soon>
+      <span className="aq-soon-ico" aria-hidden>
+        <Unplug />
+      </span>
+      <div className="aq-soon-main">
+        <em className="aq-soon-pill" data-soon-pill>
+          <Clock aria-hidden /> בקרוב
+        </em>
+        <h2 id={`${id}-soon`}>חיבור ליד 2 ולמדלן</h2>
+        <p data-connect-line="none">עדיין אין חיבור. מכאן לא מפרסמים מודעה, לא נכנסים לאתרים האלה, ולא מושכים מהם מודעות, קישורים או תמונות.</p>
+        <p data-connect-line="meanwhile">בינתיים ממשיכים לרשום כאן שימוש במודעה, למעקב בלבד.</p>
+        <p className="aq-soon-note" data-connect-line="list">
+          רשימת הנכסים שמפורסמים לא מוצגת כאן עדיין.
+        </p>
+      </div>
+    </section>
   )
 }
 
@@ -334,6 +361,8 @@ export default function QuotaScreen() {
           </p>
         )}
       </section>
+
+      <ConnectSoon />
 
       <section className="aq-list" aria-labelledby={`${id}-moves`}>
         <h2 id={`${id}-moves`}>התנועות במכסה</h2>

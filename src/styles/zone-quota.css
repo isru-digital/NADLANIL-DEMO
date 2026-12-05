@@ -381,6 +381,94 @@ html[data-mode='night'] .zb {
   color: var(--text-dim);
 }
 
+/* ------------------------------------------------------------------ prompt 25: "חיבור ליד 2 ולמדלן", בקרוב
+   A quiet card: a dashed edge and a grey label say "not yet" without any alarm. Words only, nothing to press. */
+.aq-soon {
+  --aq-soon-bg: #eceff1;
+  --aq-soon-ink: #37474f;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 22px);
+  border-radius: 24px;
+  border: 1.5px dashed var(--line);
+  background: var(--panel);
+  animation: aq-in 280ms var(--ease) 60ms both;
+}
+html[data-mode='night'] .aq-soon {
+  --aq-soon-bg: rgb(176 190 197 / 0.18);
+  --aq-soon-ink: #dde5ea;
+}
+.aq-soon-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--aq-soon-bg);
+  color: var(--aq-soon-ink);
+}
+.aq-soon-ico svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+.aq-soon-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.aq-soon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+  background: var(--aq-soon-bg);
+  color: var(--aq-soon-ink);
+}
+.aq-soon-pill svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.6;
+}
+.aq-soon h2 {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--text);
+}
+.aq-soon p {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.aq-soon .aq-soon-note {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+@media (max-width: 760px) {
+  .aq-soon {
+    gap: 12px;
+  }
+  .aq-soon-ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aq-soon {
+    animation: none;
+  }
+}
+
 /* ------------------------------------------------------------------ "מכסות": a card for each agent */
 .aq-team-sum {
   font-size: 16.5px;
