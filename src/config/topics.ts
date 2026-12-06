@@ -26,7 +26,12 @@ export type Topic = {
   compose: boolean
   /** label of the main action on a card in this topic */
   cta: string
+  /** the same action on a property for rent, when it is said differently (Ofek, prompt 26) */
+  ctaRent?: string
 }
+
+/** The main action of a card: on a property for rent a broker has a renter, not a buyer. */
+export const ctaOf = (topic: Topic, deal?: 'sale' | 'rent') => (deal === 'rent' && topic.ctaRent ? topic.ctaRent : topic.cta)
 
 export const topics: Topic[] = [
   {
@@ -41,6 +46,8 @@ export const topics: Topic[] = [
     compose: false,
     // "יש לי קונה" (Ofek and Ariel, 26.11.2026): the same button, said the way a broker says it
     cta: 'יש לי קונה',
+    // prompt 26 (Ofek): on a property for rent the button says "יש לי שוכר"
+    ctaRent: 'יש לי שוכר',
   },
   {
     id: 'referrals',

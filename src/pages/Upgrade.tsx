@@ -26,7 +26,7 @@ const groups: { title: string; sub: string; rows: Row[] }[] = [
     title: 'הבסיס',
     sub: 'חינם לכולם, תמיד',
     rows: [
-      { what: 'פיד הקהילה לפי נושאים ואינדקס מתווכים', cells: [true, true, true] },
+      { what: 'פיד הקהילה לפי נושאים ורשימת המתווכים', cells: [true, true, true] },
       { what: 'CRM ופרסום נכס לקהילה', cells: [true, true, true] },
       { what: 'מוואטסאפ למערכת', note: 'מדביקים הודעה, מקבלים נכס או בקשה מסודרים', cells: [true, true, true] },
       { what: 'מדד אמינות והתאמות', cells: [true, true, true] },

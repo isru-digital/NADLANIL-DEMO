@@ -43,7 +43,7 @@ export default function Brokers() {
   return (
     <>
       <PageHead
-        eyebrow="אינדקס מתווכים"
+        eyebrow="רשימת המתווכים"
         title="מי עובד איפה"
         subtitle="מתווכים עצמאיים מכל הארץ, לפי אזור ולפי התמחות. מוצאים שותף לעסקה בכמה שניות."
       >

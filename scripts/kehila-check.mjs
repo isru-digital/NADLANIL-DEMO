@@ -54,7 +54,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} entry page: the line "נכסים | קונים | שיתופי פעולה"`, hero.sub.join('|') === 'נכסים|קונים|שיתופי פעולה', hero.sub.join('|'))
   check(`${d} entry page: the description, word for word`, t.includes('הקהילה החינמית שמחברת בין מתווכים מכל הארץ, לשיתוף נכסים, איתור קונים, התייעצויות ויצירת הזדמנויות עסקיות.'))
   check(`${d} entry page: its own name, not the office's logo, and its own tab title`, !hero.office && hero.title.startsWith(NAME), hero.title)
-  check(`${d} entry page: the landing page and the folder are marked "זמין לחברי המשרד"`, (t.match(/זמין לחברי המשרד/g) ?? []).length === 2)
+  check(`${d} entry page: the landing page and the folder are marked "זמין במשרד NadlanUP"`, (t.match(/זמין במשרד NadlanUP/g) ?? []).length === 2)
   check(`${d} entry page: a way to the office's page ("בדיקת התאמה למשרד")`, await page.evaluate(() => [...document.querySelectorAll('a')].some((a) => a.textContent.includes('בדיקת התאמה למשרד') && a.pathname.endsWith('/office'))))
   check(`${d} entry page: nothing scrolls sideways`, (await overflow(page)) <= 1)
   await shot(page, `${d}-1-entry`)
@@ -105,7 +105,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
       cta: [...document.querySelectorAll('.of-locked-cta a')].map((a) => `${a.textContent.trim()}>${a.pathname.replace(/^\/NADLANIL-DEMO(\/green)?/, '')}`),
       real: !!document.querySelector('.builder, .bld, .folder, .lp'),
     }))
-    check(`${d} /app/${id} is closed to a community member, with "זמין לחברי המשרד"`, s.tag === 'זמין לחברי המשרד' && s.h1 === title && !s.real, JSON.stringify(s))
+    check(`${d} /app/${id} is closed to a community member, with "זמין במשרד NadlanUP"`, s.tag === 'זמין במשרד NadlanUP' && s.h1 === title && !s.real, JSON.stringify(s))
     // 27.11.2026: the office picks who joins, so a locked tool says "בדיקת התאמה למשרד"
     check(`${d} /app/${id}: its button is "בדיקת התאמה למשרד" and leads to the office's page`, s.cta.some((c) => c.startsWith('בדיקת התאמה למשרד') && c.endsWith('>/app/office')), s.cta.join(' , '))
     check(`${d} /app/${id}: nothing scrolls sideways`, (await overflow(page)) <= 1)
@@ -117,7 +117,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     await page.evaluate(() => [...document.querySelectorAll('.bottom-nav .bottom-link')].at(-1)?.click())
     await wait(700)
     const more = await page.evaluate(() => [...document.querySelectorAll('.more-sheet .more-link')].map((a) => a.textContent.replace(/\s+/g, ' ').trim()))
-    check('phone: the "עוד" sheet shows both tools with "זמין לחברי המשרד"', more.filter((x) => x.includes('זמין לחברי המשרד')).length === 2, more.join(' / '))
+    check('phone: the "עוד" sheet shows both tools with "זמין במשרד NadlanUP"', more.filter((x) => x.includes('זמין במשרד NadlanUP')).length === 2, more.join(' / '))
     await page.screenshot({ path: `${out}/phone-4-more.png` })
   }
 

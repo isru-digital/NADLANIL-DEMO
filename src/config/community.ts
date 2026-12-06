@@ -25,4 +25,5 @@ export const FIT_LABEL = UPGRADE_LABEL
 export const OFFICE_PAGE = '/app/office'
 export const OFFICE_STORY = '/office'
 /** What a community member reads on the landing page builder and the digital folder. */
-export const OFFICE_ONLY = 'זמין לחברי המשרד'
+// prompt 26 (Ofek): the office by its name, in place of "זמין לחברי המשרד"
+export const OFFICE_ONLY = `זמין במשרד ${PLATFORM_NAME}`

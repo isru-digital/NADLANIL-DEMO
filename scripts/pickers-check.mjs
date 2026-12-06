@@ -146,7 +146,8 @@ for (const [tag, vp] of [
   await page.goto(green + '/app/community?topic=seeking', { waitUntil: 'networkidle0' })
   await wait(900)
   const sh = await page.evaluate(() => ({ pick: document.querySelector('[data-act="pick-buyer"]')?.textContent.trim(), add: document.querySelector('[data-act="add-buyer"]')?.textContent.trim() }))
-  check(`${tag}: "מחפש לקונה" has "בחירת קונה מה-CRM" and "קונה חדש"`, sh.pick === 'בחירת קונה מה-CRM' && sh.add === 'קונה חדש', sh)
+  // prompt 26: the words are now "בחירה מהקונים שלי"
+  check(`${tag}: "מחפש לקונה" has "בחירה מהקונים שלי" and "קונה חדש"`, sh.pick === 'בחירה מהקונים שלי' && sh.add === 'קונה חדש', sh)
   await tap(page, '[data-act="pick-buyer"]')
   await page.waitForSelector('[data-picker="buyer"]', { visible: true })
   await wait(400)

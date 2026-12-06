@@ -25,7 +25,7 @@ import {
 import { CURRENT_BROKER_ID } from '../config'
 import { reactionById, reactions, topicReactions } from '../config/reactions'
 import type { ReactionId } from '../config/reactions'
-import { REFERRAL_DISCLAIMER, topicById } from '../config/topics'
+import { REFERRAL_DISCLAIMER, ctaOf, topicById } from '../config/topics'
 import { brokerById, bumpReadyAt, canBump, formatPrice, postedWords, roomsLabel, waitWords } from '../data/demo'
 import { priceText } from '../community/PropertyPage'
 import type { Comment, CommunityItem } from '../data/demo'
@@ -182,7 +182,8 @@ export default function CommunityCard({
               הפנייה נשלחה
             </>
           ) : (
-            topic.cta
+            // prompt 26: "יש לי שוכר" on a property for rent, "יש לי קונה" on a property for sale
+            <span data-cta>{ctaOf(topic, item.property?.deal)}</span>
           )}
         </button>
       )}

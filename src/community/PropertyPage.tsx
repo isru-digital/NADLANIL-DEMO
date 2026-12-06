@@ -245,7 +245,8 @@ export default function PropertyPage() {
           {mine ? (
             <div className="pp-mine-wrap">
               <p className="pp-mine">
-                <Check /> זה נכס שלך. מתווך שיש לו קונה ילחץ "יש לי קונה לנכס", ותקבל התראה בפעמון.
+                {/* prompt 26: on a property for rent the broker has a renter */}
+                <Check /> {rent ? 'זה נכס שלך. מתווך שיש לו שוכר ילחץ "יש לי שוכר לנכס", ותקבל התראה בפעמון.' : 'זה נכס שלך. מתווך שיש לו קונה ילחץ "יש לי קונה לנכס", ותקבל התראה בפעמון.'}
               </p>
               {notices.some((n) => n.kind === 'interest' && n.itemId === item.id) && (
                 <ul className="pp-interest" data-interest>
@@ -274,7 +275,7 @@ export default function PropertyPage() {
                 }}
               >
                 {buyer ? <Check /> : <UserRoundSearch />}
-                {buyer ? 'עדכנת שיש לך קונה לנכס' : 'יש לי קונה לנכס'}
+                {rent ? (buyer ? 'עדכנת שיש לך שוכר לנכס' : 'יש לי שוכר לנכס') : buyer ? 'עדכנת שיש לך קונה לנכס' : 'יש לי קונה לנכס'}
               </button>
               <button type="button" className="pp-chat" onClick={() => setChatOpen(true)} data-act="open-chat">
                 <MessageCircle /> התחלת צ'אט

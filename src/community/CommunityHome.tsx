@@ -30,7 +30,7 @@ const pillars: { icon: Icon; title: string; text: string }[] = [
 
 const inside: { icon: Icon; text: string }[] = [
   { icon: IconFeed, text: 'פיד הקהילה, לפי נושאים' },
-  { icon: IconIndex, text: 'אינדקס מתווכים' },
+  { icon: IconIndex, text: 'רשימת המתווכים' },
   { icon: IconCrm, text: 'CRM ללקוחות ולנכסים' },
   { icon: IconChatIn, text: 'מוואטסאפ למערכת' },
 ]

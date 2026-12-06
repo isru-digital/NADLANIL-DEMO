@@ -425,7 +425,8 @@ export default function Community() {
                 <div className="topic-acts">
                   <button className="btn btn-gold btn-sm" onClick={() => setPick('buyer')} data-act="pick-buyer">
                     <UserRound />
-                    בחירת קונה מה-CRM
+                    {/* prompt 26 (Ofek): in place of "בחירת קונה מה-CRM" */}
+                    בחירה מהקונים שלי
                   </button>
                   <button className="btn btn-ghost btn-sm" onClick={() => setPick('new-buyer')} data-act="add-buyer">
                     <Plus />

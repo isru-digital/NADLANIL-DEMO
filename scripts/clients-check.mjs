@@ -72,7 +72,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} the columns: name, type, phone, last update`, st.head.join() === 'שם הלקוח,סוג,טלפון,עדכון אחרון', st.head.join())
   check(`${d} four types to filter by, each with its count`, st.chips.join() === 'קונים4,מוכרים3,שוכרים2,משכירים2', st.chips.join())
   check(`${d} the office's four types are there, locked`, st.locked.join() === 'ניהול נכסים,מסחרי,מגרש,אנשי מקצוע', st.locked.join())
-  check(`${d} the office's fields are marked "זמין לחברי המשרד", with the way to the office`, st.office.includes('זמין לחברי המשרד') && st.office.includes('דירוג') && st.office.includes('פולואפ') && st.office.includes('תאריך יצירה') && st.office.includes('בדיקת התאמה למשרד') && !st.office.includes('שדרג'), st.office)
+  check(`${d} the office's fields are marked "זמין במשרד NadlanUP", with the way to the office`, st.office.includes('זמין במשרד NadlanUP') && st.office.includes('דירוג') && st.office.includes('פולואפ') && st.office.includes('תאריך יצירה') && st.office.includes('בדיקת התאמה למשרד') && !st.office.includes('שדרג'), st.office)
   let r = await rows(page)
   check(`${d} eleven clients, none of the office's types`, r.length === 11 && r.every((x) => ['buyer', 'seller', 'renter', 'landlord'].includes(x.type)), `${r.length}`)
   check(`${d} the button follows the type`, r.every((x) => x.btn === (x.type === 'buyer' || x.type === 'renter' ? 'נכסים מתאימים' : 'קונים מתאימים')), JSON.stringify(r.map((x) => [x.kind, x.btn])))
@@ -138,7 +138,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     fields: !!document.querySelector('.ct-office-fields'),
   }))
   check(`${d} a click on a row opens the details: a short note, and no stage or quick marks any more`, st.stages.length === 0 && st.marks.length === 0 && st.note, JSON.stringify(st))
-  check(`${d} for a community member the office's fields are locked there too`, !st.fields && st.office.includes('זמין לחברי המשרד'))
+  check(`${d} for a community member the office's fields are locked there too`, !st.fields && st.office.includes('זמין במשרד NadlanUP'))
   // the note has a tab of its own since 27.11.2026
   await page.evaluate(() => document.querySelector('.ct-det [data-tab="notes"]').click())
   await page.waitForSelector('.ct-det input.input', { visible: true })

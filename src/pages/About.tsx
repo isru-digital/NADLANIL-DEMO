@@ -14,7 +14,7 @@ import '../styles/about.css'
  * numbers of brokers, no biographies: those are filled in when they are real.
  */
 const layers: { icon: LucideIcon; tag: string; title: string; text: string }[] = [
-  { icon: Users, tag: 'הקהילה, תמיד בחינם', title: COMMUNITY_NAME, text: 'פיד לפי נושאים, אינדקס מתווכים ו-CRM. שיתוף נכסים, איתור קונים והתייעצויות, בלי לשלם.' },
+  { icon: Users, tag: 'הקהילה, תמיד בחינם', title: COMMUNITY_NAME, text: 'פיד לפי נושאים, רשימת המתווכים ו-CRM. שיתוף נכסים, איתור קונים והתייעצויות, בלי לשלם.' },
   { icon: Coins, tag: 'לפי שימוש', title: 'כלים מתקדמים', text: 'למי שרוצה יותר בלי להצטרף למשרד: כלים מתקדמים שפותחים רק כשצריך אותם.' },
   { icon: BadgeCheck, tag: 'המסלול המלא', title: 'המשרד', text: 'שם ומותג של משרד ארצי, דף אישי, דף נחיתה ופולדר ללקוח, צוות שמלווה, וכל הכלים המתקדמים כלולים. והעמלה כולה שלכם.' },
 ]

@@ -125,7 +125,8 @@ for (const dev of [
       const all = [...document.querySelectorAll('.ci-cta')]
       return { n: all.length, texts: [...new Set(all.map((b) => b.textContent.trim()))], old: document.body.textContent.includes('אני רוצה לשתף פעולה') }
     })
-    check(`${tag}: 1. the button on a property post says "יש לי קונה"`, st.n > 0 && st.texts.join() === 'יש לי קונה' && !st.old, st)
+    // prompt 26: a property for rent says "יש לי שוכר" (prompt26-check checks which card says which)
+    check(`${tag}: 1. the button on a property post says "יש לי קונה"`, st.n > 0 && st.texts.includes('יש לי קונה') && st.texts.every((t) => t === 'יש לי קונה' || t === 'יש לי שוכר') && !st.old, st)
     await shot('1-button', '.ci-cta')
     await click('.ci-cta')
     await wait(500)
@@ -133,7 +134,7 @@ for (const dev of [
     check(`${tag}: 1. it does what it did: the approach is sent, and the button says so`, st.sent === 'הפנייה נשלחה' && st.pressed === 'true' && st.toast, st)
     await click('.ci-cta.is-sent')
     await wait(300)
-    check(`${tag}: 1. a second press takes it back, and the button says "יש לי קונה" again`, await page.evaluate(() => !document.querySelector('.ci-cta.is-sent') && document.querySelector('.ci-cta').textContent.trim() === 'יש לי קונה'))
+    check(`${tag}: 1. a second press takes it back, and the button says "יש לי קונה" again`, await page.evaluate(() => !document.querySelector('.ci-cta.is-sent') && ['יש לי קונה', 'יש לי שוכר'].includes(document.querySelector('.ci-cta').textContent.trim())))
 
     // ================================================================ 2. no quick price buttons for buyers
     const bandsHere = () => page.evaluate(() => ({ bands: [...document.querySelectorAll('.flt-bands button')].map((b) => b.textContent.trim()), slider: !!document.querySelector('[data-filter="price"] input[type="range"], [data-filter="price"] [role="slider"]'), min: !!document.querySelector('[data-f="price-min"]'), max: !!document.querySelector('[data-f="price-max"]'), words: document.querySelector('[data-filters]')?.textContent ?? '' }))

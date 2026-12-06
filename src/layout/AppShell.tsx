@@ -30,7 +30,7 @@ type NavItem = ShellNav
 const baseNav: NavItem[] = [
   { to: '/app', label: 'דשבורד', icon: LayoutDashboard, end: true },
   { to: '/app/community', label: 'קהילה', icon: MessagesSquare },
-  { to: '/app/brokers', label: 'אינדקס מתווכים', short: 'מתווכים', icon: Users },
+  { to: '/app/brokers', label: 'רשימת המתווכים', short: 'מתווכים', icon: Users },
   { to: '/app/crm', label: 'CRM - לקוחות ונכסים', short: 'CRM', icon: KanbanSquare },
   { to: '/app/builder', label: 'בונה דף נחיתה', short: 'דף נחיתה', icon: LayoutTemplate },
   { to: '/app/folder', label: 'פולדר דיגיטלי', short: 'פולדר', icon: FolderOpen },

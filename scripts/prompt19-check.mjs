@@ -358,7 +358,10 @@ for (const dev of [
     check(`${t}: after a refresh the records are all there`, eq(await entries(), list) && (await path()) === '/app/zone')
 
     // =============================================================== 6. "השבוע שלי" with a plan
-    const dayBefore = M.addDays(week.from, -1)
+    // Two days before the week, not one: on a Sunday the day before the week is yesterday, which the list
+    // writes as "אתמול" with no date, so the date check below failed every Sunday. Two days back is never
+    // today or yesterday on any day of the week, so it is always written as a date. "אתמול" is checked below.
+    const dayBefore = M.addDays(week.from, -2)
     const mk = (id, type, date, agentId = ME, note = '') => ({ id, type, date, note, agentId, demo: true, createdAt: 1000 + Number(id.replace(/\D/g, '')) })
     const SEED = [
       mk('s1', 'showing', today),
@@ -516,6 +519,8 @@ for (const dev of [
     const changed = now.find((e) => e.id === 's3')
     check(`${t}: saving changes that one record (kind, day and note) and no other`, !(await has('[data-activity="edit"]')) && changed.type === 'meeting' && changed.date === yesterday && changed.note === 'סיור ערב, שני מתעניינים' && changed.agentId === ME && eq(now.filter((e) => e.id !== 's3'), SEED.filter((e) => e.id !== 's3')), changed)
     check(`${t}: the list follows: the record now stands under its new day`, (await page.evaluate(() => document.querySelector('[data-entry="s3"]')?.closest('[data-day]')?.dataset.day)) === yesterday)
+    const yDay = await page.evaluate(() => document.querySelector('[data-entry="s3"]')?.closest('[data-day]')?.querySelector('h2')?.textContent.replace(/\s+/g, ' ').trim())
+    check(`${t}: yesterday's day in the list is written "אתמול", with no date`, yDay === 'אתמול', yDay)
 
     // deleting one record, with a question first
     await click('[data-entry="s1"] [data-act="entry-delete"]', 480)

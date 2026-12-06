@@ -327,7 +327,7 @@ export default function HomeGreen() {
             <Link to={hasAccess ? '/app' : '/kehila/login'}>אזור החבר</Link>
             <Link to="/app/agent">הסוכן שלנו</Link>
             <Link to={COMMUNITY_HOME}>הקהילה: {COMMUNITY_NAME}</Link>
-            <Link to="/app/brokers">אינדקס מתווכים</Link>
+            <Link to="/app/brokers">רשימת המתווכים</Link>
             <Link to="/b/demo">דף נחיתה לדוגמה</Link>
             <Link to="/f/demo">פולדר לדוגמה</Link>
           </nav>

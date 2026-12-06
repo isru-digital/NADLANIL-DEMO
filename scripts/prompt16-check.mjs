@@ -186,7 +186,7 @@ for (const dev of [
       const a = document.querySelector('.ct-office[data-act="office-only"]')
       return { text: a?.textContent.replace(/\s+/g, ' ').trim() ?? '', to: a?.pathname ?? '', cut: !!a && a.scrollWidth > a.clientWidth + 1 }
     })
-    check(`${t}: the locked fields of the CRM say "${FIT}", not "שדרג"`, crm.text.includes(FIT) && crm.text.includes('זמין לחברי המשרד') && !/שדרג|שדרוג/.test(crm.text) && crm.to.endsWith('/app/office') && !crm.cut, crm.text)
+    check(`${t}: the locked fields of the CRM say "${FIT}", not "שדרג"`, crm.text.includes(FIT) && crm.text.includes('זמין במשרד NadlanUP') && !/שדרג|שדרוג/.test(crm.text) && crm.to.endsWith('/app/office') && !crm.cut, crm.text)
     if (mode === 'day') await shot('4-crm-lock', '.ct-office[data-act="office-only"]')
     await page.evaluate(() => document.querySelector('.ct-table tbody tr[data-id="k1"] [aria-label^="פרטי הלקוח"]').click())
     await page.waitForSelector('.ct-det', { visible: true, timeout: 8000 })
