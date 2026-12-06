@@ -26,7 +26,7 @@ import { CURRENT_BROKER_ID } from '../config'
 import { reactionById, reactions, topicReactions } from '../config/reactions'
 import type { ReactionId } from '../config/reactions'
 import { REFERRAL_DISCLAIMER, ctaOf, topicById } from '../config/topics'
-import { brokerById, bumpReadyAt, canBump, formatPrice, postedWords, roomsLabel, waitWords } from '../data/demo'
+import { brokerById, brokers, bumpReadyAt, canBump, formatPrice, postedWords, roomsLabel, waitWords } from '../data/demo'
 import { priceText } from '../community/PropertyPage'
 import type { Comment, CommunityItem } from '../data/demo'
 import { useStore } from '../store'
@@ -200,7 +200,15 @@ export default function CommunityCard({
         <Avatar src={author.avatar} name={author.name} size={42} />
         <div className="fb-who">
           <div className="fb-name">
-            <strong>{author.name}</strong>
+            {/* prompt 27 (Ofek): the name opens the broker's profile, the same one as in "רשימת המתווכים". Only
+                an author who is in that list has a profile; any other name stays plain text, no page is made up. */}
+            {!preview && brokers.some((b) => b.id === item.authorId) ? (
+              <Link to={`/app/brokers?profile=${author.id}`} state={{ fromPost: true }} className="fb-name-link" aria-label={`לפרופיל של ${author.name}`} data-act="author-profile">
+                <strong>{author.name}</strong>
+              </Link>
+            ) : (
+              <strong>{author.name}</strong>
+            )}
             {nameSlots.Badge && <nameSlots.Badge brokerId={author.id} />}
             <ChevronLeft aria-hidden />
             {preview ? (

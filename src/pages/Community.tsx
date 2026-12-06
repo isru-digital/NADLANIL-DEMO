@@ -661,6 +661,10 @@ export default function Community() {
               <h2>הבקשות השמורות שלי</h2>
               <Radar className="side-radar" />
             </div>
+            {/* prompt 27 (Ofek): one short line under the title, what this is and what is done with it */}
+            <p className="side-say" data-side-say="searches">
+              הקונים שפרסמת. הבקשה פעילה עד שנמצא נכס.
+            </p>
             {mySearches.length === 0 ? (
               <p className="side-empty">מפרסמים לקוח מה-CRM בנושא "מחפש לקונה", והבקשה נשמרת עד שנמצא נכס.</p>
             ) : (
@@ -1011,8 +1015,9 @@ function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'pr
           breathes slowly so it is noticed, and stands still for a device that asked for less motion. */}
       {kind === 'properties' && (
         <div className="flt-full-wrap">
+          {/* prompt 27 (Ofek): chosen carries a check mark and a thick border, not chosen the handshake */}
           <button type="button" className="flt-full" aria-pressed={filter.fullCoop} data-filter="full-coop" onClick={() => set({ fullCoop: !filter.fullCoop })}>
-            <Handshake aria-hidden />
+            {filter.fullCoop ? <Check aria-hidden data-mark="on" /> : <Handshake aria-hidden data-mark="off" />}
             שת"פ מלא
           </button>
           <small className="flt-full-say">בלי תשלום בין המתווכים: כל אחד מקבל את העמלה מהלקוח שלו</small>

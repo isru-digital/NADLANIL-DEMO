@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { ArrowUp, Handshake, X } from 'lucide-react'
+import { ArrowUp, Check, Handshake, X } from 'lucide-react'
 import { SnapSlider } from '../components/SnapSlider'
 import { COOP_STOPS, PRICE_LIKELY_LOW, PRICE_TYPED_MAX, coopAmount, coopStop, coopText, priceCaret, priceDigits, priceGroups, priceWords, shekels } from '../config/coop'
 import '../styles/post-form.css'
@@ -124,8 +124,10 @@ export function CoopField({ pct, price, onPct, missing }: { pct: number | null; 
         </strong>
         {/* one tap for the fee that brokers ask for most (Itzik 23.11.2026). It IS the fee at 0%: the slider moves
             to its start, nothing else is kept, so the feed's "שת"פ מלא" button and the tag on the photo read it. */}
+        {/* prompt 27 (Ofek): chosen and not chosen look clearly apart, by day and by night, and not by colour
+            alone: chosen carries a check mark and a thick border, not chosen the handshake */}
         <button type="button" className="pf-full" aria-pressed={full} onClick={() => onPct(0)} data-act="coop-full">
-          <Handshake aria-hidden />
+          {full ? <Check aria-hidden data-mark="on" /> : <Handshake aria-hidden data-mark="off" />}
           שת"פ מלא
         </button>
       </div>

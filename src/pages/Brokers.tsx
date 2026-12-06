@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, Handshake, MapPin, MessageCircle, Search, SlidersHorizontal, X } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -19,7 +19,29 @@ export default function Brokers() {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<string | null>(null)
   const [specialty, setSpecialty] = useState<string | null>(null)
-  const [profile, setProfile] = useState<Broker | null>(null)
+  // prompt 27: "?profile=b7" (the name on a post in the community) opens that broker's profile at once
+  const [params, setParams] = useSearchParams()
+  const [profile, setProfileNow] = useState<Broker | null>(() => brokers.find((b) => b.id === params.get('profile')) ?? null)
+  useEffect(() => {
+    const id = params.get('profile')
+    if (id) setProfileNow(brokers.find((b) => b.id === id) ?? null)
+  }, [params])
+  const navigate = useNavigate()
+  const fromPost = !!(useLocation().state as { fromPost?: boolean } | null)?.fromPost
+  const setProfile = (b: Broker | null) => {
+    setProfileNow(b)
+    // opened from a post's name: closing it goes back to the post, as a phone's back would
+    if (!b && fromPost) {
+      navigate(-1)
+      return
+    }
+    // closing it takes the word out of the address, so a refresh does not open it again
+    if (!b && params.has('profile')) {
+      const next = new URLSearchParams(params)
+      next.delete('profile')
+      setParams(next, { replace: true })
+    }
+  }
 
   const visible = useMemo(() => {
     const q = query.trim()

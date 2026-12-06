@@ -694,6 +694,15 @@ html[data-mode='night'] .rng-thumb {
   background: rgb(var(--g) / 0.16);
   animation: none;
 }
+/* prompt 27 (Ofek): chosen is told apart by more than colour: a check mark in place of the handshake and a thick
+   border (the padding gives back the width, so nothing moves) */
+.flt-full[aria-pressed='true'] {
+  border-width: 2.5px;
+  padding: 0 15px;
+}
+.flt-full[aria-pressed='true'] svg {
+  stroke-width: 3;
+}
 .flt-full:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;

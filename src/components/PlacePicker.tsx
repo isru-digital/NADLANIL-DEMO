@@ -101,11 +101,18 @@ export function PlacePicker({
     const keep = value.manual.filter((m) => next.includes(m) || other.includes(m))
     onChange({ streets: k === 'street' ? next : value.streets, hoods: k === 'hood' ? next : value.hoods, manual: manualAdd ? [...keep, manualAdd] : keep })
   }
+  // prompt 27 (Ofek): a property's neighbourhood was just picked, from the list or by hand, and no street yet: the
+  // same box moves on to "רחוב" and keeps the caret, so the street is typed at once. A buyer's search (several
+  // neighbourhoods) and a field of neighbourhoods alone stay where they are.
+  const nextToStreet = () => {
+    if (!many && streets && kind === 'hood' && value.streets.length === 0) setKind('street')
+  }
   const toggle = (n: string) => {
     const on = list.includes(n)
     if (on) set(kind, list.filter((x) => x !== n))
     else set(kind, many ? [...list, n] : [n])
     if (!many && !on) setTyped('')
+    if (!on) nextToStreet()
     box.current?.focus({ preventScroll: true })
   }
   const addByHand = () => {
@@ -113,6 +120,8 @@ export function PlacePicker({
     if (!n || list.some((x) => samePlace(x, n))) return
     set(kind, many ? [...list, n] : [n], n)
     setTyped('')
+    nextToStreet()
+    box.current?.focus({ preventScroll: true })
   }
   const remove = (k: Kind, n: string) => set(k, (k === 'street' ? value.streets : value.hoods).filter((x) => x !== n))
 

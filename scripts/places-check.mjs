@@ -516,6 +516,9 @@ for (const [dev, vp] of DEVICES) {
     // a neighbourhood the map itself knows, so the chip on the map below can be read too
     await typeIn(n, '[data-places="property"] [data-f="hood-search"]', 'נווה אביבים')
     await pickRow(n.page, 'property', 'נווה אביבים')
+    // prompt 27: a neighbourhood picked moves the box on to "רחוב" by itself, so come back to "שכונה" to search again
+    await wait(300)
+    await n.click('[data-places="property"] [data-kind="hood"]')
     await typeIn(n, '[data-places="property"] [data-f="hood-search"]', 'רמת')
     const r = {}
     for (const [name, sel] of [

@@ -540,10 +540,17 @@ html[data-mode='night'] .pf-upload {
   border-color: var(--pf-accent, var(--gold));
   color: var(--text);
 }
+/* prompt 27 (Ofek): chosen is told apart by more than colour: a check mark in place of the handshake, a thick
+   border and a light fill, with the text dark enough to read by day and by night (white on the green read at 3.4) */
 .pf-full[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--pf-accent, var(--gold));
-  color: #fff;
+  border: 2.5px solid var(--pf-accent, var(--gold));
+  padding: 0 13px;
+  background: color-mix(in srgb, var(--pf-accent, var(--gold)) 16%, var(--card));
+  color: var(--text);
+}
+.pf-full[aria-pressed='true'] svg {
+  color: var(--pf-accent, var(--gold));
+  stroke-width: 3;
 }
 .pf-full:focus-visible {
   outline: 2px solid var(--gold);

@@ -875,6 +875,27 @@
 .fb-name strong {
   font-weight: 700;
 }
+/* prompt 27: the author's name opens the profile. It reads as the name it always was; a hover or a focus says it
+   can be pressed, and the tap area is taller than the line. It grows upward only, so it never reaches the line
+   under the name (the "חדש" mark and the time stand there) */
+.fb-name-link {
+  display: inline-flex;
+  align-items: flex-end;
+  min-height: 32px;
+  margin-block: -12px 0;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fb-name-link:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.fb-name-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 .fb-name > svg {
   width: 14px;
   height: 14px;
@@ -1501,6 +1522,14 @@ html[data-mode='night'] .fb-bumped {
 .side-card .side-empty {
   padding-inline: 4px;
   font-size: 14px;
+}
+/* prompt 27: the one line under a side card's title that says what the card is */
+.side-card .side-say {
+  margin: 6px 0 2px;
+  padding-inline: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
 }
 .side-card .me-link {
   margin: 0 4px;
