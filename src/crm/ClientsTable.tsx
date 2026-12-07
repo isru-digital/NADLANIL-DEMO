@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, UserRound, Wallet, X } from 'lucide-react'
 import { brokerById, formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
-import { asset } from '../config'
+import { CURRENT_BROKER_ID, asset } from '../config'
 import { FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
 import { useMember } from '../config/member'
 import { nameSlots } from '../config/navExtras'
@@ -428,10 +428,14 @@ function Details({
   const rent = cl.type === 'renter' || cl.type === 'landlord'
   const sumWord = side === 'wants' ? (rent ? 'שכירות לחודש, עד' : 'תקציב, עד') : rent ? 'שכירות לחודש' : 'מחיר'
   const digits = (p: string) => p.replace(/\D/g, '').replace(/^0/, '972')
+  const readyText = () => `שלום, כאן ${brokerById(CURRENT_BROKER_ID).name}. רציתי לעדכן אותך במה שחדש אצלי, מתי נוח לך לדבר?`
   const run = (which: 'send' | 'call' | 'add', phone: string) => {
     // "הוסף טלפון" only keeps the number on the card
     if (which === 'add') return
-    if (which === 'send') window.open(`https://wa.me/${digits(phone)}`, '_blank', 'noopener')
+    // prompt 28: the broker's own WhatsApp opens on this client's number with a message ready, and the broker presses
+    // send there. Nothing is sent from here and no server is involved. The message carries the broker's name only:
+    // no other client's name or phone
+    if (which === 'send') window.open(`https://wa.me/${digits(phone)}?text=${encodeURIComponent(readyText())}`, '_blank', 'noopener')
     else window.location.href = `tel:${phone.replace(/-/g, '')}`
   }
   /** with a phone it happens at once; without one, the window asks for it and then it happens */
@@ -477,15 +481,15 @@ function Details({
         {/* a client with no phone (26.11.2026): the line is grey and cannot be pressed, it says "חסר טלפון", and a small
             "הוסף טלפון" beside it asks for the number and keeps it on this card */}
         {cl.phone ? (
-          <button type="button" className="ct-send" onClick={() => need('send')} data-act="send-client">
-            <Send aria-hidden />
-            שליחה ללקוח
-            <small>נכס, סיור או הודעה קצרה בוואטסאפ</small>
+          <button type="button" className="ct-send is-wa" onClick={() => need('send')} data-act="send-client">
+            <WhatsAppIcon />
+            שליחה בוואטסאפ
+            <small>נפתח הוואטסאפ שלך עם הודעה מוכנה, ואת השליחה לוחצים שם</small>
           </button>
         ) : (
           <div className="ct-send is-off" aria-disabled="true" data-act="send-client" data-no-phone>
-            <Send aria-hidden />
-            <span className="ct-send-word">שליחה ללקוח</span>
+            <WhatsAppIcon />
+            <span className="ct-send-word">שליחה בוואטסאפ</span>
             <em className="cp-tag" data-tag="no-phone">
               חסר טלפון
             </em>

@@ -741,3 +741,15 @@ html[data-mode='night'] .ga-photo-err {
 .ga-preview-card .ci {
   pointer-events: none;
 }
+
+/* prompt 28: "שכונה חובה, רחוב לא חובה" beside the address's title, quiet, and the error under the picker */
+.ga-address legend .pf-need {
+  margin-inline-start: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.ga-address .pf-err[data-err='hood'] {
+  display: block;
+  margin-top: -2px;
+}

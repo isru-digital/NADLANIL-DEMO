@@ -181,7 +181,7 @@ function CityPick({ city, onPick }: { city: string; onPick: (c: string) => void 
  * all and the card is a property (Itzik 23.11.2026: a card in the CRM is a property. A client who is looking is
  * added in "לקוחות", where the form asks everything a search needs).
  */
-function Fields({ draft, set, kinds, categories = false, full = false, missing = false, missingCoop = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; missing?: boolean; missingCoop?: boolean }) {
+function Fields({ draft, set, kinds, categories = false, full = false, missing = false, missingCoop = false, missingHood = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean }) {
   const property = draft.kind === 'property'
   // a commercial property (and a plot of land) is measured in square metres; a commercial one has its own extras
   const commercial = categories && bySize(draft)
@@ -260,7 +260,10 @@ function Fields({ draft, set, kinds, categories = false, full = false, missing =
 
       {full && property && (
         <fieldset className="ga-address" data-f="address">
-          <legend className="field-label">הכתובת</legend>
+          {/* prompt 28: the neighbourhood is a must, the street is not, and the legend says so before anything is pressed */}
+          <legend className="field-label">
+            הכתובת <small className="pf-need">שכונה חובה, רחוב לא חובה</small>
+          </legend>
           {/* the street and the neighbourhood from the lists of the city (or the map), one of each (22.11.2026) */}
           <PlacePicker
             id="property"
@@ -268,6 +271,12 @@ function Fields({ draft, set, kinds, categories = false, full = false, missing =
             value={{ streets: draft.street ? [draft.street] : [], hoods: draft.hood ? [draft.hood] : [], manual: draft.placeManual }}
             onChange={(p) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual })}
           />
+          {/* a card with no neighbourhood is not saved: said here, at the picker, and gone once one is picked */}
+          {missingHood && !draft.hood.trim() && (
+            <em className="pf-err" role="alert" data-err="hood">
+              חסרה שכונה. בוחרים שכונה מהרשימה או מהמפה, ואז שומרים.
+            </em>
+          )}
           <div className="ga-address-row is-two">
             <label className="field is-no">
               <span className="field-sub">מספר בניין</span>
@@ -441,7 +450,7 @@ export default function GreenActions() {
   const [paste, setPaste] = useState('')
   const [pasting, setPasting] = useState(false)
   // what stops the card from being saved, shown at its field: no kind of property, or a story with no photo
-  const [cardMiss, setCardMiss] = useState<{ kind?: boolean; coop?: boolean; story?: boolean; desc?: boolean }>({})
+  const [cardMiss, setCardMiss] = useState<{ kind?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean }>({})
   // the WhatsApp confirmation of a property needs its "עמלת שת"פ" too
   const [waMiss, setWaMiss] = useState(false)
   // ---- an ad pasted from Yad2: the text, and what was filled from it
@@ -512,10 +521,11 @@ export default function GreenActions() {
     const property = card.kind === 'property'
     // a property needs its kind, and a story needs a picture: said at the field itself, and brought into view
     // the description is read by every broker: one with a phone number or the owner's name in it does not go up
-    const miss = { kind: property && (!card.category || !card.ptype), coop: property && card.coopPct === null, desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
-    if (miss.kind || miss.coop || miss.desc || miss.story) {
+    // prompt 28: and a property is not saved without its neighbourhood (the street stays a choice)
+    const miss = { kind: property && (!card.category || !card.ptype), hood: property && !card.hood.trim(), coop: property && card.coopPct === null, desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
+    if (miss.kind || miss.hood || miss.coop || miss.desc || miss.story) {
       setCardMiss(miss)
-      const first = miss.kind ? '.ga [data-f="category"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
+      const first = miss.kind ? '.ga [data-f="category"]' : miss.hood ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
       window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
       return
     }
@@ -751,7 +761,7 @@ export default function GreenActions() {
               )}
             </div>
           )}
-          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} />
+          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} />
           {card.kind === 'property' && <DescField desc={card.desc} owner={client} onChange={(desc) => {
                 setCard((c) => ({ ...c, desc }))
                 // the message about the owner's name belongs to the try that was stopped: writing again starts clean

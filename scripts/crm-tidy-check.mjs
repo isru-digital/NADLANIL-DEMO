@@ -9,6 +9,7 @@
 // (5. "לקוח שמחפש" on the property form: Itzik chose to skip it, nothing to check.)
 // Usage: node scripts/crm-tidy-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -236,6 +237,7 @@ for (const dev of [
     const cc = await contrastOf(page, '.ga [data-condition="משופץ"]')
     check(`${tag}: the picked tag is readable (contrast at least 4.5)`, cc >= 4.5, cc)
     if (phone || mode === 'day') await shot('4-condition-form')
+    await pickHood(page) // prompt 28: a property is saved with its neighbourhood
     await page.$eval('.ga-go', (b) => b.click())
     await wait(900)
     await page.$eval('[data-act="close-match"]', (b) => b.click()).catch(() => {})

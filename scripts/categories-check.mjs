@@ -4,6 +4,7 @@
 // the owner's page describe a commercial property by its size, not by rooms.
 // Usage: node scripts/categories-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -95,6 +96,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
+  await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((x) => x.textContent.includes('הוספה ל-CRM')).click())
   await wait(1700)
   b = await board(page)
@@ -110,6 +112,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
+  await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((x) => x.textContent.includes('הוספה ל-CRM')).click())
   await wait(1700)
   b = await board(page)

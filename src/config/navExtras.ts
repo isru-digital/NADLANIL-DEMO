@@ -131,7 +131,7 @@ export function registerCrm(slots: typeof crmSlots) {
  * filters). With nothing registered the feed starts with its plain title, as it always did.
  */
 export const communitySlots: {
-  Top?: ComponentType<{ items: import('../data/demo').CommunityItem[]; view: string; onView: (v: never) => void; onIntent?: (i: 'property' | 'buyer' | 'referral' | 'learn') => void }>
+  Top?: ComponentType<{ items: import('../data/demo').CommunityItem[]; view: string; onView: (v: never) => void; onIntent?: (i: 'property' | 'buyer' | 'referral' | 'learn') => void; cityChip?: { label: string; other: boolean; onOpen: () => void } }>
   /** one quiet post of the office inside the feed, shown once (the upgrade call, moved off the top of the page) */
   Promo?: ComponentType
 } = {}

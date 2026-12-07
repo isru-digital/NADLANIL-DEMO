@@ -3,6 +3,7 @@
 // on the property's card and in its community post.
 // Usage: node scripts/photos-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -134,6 +135,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
+  await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((b) => b.textContent.includes('הוספה ל-CRM')).click())
   await wait(1700)
   const card = () =>

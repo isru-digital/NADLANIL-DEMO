@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
-import { ChevronLeft, ImagePlus, PenLine, Trophy } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ImagePlus, MapPin, PenLine, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
 import type { TopicId } from '../config/topics'
@@ -57,7 +57,7 @@ const ROOMS: { id: TopicId; label: string; short: string; extra?: boolean; offRo
 ]
 const ROW = ROOMS.filter((r) => !r.offRow)
 
-export default function FeedWelcome({ items, view, onView, onIntent }: { items: CommunityItem[]; view: View; onView: (v: View) => void; onIntent?: (i: Intent) => void }) {
+export default function FeedWelcome({ items, view, onView, onIntent, cityChip }: { items: CommunityItem[]; view: View; onView: (v: View) => void; onIntent?: (i: Intent) => void; cityChip?: { label: string; other: boolean; onOpen: () => void } }) {
   const me = brokerById(CURRENT_BROKER_ID)
   const [sheet, setSheet] = useState(false)
   const rooms = useRef<HTMLElement>(null)
@@ -214,6 +214,16 @@ export default function FeedWelcome({ items, view, onView, onIntent }: { items: 
       <nav ref={rooms} className="wl-rooms" aria-label="החדרים של הקהילה" data-rooms>
         <div ref={row} className="wl-rooms-in" data-rooms-row>
           <i className="wl-edge is-start" aria-hidden />
+          {/* prompt 28 (Itzik): on a phone the cities are the first chip of this row, with no row of their own. It says
+              "הערים שלי" or the city being looked at, with a small arrow, and opens the choice. On a computer it is
+              hidden: the feed has its two buttons there (Community.tsx) */}
+          {cityChip && (
+            <button type="button" className={`wl-room wl-city${cityChip.other ? ' is-other' : ''}`} aria-haspopup="dialog" aria-label={`הערים בפיד: ${cityChip.label}. לבחירת עיר`} onClick={cityChip.onOpen} data-act="city-chip">
+              <MapPin aria-hidden />
+              {cityChip.label}
+              <ChevronDown aria-hidden className="wl-city-more" />
+            </button>
+          )}
           <button type="button" className="wl-room is-all" aria-pressed={view === 'all'} onClick={() => onView('all')} data-room="all">
             {fresh && <i className="wl-dot" aria-label="יש עדכונים חדשים" />}
             הכול

@@ -145,11 +145,12 @@ for (const [dev, vp] of [
     await page.evaluate(() => document.querySelector('[data-act="ask-phone-save"]').click())
     await wait(900)
     // with the number on the card "שליחה ללקוח" is a button again, and a press on it opens WhatsApp
+    // (since prompt 28 the button is "שליחה בוואטסאפ", and the link carries a ready message after ?text=)
     await page.evaluate(() => document.querySelector('button[data-act="send-client"]')?.click())
     await wait(500)
     const done = await clientNamed()
     const sent = await page.evaluate(() => ({ opened: window.__opened, shown: document.querySelector('.ct-det-phone')?.textContent.trim() ?? null, gone: !document.querySelector('[data-f="ask-phone"]') }))
-    check(`${dev}, ${mode}: the number is kept on the client's card, and what was asked for goes on (wa.me with that number)`, done.phone === PHONE && sent.opened.length === 1 && sent.opened[0] === 'https://wa.me/972505550177' && sent.shown === PHONE && sent.gone, { done: done.phone, sent })
+    check(`${dev}, ${mode}: the number is kept on the client's card, and what was asked for goes on (wa.me with that number)`, done.phone === PHONE && sent.opened.length === 1 && /^https:\/\/wa\.me\/972505550177(\?text=|$)/.test(sent.opened[0]) && sent.shown === PHONE && sent.gone, { done: done.phone, sent })
     await shot('3-phone-kept')
 
     // ---------------------------------------------------------------- 3. nobody else ever sees the name or the number

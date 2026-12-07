@@ -609,3 +609,34 @@ html[data-theme='green'][data-mode='day'] .fbx-page.is-light .tone-violet {
   font-weight: 700;
   vertical-align: 2px;
 }
+
+/* prompt 28: the cities, the first chip of the row on a phone or a tablet (a computer has its two buttons instead).
+   Outlined, not filled, so it does not read as one more topic; a pin before the name, a small arrow after it */
+.wl-city {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .wl-room.wl-city {
+    display: inline-flex;
+    /* prompt 28: tight inside, so on a 375 phone a good part of the cut chip at the edge still shows */
+    gap: 3px;
+    padding-inline: 8px 6px;
+    border: 1.5px solid var(--wl-green);
+    background: transparent;
+    color: var(--text);
+    font-weight: 700;
+  }
+  .wl-city > svg {
+    width: 13px;
+    height: 13px;
+    color: var(--wl-green);
+  }
+  .wl-city .wl-city-more {
+    width: 12px;
+    height: 12px;
+    color: var(--text-dim);
+  }
+  .wl-room.wl-city.is-other {
+    background: color-mix(in srgb, var(--wl-green) 14%, transparent);
+  }
+}

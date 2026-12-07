@@ -14,6 +14,7 @@
 // Against the LOCAL test server (real sessions, a real approval) and the green dev server; saves screenshots.
 // Usage: node scripts/real-name-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const API = process.env.API ?? 'http://localhost:8787'
@@ -332,6 +333,7 @@ for (const [dev, vp] of [
       // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
       await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
       await wait(200)
+      await pickHood(page) // prompt 28: a property is saved with its neighbourhood
       await clickText(page, '.ga-go', 'הוספה ל-CRM')
       await wait(1600)
       await open(page, '/app/crm', 1500)

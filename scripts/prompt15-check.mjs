@@ -6,6 +6,7 @@
 //    "הוסף טלפון" stays for a client with no phone.
 // Usage: node scripts/prompt15-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -167,6 +168,7 @@ for (const dev of [
     const errC = await contrastOf(page, '.ga [data-err="desc"]')
     check(`${t}: the message reads (4.5:1 or more)`, errC >= 4.5, errC)
     if (mode === 'day') await shot('1-desc-phone', '.ga [data-f="desc"]')
+    await pickHood(page) // prompt 28: a property is saved with its neighbourhood
     await click('.ga-go')
     await wait(700)
     const stopped = { open: !!(await page.$('.ga-fields')), crm: (await state()).crm?.length ?? 0 }
@@ -176,6 +178,7 @@ for (const dev of [
     await write('.ga input[placeholder="לדוגמה: משפחת כהן"]', OWNER)
     await write('.ga [data-f="desc-text"]', `הדירה של ${OWNER}, מוארת ושקטה`)
     const quiet = !(await page.$('.ga [data-err="desc"]'))
+    await pickHood(page) // prompt 28: a property is saved with its neighbourhood
     await click('.ga-go')
     await wait(700)
     const nameErr = await page.evaluate(() => document.querySelector('.ga [data-err="desc"]')?.textContent.trim() ?? '')
@@ -187,6 +190,7 @@ for (const dev of [
     const clean = await page.evaluate(() => ({ err: !!document.querySelector('.ga [data-err="desc"]'), count: document.querySelector('.ga [data-count]')?.textContent.trim() }))
     check(`${t}: a description with no phone and no name has no message, and the counter follows the typing`, !clean.err && clean.count === `${DESC.length}/600`, clean)
     await shot('2-desc-form', '.ga [data-f="desc"]')
+    await pickHood(page) // prompt 28: a property is saved with its neighbourhood
     await click('.ga-go')
     await wait(1100)
     await page.$eval('[data-act="close-match"]', (b) => b.click()).catch(() => {})

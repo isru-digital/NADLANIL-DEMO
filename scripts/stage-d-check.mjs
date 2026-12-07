@@ -3,6 +3,7 @@
 // with no phone number published), the folder's copy-link toast, and no sideways overflow on a phone.
 // Usage: node scripts/stage-d-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -80,6 +81,7 @@ for (const [label, vp, phone] of [
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
+  await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await clickText(page, '.ga-go', 'הוספה ל-CRM')
   await wait(1200)
   let st = await page.evaluate(() => ({ n: document.querySelectorAll('.kan-card').length, first: document.querySelector('.kan-card h3')?.textContent, text: document.querySelector('.kan-flat, .kanban')?.textContent ?? '', modal: !!document.querySelector('.modal') }))

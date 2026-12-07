@@ -7,6 +7,7 @@ import {
   Bell,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Handshake,
@@ -178,17 +179,33 @@ export default function Community() {
   const [story, setStory] = useState<number | null>(null)
   const unread = notices.filter((n) => !n.read).length
 
-  const setView = (v: View) => setParams(v === 'all' ? {} : { topic: v }, { replace: true })
+  // prompt 28 (Ofek): the feed opens on "הערים שלי". "עיר אחרת" looks at one other city for a while, in the address
+  // (?city=), so the broker's own list is never touched and a fresh visit is back on it
+  const rawCity = params.get('city')
+  const otherCity = rawCity && cities.includes(rawCity) ? rawCity : null
+  const [otherOpen, setOtherOpen] = useState(false)
+  const [otherFind, setOtherFind] = useState('')
+  const goCity = (c: string | null) => {
+    const next = new URLSearchParams(params)
+    next.delete('item')
+    if (c) next.set('city', c)
+    else next.delete('city')
+    setParams(next, { replace: true })
+  }
+  // moving between the rooms keeps the city that is being looked at
+  const setView = (v: View) => setParams(v === 'all' ? (otherCity ? { city: otherCity } : {}) : otherCity ? { topic: v, city: otherCity } : { topic: v }, { replace: true })
   const focus = (topicId: TopicId, itemId: string) => setParams({ topic: topicId, item: itemId }, { replace: true })
 
-  const inCities = (it: CommunityItem) =>
+  const inOther = (it: CommunityItem, c: string) => it.city === c || !!it.search?.cities.includes(c) || it.referral?.toCity === c
+  const inCities = (it: CommunityItem) => (otherCity ? inOther(it, otherCity) : inMine(it))
+  const inMine = (it: CommunityItem) =>
     myCities.length === 0 ||
     it.authorId === me.id ||
     myCities.includes(it.city) ||
     !!it.search?.cities.some((c) => myCities.includes(c)) ||
     (!!it.referral && myCities.includes(it.referral.toCity))
 
-  const scoped = useMemo(() => items.filter(inCities), [items, myCities]) // eslint-disable-line react-hooks/exhaustive-deps
+  const scoped = useMemo(() => items.filter(inCities), [items, myCities, otherCity]) // eslint-disable-line react-hooks/exhaustive-deps
   const q = query.trim()
   const hasWords = (it: CommunityItem) =>
     !q || [it.title ?? '', it.body, it.city, brokerById(it.authorId).name, it.property?.area ?? '', ...(it.search?.wants ?? [])].some((v) => v.includes(q))
@@ -213,7 +230,7 @@ export default function Community() {
   }
   const matches = items.filter((it) => matchFor(it))
   // the row of stories: what was published as a story (and what was there before the two were told apart)
-  const stories = useMemo(() => everything.filter((it) => inCities(it) && inStories(it)), [everything, myCities]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stories = useMemo(() => everything.filter((it) => inCities(it) && inStories(it)), [everything, myCities, otherCity]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // "new" highlight settles after a while
   useEffect(() => {
@@ -325,7 +342,7 @@ export default function Community() {
         <div className="page-head-actions fbx-top-actions">
           <button className="fbx-pill" onClick={() => setCitiesOpen(true)}>
             <MapPin />
-            {myCities.length === 0 ? 'כל הערים' : myCities.length === 1 ? myCities[0] : `${myCities.length} ערים`}
+            {otherCity ?? (myCities.length === 0 ? 'כל הערים' : myCities.length === 1 ? myCities[0] : `${myCities.length} ערים`)}
           </button>
           <button className="fbx-round bell" aria-label={`התראות, ${unread} חדשות`} onClick={() => setNoticesOpen(true)}>
             <Bell />
@@ -384,7 +401,7 @@ export default function Community() {
         <div className="comm-feed">
           {/* the green version's top of the feed: the share line and the rooms (Itzik 19.11.2026: light, the first
               post seen without scrolling) */}
-          {communitySlots.Top && <communitySlots.Top items={scoped} view={view} onView={setView as (v: never) => void} onIntent={onIntent} />}
+          {communitySlots.Top && <communitySlots.Top items={scoped} view={view} onView={setView as (v: never) => void} onIntent={onIntent} cityChip={{ label: otherCity ?? 'הערים שלי', other: !!otherCity, onOpen: () => setOtherOpen(true) }} />}
           {/* the call to bring your own properties in (23.11.2026), closed for the day with its X */}
           <ShareBanner onAdd={newProperty} />
           {/* "מציאת מתווך בעיר אחרת": the referrals room opens with a search of brokers by city */}
@@ -525,7 +542,27 @@ export default function Community() {
             </section>
           )}
 
-          {(myCities.length > 0 || q) && (
+          {/* prompt 28: which cities the feed shows, two choices side by side. The chosen one carries a tick, not only
+              a colour. "הערים שלי" is also the way back from another city */}
+          <div className="city-scope" role="group" aria-label="אילו ערים מוצגות בפיד" data-city-scope>
+            <button type="button" className="cs-opt" aria-pressed={!otherCity} onClick={() => goCity(null)} data-act="my-cities">
+              {otherCity ? <MapPin aria-hidden data-mark="off" /> : <Check aria-hidden data-mark="on" />}
+              <span className="cs-words">
+                <b>הערים שלי</b>
+                <small>{otherCity ? 'חזרה לערים שלי' : myCities.length === 0 ? 'כל הארץ' : myCities.length <= 2 ? myCities.join(', ') : `${myCities.length} ערים`}</small>
+              </span>
+            </button>
+            <button type="button" className="cs-opt" aria-pressed={!!otherCity} aria-haspopup="dialog" onClick={() => setOtherOpen(true)} data-act="other-city">
+              {otherCity ? <Check aria-hidden data-mark="on" /> : <MapPin aria-hidden data-mark="off" />}
+              <span className="cs-words">
+                <b>{otherCity ?? 'עיר אחרת'}</b>
+                <small>{otherCity ? 'עיר אחרת, להחלפה' : 'בחירת עיר'}</small>
+              </span>
+              <ChevronDown aria-hidden className="cs-more" />
+            </button>
+          </div>
+
+          {!otherCity && (myCities.length > 0 || q) && (
             <div className="city-bar" data-city-bar>
               <span>מוצג לפי:</span>
               {q && (
@@ -554,7 +591,7 @@ export default function Community() {
             </div>
           )}
           {/* the broker removed the last city: one gentle line, and the way back */}
-          {myCities.length === 0 && emptied && (
+          {!otherCity && myCities.length === 0 && emptied && (
             <div className="city-none" role="status" data-city-none>
               <MapPin aria-hidden />
               <p>
@@ -601,7 +638,9 @@ export default function Community() {
                     ? 'עוד אין כאן נכסים שסומנו שת"פ מלא'
                     : q
                       ? 'לא נמצאו פוסטים שמתאימים לחיפוש'
-                      : 'אין כרגע פוסטים בנושא הזה בערים שבחרת'}
+                      : otherCity
+                        ? `אין כרגע פוסטים בנושא הזה ב${otherCity}`
+                        : 'אין כרגע פוסטים בנושא הזה בערים שבחרת'}
                 </strong>
                 <span>
                   {filter.fullCoop && filterable
@@ -814,6 +853,80 @@ export default function Community() {
               ניקוי
             </button>
           )}
+        </div>
+      </Modal>
+
+      {/* ---------------------------------------------- prompt 28: one other city, for a look */}
+      <Modal
+        open={otherOpen}
+        onClose={() => setOtherOpen(false)}
+        title="בחירת עיר"
+        subtitle="הערים שלי, או עיר אחת אחרת להצצה. הרשימה שלך נשמרת כמו שהיא."
+      >
+        <div className="modal-body" data-other-city>
+          {/* "הערים שלי" first, as one choice of the list: from the phone's chip this window is the whole choice */}
+          <button
+            type="button"
+            className={`city-opt cs-mine${otherCity ? '' : ' is-on'}`}
+            role="radio"
+            aria-checked={!otherCity}
+            onClick={() => {
+              goCity(null)
+              setOtherOpen(false)
+            }}
+            data-act="pick-mine"
+          >
+            <span className="pick-check">{!otherCity && <Check />}</span>
+            הערים שלי
+            <small>{myCities.length === 0 ? 'כל הארץ' : myCities.length <= 2 ? myCities.join(', ') : `${myCities.length} ערים`}</small>
+          </button>
+          <label className="city-find">
+            <Search aria-hidden />
+            <span className="sr-only">חיפוש עיר</span>
+            <input type="search" className="input" placeholder="חיפוש עיר" value={otherFind} onChange={(e) => setOtherFind(e.target.value)} autoComplete="off" data-f="other-find" />
+            {otherFind && (
+              <button type="button" aria-label="ניקוי החיפוש" onClick={() => setOtherFind('')}>
+                <X />
+              </button>
+            )}
+          </label>
+          <div className="city-grid" role="radiogroup" aria-label="עיר אחרת" data-other-list>
+            {cities
+              .filter((c) => !otherFind.trim() || c.includes(otherFind.trim()))
+              .map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`city-opt${otherCity === c ? ' is-on' : ''}`}
+                  role="radio"
+                  aria-checked={otherCity === c}
+                  onClick={() => {
+                    goCity(c)
+                    setOtherOpen(false)
+                    setOtherFind('')
+                  }}
+                  data-other-opt={c}
+                >
+                  <span className="pick-check">{otherCity === c && <Check />}</span>
+                  {c}
+                  <b className="num">{items.filter((it) => inOther(it, c)).length}</b>
+                </button>
+              ))}
+          </div>
+          {!cities.some((c) => c.includes(otherFind.trim())) && <p className="city-empty">לא נמצאה עיר בשם הזה. אפשר לנקות את החיפוש ולבחור מהרשימה.</p>}
+        </div>
+        <div className="modal-foot">
+          <button
+            className="btn btn-quiet"
+            onClick={() => {
+              goCity(null)
+              setOtherOpen(false)
+            }}
+            data-act="back-to-mine"
+          >
+            <MapPin aria-hidden />
+            חזרה לערים שלי
+          </button>
         </div>
       </Modal>
 

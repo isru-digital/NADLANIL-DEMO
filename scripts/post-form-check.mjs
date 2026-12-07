@@ -14,6 +14,7 @@
 // Nothing here touches a server: the demo keeps everything in this browser. Saves screenshots.
 // Usage: node scripts/post-form-check.mjs [outDir]     (BASE_GREEN overrides the address; ONLY=phone|desktop)
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
@@ -108,6 +109,7 @@ const openCard = async (t) => {
   await wait(450)
 }
 const saveCard = async (t) => {
+  await pickHood(t.page) // prompt 28: a property is saved with its neighbourhood
   await t.click('.ga-go')
   await wait(900)
 }
@@ -915,6 +917,7 @@ for (const [dev, vp] of DEVICES) {
   for (let i = 0; i < 10; i++) await t.click('.ga [data-slider="coop"] [data-step="less"]')
   await t.click('.ga [data-parking="1"]')
   await page.evaluate(() => [...document.querySelectorAll('.ga [aria-label="תוספות"] .ga-pick')].find((b) => b.textContent.trim() === 'מעלית').click())
+  await pickHood(t.page) // prompt 28: a property is saved with its neighbourhood
   await t.click('.ga-go')
   await page.waitForSelector('[data-match-screen]', { visible: true, timeout: 6000 }).catch(() => {})
   await wait(1500)
@@ -947,6 +950,7 @@ for (const [dev, vp] of DEVICES) {
   await page.waitForSelector('.ga-samples', { visible: true, timeout: 8000 })
   await page.evaluate(() => [...document.querySelectorAll('.ga-samples .tl-alt')].find((b) => b.textContent.includes('נכס לדוגמה')).click())
   await wait(250)
+  await pickHood(t.page) // prompt 28: a property is saved with its neighbourhood
   await t.click('.ga-go')
   await page.waitForSelector('.ga [data-f="coop"]', { visible: true, timeout: 8000 })
   const waPrice = await priceState(page)

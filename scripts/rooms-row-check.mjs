@@ -31,7 +31,8 @@ const PREVIEW = '6d5eaaca072bf02f647051d8688d1337a4ab7a6cb92a2a8b3924cf91fda89e8
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 // "פוסטים" left the row on 22.11.2026 (Itzik: the row was crowded on a phone). The room is still in the side list on a
 // computer and at ?topic=posts, and the posts are in the feed as they were: scripts/feed-order-check.mjs asks that.
-const ALL = ['הכול', 'נכסים לשיתוף', 'מחפש לקונה', 'מתווך בעיר אחרת', 'ידע ושאלות', 'עסקאות שנסגרו']
+// prompt 28: on a phone the cities chip "הערים שלי" comes first, "הכול" second
+const ALL = ['הערים שלי', 'הכול', 'נכסים לשיתוף', 'מחפש לקונה', 'מתווך בעיר אחרת', 'ידע ושאלות', 'עסקאות שנסגרו']
 const DEVICES = [
   { name: 'iphone', label: 'a regular iPhone (390x844)', vp: { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, phone: true },
   { name: 'iphone-small', label: 'a small iPhone (375x667)', vp: { width: 375, height: 667, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, phone: true },
@@ -224,7 +225,7 @@ for (const d of DEVICES) {
     })
   const start = await look()
   if (d.phone) {
-    check(`${d.label}: every room is in the row, by its full name, in one line, "הכול" first and in full view`, start.names.join('|') === ALL.join('|') && start.oneLine && start.firstIn && start.swipes && start.wide <= 1, start)
+    check(`${d.label}: every room is in the row, by its full name, in one line, "הערים שלי" first, "הכול" second, and in full view`, start.names.join('|') === ALL.join('|') && start.oneLine && start.firstIn && start.swipes && start.wide <= 1, start)
     check(`${d.label}: a chip is cut by the left edge (a good part showing, a good part hidden), so the row is seen to go on`, !!start.cut && start.cut.shown >= 60 && start.cut.hidden >= 30, { cut: start.cut, spacing: start.spacing })
     check(`${d.label}: a clear fade over that edge, with a small round arrow pointing left`, start.fade && start.fadeW >= 56 && !!start.arrow && start.arrow.icon && start.arrow.w >= 24 && start.arrow.w <= 32 && start.arrow.left >= 0 && start.arrow.left <= 14 && !start.back, start)
     await page.screenshot({ path: `${out}/${d.name}-1-top.png` })

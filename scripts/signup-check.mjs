@@ -5,6 +5,7 @@
 // Needs:  server/ -> npx wrangler dev --port 8787 --local      and the site's dev server on :5240
 // Usage: node scripts/signup-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -199,6 +200,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
+  await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((x) => x.textContent.includes('הוספה ל-CRM')).click())
   await wait(1600)
   const mine = await page.evaluate(() => ({ cards: [...document.querySelectorAll('.kan-card h3')].map((h) => h.textContent.trim()), published: document.body.innerText.includes('פורסם בקהילה') }))

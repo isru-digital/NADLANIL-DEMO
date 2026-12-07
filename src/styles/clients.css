@@ -971,3 +971,12 @@ div.ct-empty p {
 .ct-empty-acts .btn {
   min-height: 44px;
 }
+/* prompt 28: "שליחה בוואטסאפ", with WhatsApp's own icon in its own green, a shade that reads by day and by night */
+.ct-send.is-wa svg {
+  width: 21px;
+  height: 21px;
+  color: #1a8f4c;
+}
+html[data-mode='night'] .ct-send.is-wa svg {
+  color: #3fd07a;
+}
