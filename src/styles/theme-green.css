@@ -444,3 +444,23 @@ html[data-theme='green'] .kan-head {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* prompt 29 (Ofek, 8.12.2026): the message that rises from the bottom ("הנכס הוקפץ לראש הפיד" and every other one) reads
+   on every screen, day and night. Day: a deep green pill with white words. Night: the other way round, a light pill
+   with deep green words, so it stands out of the dark page. One place for every screen that shows a message */
+html[data-theme='green'] .toast {
+  background: rgba(8, 52, 36, 0.97) !important;
+  border-color: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+html[data-theme='green'] .toast svg {
+  color: #7fe0ae;
+}
+html[data-theme='green'][data-mode='night'] .toast {
+  background: #eaf6ef !important;
+  border-color: rgb(8 52 36 / 0.14);
+  color: #0b2a1f;
+}
+html[data-theme='green'][data-mode='night'] .toast svg {
+  color: #0f7a4a;
+}

@@ -87,7 +87,8 @@ function BumpHere({ post }: { post: CommunityItem }) {
       onClick={() => {
         if (!ready) return toast(`אפשר להקפיץ שוב ${waitWords(bumpReadyAt(post) - Date.now())}`)
         bumpItem(post.id)
-        toast('הפוסט עלה לראש הפיד')
+        // prompt 29: short and plain, by what was lifted
+        toast(post.property ? 'הנכס הוקפץ לראש הפיד' : 'הפוסט עלה לראש הפיד')
       }}
     >
       <ArrowUp aria-hidden /> הקפצה

@@ -331,3 +331,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* prompt 29: room under the last row for the message that rises from the bottom after "הקפצה", so it never hides the
+   last property or its price, also when the list is scrolled to its end */
+.modal-body.pk {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}

@@ -883,6 +883,8 @@ ul {
 }
 .toast {
   display: inline-flex;
+  /* prompt 29: its own text colour, never the page's (a dark page text on this dark pill could not be read) */
+  color: #f2f4fa;
   align-items: center;
   gap: 10px;
   max-width: 100%;
