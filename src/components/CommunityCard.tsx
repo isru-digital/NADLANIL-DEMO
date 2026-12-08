@@ -45,6 +45,7 @@ import { CoopBadge } from './CoopBadge'
 import OfferProperty from '../community/OfferProperty'
 import type { PropCard } from '../community/OfferProperty'
 import ChatWindow from '../community/ChatWindow'
+import BrokerProfile from './BrokerProfile'
 
 /**
  * One community post, Facebook-style. The same component renders the feed and the
@@ -76,6 +77,8 @@ export default function CommunityCard({
   // "הצעת נכס" on a buyer's post (27.11.2026): the window of my properties, then the chat with the property's card
   const [offering, setOffering] = useState(false)
   const [offered, setOffered] = useState<PropCard | null>(null)
+  // prompt 30: the author's profile, open over the feed (the page and the place in it stay as they are)
+  const [profileOpen, setProfileOpen] = useState(false)
   const pickerTimer = useRef<number>()
   const inputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -203,7 +206,21 @@ export default function CommunityCard({
             {/* prompt 27 (Ofek): the name opens the broker's profile, the same one as in "רשימת המתווכים". Only
                 an author who is in that list has a profile; any other name stays plain text, no page is made up. */}
             {!preview && brokers.some((b) => b.id === item.authorId) ? (
-              <Link to={`/app/brokers?profile=${author.id}`} state={{ fromPost: true }} className="fb-name-link" aria-label={`לפרופיל של ${author.name}`} data-act="author-profile">
+              <Link
+                to={`/app/brokers?profile=${author.id}`}
+                state={{ fromPost: true }}
+                className="fb-name-link"
+                aria-label={`לפרופיל של ${author.name}`}
+                aria-haspopup="dialog"
+                data-act="author-profile"
+                onClick={(e) => {
+                  // prompt 30 (Ofek): a tap opens the profile right here, and the feed stays behind it. The address
+                  // is kept for a new tab (ctrl, cmd, shift or the middle button), which still opens the brokers page.
+                  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return
+                  e.preventDefault()
+                  setProfileOpen(true)
+                }}
+              >
                 <strong>{author.name}</strong>
               </Link>
             ) : (
@@ -634,6 +651,7 @@ export default function CommunityCard({
           </AnimatePresence>
         </>
       )}
+      {!preview && <BrokerProfile profile={profileOpen ? author : null} onClose={() => setProfileOpen(false)} />}
       {!preview && !mine && item.search && (
         <>
           <OfferProperty

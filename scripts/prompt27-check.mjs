@@ -277,7 +277,8 @@ for (const dev of [
       const dlg = document.querySelector('[role="dialog"]')
       return { path: location.pathname + location.search, title: dlg?.querySelector('h2, h3')?.textContent.trim(), text: dlg?.innerText.replace(/\s+/g, ' ') ?? '' }
     })
-    check(`${t}: a tap on the name opens that broker's profile, the one of "רשימת המתווכים"`, /\/app\/brokers\?profile=b\d+$/.test(prof.path) && prof.title === first.name && /אזור פעילות/.test(prof.text), prof)
+    // prompt 30: the profile opens over the feed, and the page stays the community (it no longer moves to the brokers list)
+    check(`${t}: a tap on the name opens that broker's profile, the one of "רשימת המתווכים"`, /\/app\/community$/.test(prof.path) && prof.title === first.name && /אזור פעילות/.test(prof.text), prof)
     check(`${t}: the profile has no phone number and no client's name`, !PHONE.test(prof.text) && !/לקוח(ות)? בשם|טלפון/.test(prof.text), prof.text.slice(0, 200))
     check(`${t}: the profile does not scroll sideways`, (await sideways()) <= 0)
     await shot('3-profile')

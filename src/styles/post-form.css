@@ -967,3 +967,23 @@ html[data-mode='night'] .sample-tag {
   background: rgba(10, 122, 79, 0.14);
   color: #0a5e3e;
 }
+
+/* prompt 30 (8.12.2026): the price box is the size of the other fields of the form (50px high, 16px corners, a 16px
+   to 17px text), so it no longer feels heavy. The number stays bold and readable, left to right, with its "₪". */
+.pf-amount {
+  min-height: 50px;
+  gap: 8px;
+  padding-block: 0;
+  padding-inline: 14px 4px;
+  border-radius: 16px;
+  border-width: 1px;
+}
+.pf-cur {
+  font-size: 17px;
+}
+.pf-amount-in {
+  min-height: 46px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+}

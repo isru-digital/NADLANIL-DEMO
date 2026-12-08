@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BedDouble, Check, Home, MapPin, Plus, Send, Wallet } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -32,17 +32,33 @@ export const cardOf = (post: CommunityItem): PropCard => ({
   image: post.image && !post.image.startsWith('data:') ? post.image : undefined,
 })
 
+/**
+ * Prompt 30 (8.12.2026): sale or rent. A shared post says it; a CRM card has no such field, so, as in sendProperty, a
+ * monthly sum (under 60,000) or a kind that says "להשכרה" is a rent. A renter's request lists only my rentals, and a
+ * buyer's only what I sell.
+ */
+export const dealOf = (p: NonNullable<CommunityItem['property']>): 'sale' | 'rent' =>
+  p.deal ?? ((p.price > 0 && p.price < 60000) || /להשכרה/.test(p.kind ?? '') ? 'rent' : 'sale')
+
 export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer: CommunityItem; open: boolean; onClose: () => void; onSend: (card: PropCard) => void }) {
   const { crm, items } = useStore()
   const navigate = useNavigate()
   const search = buyer.search!
+  // how many properties I have at all, rent and sale: "עדיין אין לך נכסים" is said only when there are none
+  const owned = useRef(0)
   const rows = useMemo(() => {
     if (!open) return []
     // my properties: the ones in my CRM, and the ones I shared in the community that are not a CRM card
     const cards = crm.filter((c) => c.kind === 'property')
     const inCrm = new Set(cards.map((c) => c.id))
     const shared = items.filter((it) => it.authorId === CURRENT_BROKER_ID && it.property && !(it.sourceId && inCrm.has(it.sourceId)))
-    return [...cards.map((c) => postOf(c, CURRENT_BROKER_ID)), ...shared.map((it) => ({ ...it, sourceId: it.sourceId ?? it.id }))]
+    const want = search.deal ?? 'sale'
+    const mine = [...cards.map((c) => postOf(c, CURRENT_BROKER_ID)), ...shared.map((it) => ({ ...it, sourceId: it.sourceId ?? it.id }))]
+      .filter((post) => post.property)
+      .map((post) => ({ ...post, property: { ...post.property!, deal: dealOf(post.property!) } }))
+    owned.current = mine.length
+    return mine
+      .filter((post) => post.property.deal === want)
       .map((post) => {
         const r = post.property ? scoreOf(post.city, post.property, search) : null
         return { post, score: r?.score ?? 0, fits: !!r && r.score >= MATCH_MIN }
@@ -118,8 +134,8 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
             <span className="of-empty-ico" aria-hidden>
               <Home />
             </span>
-            <b>{rows.length ? 'אין לך כרגע נכס שמתאים לקונה הזה' : 'עדיין אין לך נכסים'}</b>
-            <p>{rows.length ? 'אפשר להוסיף נכס חדש, או לשלוח אחד מהנכסים האחרים שלך.' : 'מוסיפים נכס, והוא נשמר ב-CRM שלכם ומתפרסם בקהילה.'}</p>
+            <b>{owned.current ? 'אין לך כרגע נכס שמתאים לקונה הזה' : 'עדיין אין לך נכסים'}</b>
+            <p>{owned.current ? 'אפשר להוסיף נכס חדש, או לשלוח אחד מהנכסים האחרים שלך.' : 'מוסיפים נכס, והוא נשמר ב-CRM שלכם ומתפרסם בקהילה.'}</p>
             <button type="button" className="btn btn-gold" onClick={add} data-act="add-property">
               <Plus aria-hidden /> הוספת נכס
             </button>

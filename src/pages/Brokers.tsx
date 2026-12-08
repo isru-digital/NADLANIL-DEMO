@@ -1,21 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Handshake, MapPin, MessageCircle, Search, SlidersHorizontal, X } from 'lucide-react'
+import { MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { brokers, regions, specialties } from '../data/demo'
 import type { Broker } from '../data/demo'
-import { useStore } from '../store'
 import { signedIn } from '../auth/session'
 import { nameSlots } from '../config/navExtras'
-import { EASE, Modal, PageHead, iniColor, initialsOf } from '../components/ui'
+import { EASE, PageHead, iniColor, initialsOf } from '../components/ui'
+import BrokerProfile from '../components/BrokerProfile'
 import type { CSSProperties } from 'react'
 import '../styles/brokers.css'
 import '../styles/property.css'
 import '../styles/community.css'
 
 export default function Brokers() {
-  const { toast } = useStore()
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<string | null>(null)
   const [specialty, setSpecialty] = useState<string | null>(null)
@@ -191,73 +190,7 @@ export default function Brokers() {
         </div>
       )}
 
-      <Modal open={!!profile} onClose={() => setProfile(null)} title={profile?.name} subtitle={profile?.title}>
-        {profile && (
-          <div className="modal-body profile">
-            <div className="profile-top">
-              {profile.avatar ? (
-                <img src={asset(profile.avatar)} alt={profile.name} />
-              ) : (
-                <span className="profile-ini" style={{ '--ini': iniColor(profile.name) } as CSSProperties} aria-hidden>
-                  {initialsOf(profile.name)}
-                </span>
-              )}
-              <ul>
-                <li>
-                  <span>אזור פעילות</span>
-                  <strong>{profile.area}</strong>
-                </li>
-                <li>
-                  <span>ניסיון</span>
-                  <strong>
-                    {profile.years > 0 ? (
-                      <>
-                        <span className="num">{profile.years}</span> שנים
-                      </>
-                    ) : (
-                      'לא צוין'
-                    )}
-                  </strong>
-                </li>
-                <li>
-                  <span>התמחויות</span>
-                  <strong>{profile.specialties.join(', ')}</strong>
-                </li>
-              </ul>
-            </div>
-            <p className="profile-bio">{profile.bio}</p>
-            {profile.id === CURRENT_BROKER_ID ? (
-              <Link to="/b/demo" className="btn btn-gold btn-block">
-                לדף הנחיתה שלי
-                <ArrowLeft />
-              </Link>
-            ) : (
-              <div className="profile-actions">
-                <button
-                  className="btn btn-gold"
-                  onClick={() => {
-                    toast(`הצעת שיתוף פעולה נשלחה אל ${profile.name}`)
-                    setProfile(null)
-                  }}
-                >
-                  <Handshake />
-                  הצעת שיתוף פעולה
-                </button>
-                <button
-                  className="btn btn-ghost"
-                  onClick={() => {
-                    toast(`הצ'אט עם ${profile.name} ייפתח בקרוב`)
-                    setProfile(null)
-                  }}
-                >
-                  <MessageCircle />
-                  הודעה
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      <BrokerProfile profile={profile} onClose={() => setProfile(null)} />
     </>
   )
 }
