@@ -63,7 +63,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     table: !!document.querySelector('.ct-table'),
     head: [...document.querySelectorAll('.ct-table thead th')].filter((x) => !x.querySelector('.sr-only')).map((x) => x.textContent.trim()),
     bar: { add: document.querySelector('[data-act="new-client"]')?.textContent.trim(), search: !!document.querySelector('.ct-search input'), sort: document.querySelector('.ct-sort select option:checked')?.textContent.trim(), pull: document.querySelector('[data-act="yad2"]')?.textContent.trim() },
-    chips: [...document.querySelectorAll('button.ct-chip')].map((x) => x.textContent.trim()),
+    chips: [...document.querySelectorAll('button.ct-chip[data-type]')].map((x) => x.textContent.trim()) /* prompt 31: "הפניות" is a tab beside the types, not a type */,
     locked: [...document.querySelectorAll('.ct-chip.is-locked')].map((x) => x.textContent.trim()),
     office: document.querySelector('.ct > .ct-office')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
   }))
@@ -203,7 +203,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await wait(1700)
   st = await page.evaluate(() => ({
     head: [...document.querySelectorAll('.ct-table thead th')].filter((x) => !x.querySelector('.sr-only')).map((x) => x.textContent.trim()),
-    chips: [...document.querySelectorAll('button.ct-chip')].map((x) => x.textContent.trim()),
+    chips: [...document.querySelectorAll('button.ct-chip[data-type]')].map((x) => x.textContent.trim()) /* prompt 31: "הפניות" is a tab beside the types, not a type */,
     locked: document.querySelectorAll('.ct-chip.is-locked, .ct-office').length,
     sorts: [...document.querySelectorAll('.ct-sort select option')].map((o) => o.textContent.trim()),
   }))

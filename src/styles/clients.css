@@ -980,3 +980,9 @@ div.ct-empty p {
 html[data-mode='night'] .ct-send.is-wa svg {
   color: #3fd07a;
 }
+
+/* prompt 31: "הפניות" is a tab beside the types; its count turns red while an offer from another broker waits */
+.ct-chip.ct-refs b.is-new {
+  background: #c93c3c;
+  color: #fff;
+}

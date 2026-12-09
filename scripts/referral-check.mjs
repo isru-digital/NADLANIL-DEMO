@@ -77,6 +77,11 @@ for (const dev of devices) {
     return words.filter((w) => t.includes(w) || hrefs.includes(w.replace(/-/g, '')))
   }, CLIENT_IN)
   await page.goto(green + '/app/crm', { waitUntil: 'load' })
+  // prompt 31: the referrals are a tab of their own, "הפניות", beside the types; the clients' screen opens without them
+  await page.waitForSelector('[data-act="refs-tab"]', { timeout: 8000 }).catch(() => {})
+  await wait(500)
+  check(`${d}: the clients' screen opens on the clients, with no referrals on it`, !(await page.$('[data-inbox]')) && !!(await page.$('.ct-wrap')))
+  await click('[data-act="refs-tab"]')
   await page.waitForSelector('[data-inbox]', { timeout: 8000 }).catch(() => {})
   await wait(800)
   let st = await page.evaluate(() => {
@@ -84,7 +89,7 @@ for (const dev of devices) {
     return {
       inbox: !!document.querySelector('[data-inbox]'),
       head: document.querySelector('[data-inbox] .rfi-head h2')?.textContent.trim(),
-      above: !!document.querySelector('[data-inbox]') && !!document.querySelector('.ct-wrap') && !!(document.querySelector('[data-inbox]').compareDocumentPosition(document.querySelector('.ct-wrap')) & Node.DOCUMENT_POSITION_FOLLOWING),
+      above: !!document.querySelector('[data-inbox]') && !document.querySelector('.ct-wrap'),
       status: it?.dataset.status,
       pill: it?.querySelector('[data-ref-status]')?.textContent.trim(),
       text: it?.innerText ?? '',
@@ -95,7 +100,7 @@ for (const dev of devices) {
       no: it?.querySelector('[data-act="not-for-me"]')?.textContent.trim(),
     }
   })
-  check(`${d}: the referrals sit above the clients' table, under "שיתופי פעולה"`, st.inbox && st.above && st.head?.startsWith('שיתופי פעולה'), st.head)
+  check(`${d}: the tab "הפניות" shows the referrals in place of the clients' table`, st.inbox && st.above && st.head?.startsWith('הפניות'), st.head)
   check(`${d}: an offer from another broker, "ממתינה לתגובה", with "מעוניין, בוא נדבר" and "לא מתאים לי"`, st.status === 'pending' && st.pill === 'ממתינה לתגובה' && st.title === 'יש לי לקוח בעיר שלך' && st.yes === 'מעוניין, בוא נדבר' && st.no === 'לא מתאים לי' && st.waiting === '1', `${st.pill} | ${st.yes} | ${st.no}`)
   check(`${d}: the offer says buyer, rooms, budget and neighbourhoods`, st.facts.length === 3 && st.facts[0].includes('קונה') && st.facts[0].includes('3 עד 4 חדרים') && st.facts[1].includes('תקציב') && st.facts[2].includes('לב העיר'), st.facts.join(' | '))
   check(`${d}: before anything, no name and no phone of the client`, (await leaks()).length === 0 && !PHONE.test(st.text))
@@ -176,10 +181,12 @@ for (const dev of devices) {
       text: it?.innerText ?? '',
       tel: it?.querySelectorAll('a[href^="tel:"], a[href*="wa.me"]').length,
       sum: !!it?.querySelector('[data-summary]'),
-      row: [...document.querySelectorAll('.ct-table tbody tr')].some((tr) => tr.querySelector('.ct-name b')?.textContent.includes('גלעד ונטע')),
     }
   })
-  check(`${d}: the card in "שיתופי פעולה": "פרטים נשלחו" and the summary; no client phone and no WhatsApp to the client on it`, st.pill === 'פרטים נשלחו' && st.sum && st.tel === 0 && !st.text.includes('052-555-0161'), `${st.pill} tel=${st.tel}`)
+  check(`${d}: the card in "הפניות": "פרטים נשלחו" and the summary; no client phone and no WhatsApp to the client on it`, st.pill === 'פרטים נשלחו' && st.sum && st.tel === 0 && !st.text.includes('052-555-0161'), `${st.pill} tel=${st.tel}`)
+  // back to the clients (prompt 31: the tab "הפניות" pressed again)
+  await click('[data-act="refs-tab"]')
+  st.row = await page.evaluate(() => [...document.querySelectorAll('.ct-table tbody tr')].some((tr) => tr.querySelector('.ct-name b')?.textContent.includes('גלעד ונטע')))
   check(`${d}: the client entered my CRM when the details came`, st.row)
 
   // ------------------------------------------------------------ handing my client to another broker
@@ -286,13 +293,15 @@ for (const dev of devices) {
   await click('[data-act="close-ref-chat"]')
   await page.keyboard.press('Escape')
   await wait(500)
+  await click('[data-act="refs-tab"]')
   st = await page.evaluate((id) => {
     const o = document.querySelector(`[data-inbox] [data-ref="${id}"]`)
     return { pill: o?.querySelector('[data-ref-status]')?.textContent.trim(), text: o?.innerText ?? '', sum: !!o?.querySelector('[data-summary]') }
   }, outId)
-  check(`${d}: my offer in "שיתופי פעולה": "נסגרה", with the summary, and no client phone on the card`, st.pill === 'נסגרה' && st.sum && !st.text.includes('555-0101'), st.pill)
+  check(`${d}: my offer in "הפניות": "נסגרה", with the summary, and no client phone on the card`, st.pill === 'נסגרה' && st.sum && !st.text.includes('555-0101'), st.pill)
   await page.evaluate(() => { const el = document.querySelector('[data-inbox]'); window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 70) })
   await shot('8-inbox-after')
+  await click('[data-act="refs-tab"]')
 
   // "+ לקוח חדש" inside the referral window
   await click('.ct-table tr[data-id="k3"] .ct-name button')

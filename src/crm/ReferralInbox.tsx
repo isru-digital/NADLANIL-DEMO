@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Lock, MessageCircle, X } from 'lucide-react'
+import { ChevronDown, Handshake, Lock, MessageCircle, X } from 'lucide-react'
 import { brokerById } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar, EASE } from '../components/ui'
@@ -13,12 +13,14 @@ import '../styles/referral.css'
 import '../styles/referral-chat.css'
 
 /**
- * "שיתופי פעולה" at the top of the clients' table (24.11.2026, the flow changed 25.11.2026): the referrals between me
+ * prompt 31: renamed "הפניות" and moved into a tab of its own beside the types: it shows only when "open" (the tab is
+ * pressed), with every referral and no "כל ההפניות" fold. The chat and the answers' toasts stay mounted either way.
+ * Before: "שיתופי פעולה" at the top of the clients' table (24.11.2026, the flow changed 25.11.2026): the referrals between me
  * and other brokers, each with where it stands, the same word on both sides (נשלחה, ממתינה לתגובה, בשיחה, פרטים נשלחו,
  * נסגרה, לא רלוונטית). An offer to me waits for "מעוניין, בוא נדבר" or "לא מתאים לי"; the talk itself is in the chat.
  * The client's name and phone are never on these cards: they are sent, if at all, inside the chat.
  */
-export default function ReferralInbox() {
+export default function ReferralInbox({ open = false }: { open?: boolean }) {
   const refs = useReferrals()
   const clients = useClients()
   const { toast } = useStore()
@@ -27,7 +29,7 @@ export default function ReferralInbox() {
   // the other broker of the demo does something: say so, wherever the broker is in the CRM
   useEffect(() => {
     whenAnswered((r, what) =>
-      toast(what === 'talk' ? `${brokerById(r.otherId).name} רוצה לדבר על ההפניה. השיחה מחכה בשיתופי הפעולה.` : `פרטי הלקוח הגיעו מ${brokerById(r.otherId).name}. הם בשיחה ביניכם.`),
+      toast(what === 'talk' ? `${brokerById(r.otherId).name} רוצה לדבר על ההפניה. השיחה מחכה בהפניות.` : `פרטי הלקוח הגיעו מ${brokerById(r.otherId).name}. הם בשיחה ביניכם.`),
     )
     return () => whenAnswered(null)
   }, [toast])
@@ -35,15 +37,26 @@ export default function ReferralInbox() {
   // the newest first, the ones that went nowhere last
   const all = [...refs].sort((a, b) => Number(a.status === 'declined') - Number(b.status === 'declined') || b.at - a.at)
   const waiting = refs.filter((r) => r.dir === 'in' && r.status === 'pending').length
-  const shown = more ? all : all.slice(0, 2)
+  const shown = open || more ? all : all.slice(0, 2)
 
   return (
     <>
-      {all.length > 0 && (
-        <section className="rfi" aria-label="שיתופי פעולה" data-inbox>
+      {open && all.length === 0 && (
+        <section className="rfi" aria-label="הפניות" data-inbox data-empty="refs">
+          <div className="ct-empty" role="status">
+            <span className="ct-empty-ico" aria-hidden>
+              <Handshake />
+            </span>
+            <b>עדיין אין הפניות</b>
+            <p>הפניה נשלחת מכרטיס של לקוח שמחפש בעיר שאינה מהערים שלך, והצעות ממתווכים אחרים יגיעו לכאן.</p>
+          </div>
+        </section>
+      )}
+      {open && all.length > 0 && (
+        <section className="rfi" aria-label="הפניות" data-inbox>
           <header className="rfi-head">
             <h2>
-              שיתופי פעולה <small>הפניות בין מתווכים</small>
+              הפניות <small>בין מתווכים</small>
             </h2>
             {waiting > 0 && (
               <span className="rfi-new" data-waiting={waiting}>
@@ -60,7 +73,7 @@ export default function ReferralInbox() {
               ))}
             </AnimatePresence>
           </div>
-          {all.length > 2 && (
+          {!open && all.length > 2 && (
             <button type="button" className="rfi-more" onClick={() => setMore(!more)} aria-expanded={more}>
               <ChevronDown aria-hidden className={more ? 'is-up' : ''} />
               {more ? 'פחות' : `כל ההפניות (${all.length})`}

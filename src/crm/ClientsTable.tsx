@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Handshake, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, UserRound, Wallet, X } from 'lucide-react'
 import { brokerById, formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -13,6 +13,7 @@ import { Avatar, Modal } from '../components/ui'
 import { TYPES, clientActions, dateText, dateValue, daysFrom, lastText, matchLabel, matchesFor, sideOf, typeOf, useClients, yad2Demo } from './clients'
 import type { Client, ClientType, Match } from './clients'
 import ReferralInbox from './ReferralInbox'
+import { useReferrals } from './referral'
 import ReferClient from './ReferClient'
 import SendToBuyer from './SendToBuyer'
 import { fromMatch } from './sendProperty'
@@ -48,6 +49,11 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
   // "העבר למתווך בקהילה" and "שלח ללקוח בוואטסאפ" (24.11.2026)
   const [referId, setReferId] = useState<string | null>(null)
   const [sending, setSending] = useState<{ prop: SendProp; clientId: string } | null>(null)
+  // prompt 31: "הפניות" is a tab of its own beside the types. The clients' screen opens on the clients, and the
+  // referrals between brokers show only to whoever presses it, with a small count when there are any
+  const [refsOn, setRefsOn] = useState(false)
+  const refs = useReferrals()
+  const refsWaiting = refs.filter((r) => r.dir === 'in' && r.status === 'pending').length
 
   // a community member has only the four basic types; the office's types are shown locked
   const mine = useMemo(() => all.filter((x) => isOffice || !typeOf(x.type).office), [all, isOffice])
@@ -64,7 +70,15 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
     return [...rows].sort(by[isOffice ? sort : sort === 'name' ? 'name' : 'recent'])
   }, [mine, picked, q, sort, isOffice])
 
-  const toggle = (id: ClientType) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  const toggle = (id: ClientType) => {
+    // a type pressed while "הפניות" is open goes back to the clients, with that type on
+    if (refsOn) {
+      setRefsOn(false)
+      setPicked([id])
+      return
+    }
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  }
   const open = all.find((x) => x.id === openId) ?? null
   const matching = all.find((x) => x.id === matchId) ?? null
   // stable closers: the shared Modal refocuses when its onClose changes, and these windows have text fields
@@ -88,7 +102,10 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
         </button>
         <label className="ct-search">
           <Search aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="חיפוש: שם, טלפון, עיר או שכונה" aria-label="חיפוש לפי שם, טלפון, עיר או שכונה" enterKeyHint="search" autoComplete="off" data-f="client-search" />
+          <input type="search" value={q} onChange={(e) => {
+              setQ(e.target.value)
+              setRefsOn(false)
+            }} placeholder="חיפוש: שם, טלפון, עיר או שכונה" aria-label="חיפוש לפי שם, טלפון, עיר או שכונה" enterKeyHint="search" autoComplete="off" data-f="client-search" />
         </label>
         <label className="ct-sort">
           <span>מיון</span>
@@ -108,16 +125,25 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
       <div className="ct-types" role="group" aria-label="סינון לפי סוג, אפשר לבחור כמה">
         <span className="ct-types-label">סוג</span>
         {basic.map((t) => (
-          <button key={t.id} className={`ct-chip${picked.includes(t.id) ? ' is-on' : ''}`} aria-pressed={picked.includes(t.id)} data-type={t.id} onClick={() => toggle(t.id)}>
-            {picked.includes(t.id) && <Check />}
+          <button key={t.id} className={`ct-chip${!refsOn && picked.includes(t.id) ? ' is-on' : ''}`} aria-pressed={!refsOn && picked.includes(t.id)} data-type={t.id} onClick={() => toggle(t.id)}>
+            {!refsOn && picked.includes(t.id) && <Check />}
             {t.many}
             <b className="num">{counts[t.id]}</b>
           </button>
         ))}
+        <button type="button" className={`ct-chip ct-refs${refsOn ? ' is-on' : ''}`} aria-pressed={refsOn} onClick={() => setRefsOn(!refsOn)} data-act="refs-tab" data-refs={refs.length}>
+          <Handshake aria-hidden />
+          הפניות
+          {refs.length > 0 && (
+            <b className={`num${refsWaiting > 0 ? ' is-new' : ''}`} aria-label={refsWaiting > 0 ? `${refs.length} הפניות, ${refsWaiting} חדשות` : `${refs.length} הפניות`} data-refs-n>
+              {refs.length}
+            </b>
+          )}
+        </button>
         {isOffice ? (
           office.map((t) => (
-            <button key={t.id} className={`ct-chip${picked.includes(t.id) ? ' is-on' : ''}`} aria-pressed={picked.includes(t.id)} data-type={t.id} onClick={() => toggle(t.id)}>
-              {picked.includes(t.id) && <Check />}
+            <button key={t.id} className={`ct-chip${!refsOn && picked.includes(t.id) ? ' is-on' : ''}`} aria-pressed={!refsOn && picked.includes(t.id)} data-type={t.id} onClick={() => toggle(t.id)}>
+              {!refsOn && picked.includes(t.id) && <Check />}
               {t.many}
               <b className="num">{counts[t.id]}</b>
             </button>
@@ -132,14 +158,14 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
             ))}
           </span>
         )}
-        {picked.length > 0 && (
+        {!refsOn && picked.length > 0 && (
           <button className="ct-clear" onClick={() => setPicked([])}>
             ניקוי הסינון
           </button>
         )}
       </div>
 
-      {!isOffice && (
+      {!isOffice && !refsOn && (
         <Link to={OFFICE_PAGE} className="ct-office" data-act="office-only">
           <Lock />
           <span>
@@ -151,8 +177,10 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
         </Link>
       )}
 
-      <ReferralInbox />
+      <ReferralInbox open={refsOn} />
 
+      {!refsOn && (
+      <>
       <div className="ct-wrap">
         <table className={`ct-table${isOffice ? ' is-office' : ''}`}>
           <thead>
@@ -276,6 +304,8 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
       <p className="ct-demo">
         <b className="num">{shown.length}</b> לקוחות מוצגים.
       </p>
+      </>
+      )}
 
       <Details
         client={open}
@@ -368,6 +398,13 @@ function Stars({ value, onPick }: { value: number; onPick?: (n: number) => void 
   )
 }
 
+/**
+ * prompt 31: "העבר למתווך בקהילה" is for a client who looks in a city that is not one of "הערים שלי" (the cities the
+ * broker gave at sign-up). One such city among several is enough. A broker with no cities saved works nowhere in
+ * particular, so any city counts as another one; a client with no city at all has nothing to refer by.
+ */
+export const outsideMine = (cities: string[], mine: string[]) => cities.some((c) => !mine.includes(c))
+
 /** the tabs of the client's card (27.11.2026) */
 type DetTab = 'details' | 'search' | 'fits' | 'notes'
 
@@ -389,7 +426,7 @@ function Details({
   onPublish?: () => void
   published?: string
 }) {
-  const { toast } = useStore()
+  const { toast, myCities } = useStore()
   // keep the last client mounted while the window animates out
   const [last, setLast] = useState<Client | null>(client)
   // an action that needs a phone, waiting for one to be written (23.11.2026: the phone is not a must any more)
@@ -498,7 +535,7 @@ function Details({
             </button>
           </div>
         )}
-        {sideOf(cl.type) === 'wants' && (
+        {sideOf(cl.type) === 'wants' && outsideMine(cl.cities, myCities) && (
           <button type="button" className="ct-send ct-refer" onClick={() => onRefer(cl.id)} data-act="refer-client">
             <Forward aria-hidden />
             העבר למתווך בקהילה

@@ -21,7 +21,7 @@ import '../styles/referral.css'
  */
 export default function ReferClient({ client, onClose }: { client: Client | null; onClose: () => void }) {
   const { isOffice } = useMember()
-  const { toast } = useStore()
+  const { toast, myCities } = useStore()
   const all = useClients()
   const refs = useReferrals()
   const [pick, setPick] = useState<string | null>(client?.id ?? null)
@@ -60,8 +60,10 @@ export default function ReferClient({ client, onClose }: { client: Client | null
     setPct(25)
     setSentId(null)
     setAllCities(false)
-    setCity(referralCities(client.cities).find((c) => client.cities.includes(c)) ?? '')
-  }, [client])
+    // prompt 31: a city that is not one of mine comes first, since that is the reason to refer
+    const away = [...client.cities.filter((c) => !myCities.includes(c)), ...client.cities.filter((c) => myCities.includes(c))]
+    setCity(referralCities(away).find((c) => client.cities.includes(c)) ?? '')
+  }, [client]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = () => {
     if (!offer || !to) return
