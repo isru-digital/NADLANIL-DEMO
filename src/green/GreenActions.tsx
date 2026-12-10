@@ -9,7 +9,8 @@ import { useStore } from '../store'
 import { Modal } from '../components/ui'
 import { greenUi } from './ui'
 import type { GreenAsk } from './ui'
-import { allExtras, knownCities, parseWhatsapp, sampleMessage, sampleRequest, titleOf } from './whatsapp'
+import { allExtras, knownCities, parseWhatsapp, placeFromText, sampleMessage, sampleRequest, titleOf } from './whatsapp'
+import { loadPlaces } from '../config/places'
 import type { Parsed } from './whatsapp'
 import { adNotes, adReport, parseYad2, sampleAd } from './yad2'
 import type { Yad2Ad } from './yad2'
@@ -96,6 +97,21 @@ const fromAd = (ad: Yad2Ad, text: string): Draft => {
     notes: adNotes(ad),
   }
 }
+/**
+ * Prompt 32: the neighbourhood and the street of a pasted message, from the lists of the city the message itself
+ * named (never the form's default city). They are filled only into fields that are still empty, and only while the
+ * card is still on that city; a name that is not clear stays empty (see placeFromText).
+ */
+const fillPlace = (text: string, p: Parsed, apply: (fn: (d: Draft) => Draft) => void) => {
+  if (!p.city) return
+  void loadPlaces(p.city).then((lists) => {
+    if (!lists) return
+    const found = placeFromText(text, p.city, lists)
+    if (!found.hood && !found.street) return
+    apply((d) => (d.city !== p.city ? d : { ...d, hood: d.hood || found.hood, street: d.street || found.street }))
+  })
+}
+
 /** a message pasted into the CRM card: "חניה" becomes one parking space, since the card asks for a number */
 const toCard = (p: Parsed, text: string): Draft => {
   // a message from a WhatsApp group is about a home; its kind is read from its words, for the broker to check
@@ -181,7 +197,7 @@ function CityPick({ city, onPick }: { city: string; onPick: (c: string) => void 
  * all and the card is a property (Itzik 23.11.2026: a card in the CRM is a property. A client who is looking is
  * added in "לקוחות", where the form asks everything a search needs).
  */
-function Fields({ draft, set, kinds, categories = false, full = false, missing = false, missingCoop = false, missingHood = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean }) {
+function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean }) {
   const property = draft.kind === 'property'
   // a commercial property (and a plot of land) is measured in square metres; a commercial one has its own extras
   const commercial = categories && bySize(draft)
@@ -258,6 +274,21 @@ function Fields({ draft, set, kinds, categories = false, full = false, missing =
 
       <CityPick city={draft.city} onPick={(city) => set(city === draft.city ? { city } : { city, street: '', hood: '', placeManual: [] })} />
 
+      {/* prompt 32: the WhatsApp window shows the neighbourhood and the street it read, to check or change */}
+      {place && !full && (
+        <fieldset className="ga-address" data-f="address">
+          <legend className="field-label">
+            שכונה ורחוב <small className="pf-need">לא חובה</small>
+          </legend>
+          <PlacePicker
+            id="wa"
+            cities={[draft.city]}
+            what={property ? 'property' : 'client'}
+            value={{ streets: draft.street ? [draft.street] : [], hoods: draft.hood ? [draft.hood] : [], manual: draft.placeManual }}
+            onChange={(p) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual })}
+          />
+        </fieldset>
+      )}
       {full && property && (
         <fieldset className="ga-address" data-f="address">
           {/* prompt 28: the neighbourhood is a must, the street is not, and the legend says so before anything is pressed */}
@@ -593,6 +624,8 @@ export default function GreenActions() {
     const base = { id, authorId: me.id, city: waDraft.city, time: 'עכשיו', likes: 0, comments: [], fresh: true, show: 'feed' as const }
     // the kind of home the message's own words name, or a flat
     const waKind = closestKind('home', wa)
+    const hood = waDraft.hood.trim()
+    const street = waDraft.street.trim()
     const item: CommunityItem =
       waDraft.kind === 'property'
         ? {
@@ -600,14 +633,14 @@ export default function GreenActions() {
             topicId: 'coop',
             title: titleOf('property', rooms || null, waDraft.city),
             body: waDraft.extras.length ? `${waDraft.extras.join(', ')}.` : 'פרטים נוספים אצלי.',
-            property: { area: waDraft.city, rooms: waDraft.rooms || '-', price, coopPct: waDraft.coopPct ?? undefined, showPrice: price > 0, kind: waKind, group: 'home', extra: waDraft.extras.length ? waDraft.extras : undefined },
+            property: { area: hood ? `${waDraft.city} - ${hood}` : waDraft.city, ...(street ? { street } : {}), rooms: waDraft.rooms || '-', price, coopPct: waDraft.coopPct ?? undefined, showPrice: price > 0, kind: waKind, group: 'home', extra: waDraft.extras.length ? waDraft.extras : undefined },
           }
         : {
             ...base,
             topicId: 'seeking',
             title: titleOf('request', rooms || null, waDraft.city),
             body: waDraft.extras.length ? `חשוב לקונה: ${waDraft.extras.join(', ')}.` : 'פרטים נוספים אצלי.',
-            search: { cities: [waDraft.city], roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, budget: price, wants: waDraft.extras },
+            search: { cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, budget: price, wants: waDraft.extras },
           }
     // what goes up to the community is kept in the broker's CRM too: a property on the board, a buyer in the table
     if (waDraft.kind === 'property') {
@@ -615,8 +648,10 @@ export default function GreenActions() {
         id: `c-${id}`,
         kind: 'property',
         title: item.title ?? titleOf('property', rooms || null, waDraft.city),
-        area: waDraft.city,
+        area: hood ? `${waDraft.city} - ${hood}` : waDraft.city,
         city: waDraft.city,
+        ...(hood ? { neighborhood: hood } : {}),
+        ...(street ? { street } : {}),
         rooms: waDraft.rooms || '-',
         category: 'home',
         ptype: waKind,
@@ -631,7 +666,7 @@ export default function GreenActions() {
       addCrm(card)
       addItem(item, card.id)
     } else {
-      const kid = clientActions.add({ name: 'לקוח מוואטסאפ', type: 'buyer', phone: '', about: item.title ?? '', cities: [waDraft.city], rooms: Math.round(rooms) || 0, sum: price, roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, must: waDraft.extras })
+      const kid = clientActions.add({ name: 'לקוח מוואטסאפ', type: 'buyer', phone: '', about: item.title ?? '', cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), rooms: Math.round(rooms) || 0, sum: price, roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, must: waDraft.extras })
       addItem(item, clientKey(kid))
     }
     close()
@@ -723,7 +758,9 @@ export default function GreenActions() {
                   disabled={!paste.trim()}
                   onClick={() => {
                     // a card in the CRM is a property, whatever the message turns out to be (23.11.2026)
-                    setCard({ ...toCard(parseWhatsapp(paste), paste), kind: 'property' })
+                    const p = parseWhatsapp(paste)
+                    setCard({ ...toCard(p, paste), kind: 'property' })
+                    fillPlace(paste, p, setCard)
                     setPasting(false)
                     toast('הפרטים מולאו מההודעה. בדקו ושמרו')
                   }}
@@ -828,6 +865,7 @@ export default function GreenActions() {
                   const p = parseWhatsapp(wa)
                   setWaPhone(p.hadPhone)
                   setWaDraft(toDraft(p))
+                  fillPlace(wa, p, (fn) => setWaDraft((d) => (d ? fn(d) : d)))
                 }}
               >
                 <MessageSquareText /> לסדר את ההודעה
@@ -848,7 +886,7 @@ export default function GreenActions() {
                   </small>
                 </div>
               </div>
-              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} />
+              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} place />
               <p className="ga-privacy">
                 <ShieldCheck /> {waPhone ? 'מצאנו מספר טלפון בהודעה, והוא לא יתפרסם. ' : ''}שמות ומספרי טלפון של לקוחות לא מתפרסמים בקהילה.
               </p>

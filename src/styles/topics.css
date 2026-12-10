@@ -718,3 +718,16 @@ html[data-mode='night'] .cs-opt[aria-pressed='true'] > svg[data-mark='on'] {
   font-size: 13px;
   color: var(--text-dim);
 }
+
+/* prompt 32: a referral reads like the other posts in the feed: what it is, the place, who the client is, the budget,
+   and one button. No route and no arrows. */
+.fb-ref .fb-embed-kicker {
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.fb-ref .fb-embed-kicker svg {
+  width: 16px;
+  height: 16px;
+}

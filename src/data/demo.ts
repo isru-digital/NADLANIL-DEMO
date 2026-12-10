@@ -685,7 +685,11 @@ export type CommunityItem = {
   /** topic "מחפש לקונה": a saved search, never a client name */
   search?: SearchSpec
   /** topic "מתווך בעיר אחרת" (referrals) */
-  referral?: { side: 'buyer' | 'seller'; toCity: string; terms: string }
+  /**
+   * prompt 32: a referral post says only what matters: the city, the neighbourhood (from the city's list), who the
+   * client is (a buyer, a renter or a seller) and the budget. A rent referral is a buyer's side with `deal` 'rent'.
+   */
+  referral?: { side: 'buyer' | 'seller'; toCity: string; terms: string; deal?: 'sale' | 'rent'; hood?: string; budget?: number }
   /** CRM item this message was created from */
   sourceId?: string
   fresh?: boolean
@@ -900,9 +904,9 @@ function moreItems(): CommunityItem[] {
       { cities: ['חדרה', 'נתניה'], roomsMin: 4, roomsMax: 4, budget: 2200000, wants: ['ממ"ד', 'חניה'] }),
 
     // ------------------------------------------------------------ referrals between brokers
-    { id: 'r1', topicId: 'referrals', authorId: 'b24', city: 'נהריה', time: 'לפני שעתיים', title: 'זוג מנהריה מחפש על הכרמל', body: 'זוג שמוכר אצלי בנהריה ומחפש 4 חדרים על הכרמל, קרוב לנכדים. מי בחיפה לוקח?', likes: 4, comments: [{ authorId: 'b4', time: 'לפני שעה', body: 'אני על הכרמל, אשמח. שולח לך הודעה.' }], referral: { side: 'buyer', toCity: 'חיפה', terms: REFERRAL_TERMS } },
+    { id: 'r1', topicId: 'referrals', authorId: 'b24', city: 'נהריה', time: 'לפני שעתיים', title: 'זוג מנהריה מחפש על הכרמל', body: 'זוג שמוכר אצלי בנהריה ומחפש 4 חדרים על הכרמל, קרוב לנכדים. מי בחיפה לוקח?', likes: 4, comments: [{ authorId: 'b4', time: 'לפני שעה', body: 'אני על הכרמל, אשמח. שולח לך הודעה.' }], referral: { side: 'buyer', toCity: 'חיפה', hood: 'כרמליה', budget: 2400000, terms: REFERRAL_TERMS } },
     { id: 'r2', topicId: 'referrals', authorId: 'b21', city: 'חולון', time: 'אתמול', title: 'יורשים דירה בבאר שבע', body: 'לקוחות שלי מחולון ירשו 3 חדרים בבאר שבע ורוצים למכור. מחפש מתווך שמכיר את השכונה.', likes: 3, comments: [{ authorId: 'b9', time: 'אתמול', body: 'אני בבאר שבע ומכיר טוב. מתקשר אליך.' }], referral: { side: 'seller', toCity: 'באר שבע', terms: REFERRAL_TERMS } },
-    { id: 'r3', topicId: 'referrals', authorId: 'b22', city: 'כפר סבא', time: 'לפני 4 ימים', title: 'משפחה מכפר סבא עוברת לאשדוד', body: 'משפחה של לקוחות ותיקים עוברת דרומה. 5 חדרים, תקציב מסודר. מי באשדוד?', likes: 5, comments: [{ authorId: 'b19', time: 'לפני 4 ימים', body: 'אני באשדוד, נשמח לעזור להם.' }], referral: { side: 'buyer', toCity: 'אשדוד', terms: REFERRAL_TERMS } },
+    { id: 'r3', topicId: 'referrals', authorId: 'b22', city: 'כפר סבא', time: 'לפני 4 ימים', title: 'משפחה מכפר סבא עוברת לאשדוד', body: 'משפחה של לקוחות ותיקים עוברת דרומה. 5 חדרים, תקציב מסודר. מי באשדוד?', likes: 5, comments: [{ authorId: 'b19', time: 'לפני 4 ימים', body: 'אני באשדוד, נשמח לעזור להם.' }], referral: { side: 'buyer', toCity: 'אשדוד', budget: 2600000, terms: REFERRAL_TERMS } },
 
     // ------------------------------------------------------------ questions, posts and closed deals
     { id: 'q1', topicId: 'knowledge', authorId: 'b25', city: 'מודיעין', time: 'לפני 35 דקות', body: 'קונה שאל אותי היום על מס רכישה בדירה שנייה. מה אתם אומרים ללקוח במשפט אחד, לפני שאתם שולחים אותו לרואה חשבון?', likes: 9, comments: [{ authorId: 'b8', time: 'לפני 20 דקות', body: 'אני אומר לו שעל דירה נוספת יש מס כבר מהשקל הראשון, ושהחישוב המדויק אצל רואה החשבון. לא נכנס למספרים.', replies: [{ authorId: 'b25', time: 'לפני 15 דקות', body: 'תודה, בדיוק מה שהייתי צריך.' }] }] },
@@ -1039,7 +1043,7 @@ export const communityItems: CommunityItem[] = (<CommunityItem[]>[
     body: 'זוג שמוכר אצלי בכרמל ועובר לתל אביב בגלל העבודה. 4 חדרים, תקציב מסודר. מי בתל אביב לוקח?',
     likes: 6,
     comments: [],
-    referral: { side: 'buyer', toCity: 'תל אביב', terms: REFERRAL_TERMS },
+    referral: { side: 'buyer', toCity: 'תל אביב', budget: 3500000, terms: REFERRAL_TERMS },
   },
   {
     id: 'k6',

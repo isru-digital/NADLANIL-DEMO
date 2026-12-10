@@ -252,7 +252,8 @@
 /* the referral sheet */
 .rf-seg {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* prompt 32: seller, buyer, renter */
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 16px;

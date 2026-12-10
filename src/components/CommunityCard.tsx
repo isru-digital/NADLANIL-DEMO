@@ -3,14 +3,13 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowLeft,
   BedDouble,
   Bookmark,
   Check,
   ChevronLeft,
   Flag,
   Globe2,
-  Info,
+  MapPinned,
   Link2,
   MapPin,
   MessageCircle,
@@ -21,11 +20,12 @@ import {
   Sparkles,
   ThumbsUp,
   Trophy,
+  UserRound,
   Wallet, Building2, ArrowUp, Home, Repeat2 } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
 import { reactionById, reactions, topicReactions } from '../config/reactions'
 import type { ReactionId } from '../config/reactions'
-import { REFERRAL_DISCLAIMER, ctaOf, topicById } from '../config/topics'
+import { ctaOf, topicById } from '../config/topics'
 import { brokerById, brokers, bumpReadyAt, canBump, formatPrice, postedWords, roomsLabel, waitWords } from '../data/demo'
 import { priceText } from '../community/PropertyPage'
 import type { Comment, CommunityItem } from '../data/demo'
@@ -476,32 +476,35 @@ export default function CommunityCard({
         </div>
       )}
 
-      {/* ---------------------------------------------------- referral (הפניה) */}
+      {/* ---------------------------------------------------- referral (הפניה)
+          prompt 32: like the other posts, no route and no arrows: the city and the neighbourhood, who the client is,
+          the budget, and one button. No name and no phone, of the client or of the broker. */}
       {item.referral && (
-        <div className="fb-embed fb-ref">
+        <div className="fb-embed fb-ref" data-ref-post>
           <div className="fb-embed-body is-stack">
-            <div className="ci-route" aria-label={`הפניה מ${item.city} אל ${item.referral.toCity}`}>
-              <span>
-                <small>מהעיר</small>
-                <strong>{item.city}</strong>
-              </span>
-              <i aria-hidden>
-                <ArrowLeft />
-              </i>
-              <span>
-                <small>דרוש מתווך ב</small>
-                <strong>{item.referral.toCity}</strong>
-              </span>
-              <em>{item.referral.side === 'buyer' ? 'הפניית קונה' : 'הפניית מוכר'}</em>
-            </div>
+            <span className="fb-embed-kicker">
+              <MapPinned aria-hidden />
+              הפניה למתווך מקומי
+            </span>
             <h3>{item.title}</h3>
-            <div className="ci-terms">
-              <strong>{item.referral.terms}</strong>
-              <span>
-                <Info />
-                {REFERRAL_DISCLAIMER}
-              </span>
-            </div>
+            <ul className="ci-params" data-ref-facts>
+              <li data-ref="place">
+                <MapPin aria-hidden />
+                {item.referral.toCity}
+                {item.referral.hood ? `, ${item.referral.hood}` : ''}
+              </li>
+              <li data-ref="who">
+                <UserRound aria-hidden />
+                {item.referral.side === 'seller' ? 'מוכר' : item.referral.deal === 'rent' ? 'שוכר' : 'קונה'}
+              </li>
+              {item.referral.side !== 'seller' && (item.referral.budget ?? 0) > 0 && (
+                <li data-ref="budget">
+                  <Wallet aria-hidden />
+                  עד <span className="num">{formatPrice(item.referral.budget!)}</span>
+                  {item.referral.deal === 'rent' && ' לחודש'}
+                </li>
+              )}
+            </ul>
             <div className="fb-embed-foot">{cta}</div>
           </div>
         </div>

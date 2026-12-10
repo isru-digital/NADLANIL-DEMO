@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUp, BedDouble, Check, ChevronLeft, Globe2, Home, MapPin, MessageCircle, Plus, Search, UserRound, UserRoundSearch } from 'lucide-react'
+import { PlacePicker } from '../components/PlacePicker'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { REFERRAL_TERMS } from '../config/topics'
 import { knownCities } from '../green/whatsapp'
@@ -376,8 +377,11 @@ const REF_CITIES = ['ירושלים', 'חיפה', 'באר שבע', 'אשדוד',
 export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boolean; onClose: () => void; initialCity?: string }) {
   const { addItem, toast } = useStore()
   const navigate = useNavigate()
-  const [side, setSide] = useState<'seller' | 'buyer'>('seller')
+  // prompt 32: who the client is, the neighbourhood and the budget: what the post shows
+  const [side, setSide] = useState<'seller' | 'buyer' | 'renter'>('seller')
   const [city, setCity] = useState('')
+  const [hood, setHood] = useState('')
+  const [budget, setBudget] = useState('')
   const [all, setAll] = useState(false)
   const [what, setWhat] = useState('')
   const [name, setName] = useState('')
@@ -387,6 +391,8 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
     if (!open) return
     setSide('seller')
     setCity(initialCity)
+    setHood('')
+    setBudget('')
     setAll(false)
     setWhat('')
     setName('')
@@ -397,9 +403,12 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
   const send = () => {
     if (!city) return setErr('בוחרים את העיר שבה צריך מתווך.')
     const seller = side === 'seller'
-    const title = seller ? `מוכר עם נכס ב${city}: מחפש מתווך מקומי` : `קונה שמחפש ב${city}: מחפש מתווך מקומי`
+    const rent = side === 'renter'
+    const who = seller ? 'מוכר' : rent ? 'שוכר' : 'קונה'
+    const title = seller ? `מוכר עם נכס ב${city}: מחפש מתווך מקומי` : `${who} שמחפש ב${city}: מחפש מתווך מקומי`
     const id = `r-${Date.now()}`
-    const kid = clientActions.add({ name: name.trim() || (seller ? `מוכר ב${city}` : `קונה ב${city}`), type: seller ? 'seller' : 'buyer', phone: phone.trim(), about: `${title}${what.trim() ? `. ${what.trim()}` : ''}`, cities: [city] })
+    const sum = seller ? 0 : Number(budget) || 0
+    const kid = clientActions.add({ name: name.trim() || `${who} ב${city}`, type: side, phone: phone.trim(), about: `${title}${what.trim() ? `. ${what.trim()}` : ''}`, cities: [city], ...(hood ? { neighborhoods: [hood] } : {}), ...(sum ? { sum } : {}) })
     addItem(
       {
         id,
@@ -412,7 +421,7 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
         fresh: true,
         title,
         body: what.trim() || (seller ? 'לקוח שלי רוצה למכור נכס בעיר שאני לא עובד בה. מחפש מתווך מקומי שייקח את זה.' : 'לקוח שלי מחפש נכס בעיר שאני לא עובד בה. מחפש מתווך מקומי שילווה אותו.'),
-        referral: { side: seller ? 'seller' : 'buyer', toCity: city, terms: REFERRAL_TERMS },
+        referral: { side: seller ? 'seller' : 'buyer', toCity: city, terms: REFERRAL_TERMS, ...(rent ? { deal: 'rent' as const } : {}), ...(hood ? { hood } : {}), ...(sum ? { budget: sum } : {}) },
       },
       clientKey(kid),
     )
@@ -430,12 +439,15 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
           <button type="button" role="radio" aria-checked={side === 'buyer'} onClick={() => setSide('buyer')} data-side="buyer">
             קונה
           </button>
+          <button type="button" role="radio" aria-checked={side === 'renter'} onClick={() => setSide('renter')} data-side="renter">
+            שוכר
+          </button>
         </div>
         <div className="rf-field">
           <span className="rf-label">באיזו עיר צריך מתווך?</span>
           <div className="rf-picks">
             {list.map((c) => (
-              <button key={c} type="button" className="rf-pick" aria-pressed={city === c} onClick={() => setCity(c)} data-city={c}>
+              <button key={c} type="button" className="rf-pick" aria-pressed={city === c} onClick={() => (c !== city ? (setCity(c), setHood('')) : undefined)} data-city={c}>
                 {c}
               </button>
             ))}
@@ -443,8 +455,20 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
               {all ? 'פחות ערים' : 'עוד ערים'}
             </button>
           </div>
-          <CityFind id="referral" picked={city ? [city] : []} onPick={setCity} />
+          <CityFind id="referral" picked={city ? [city] : []} onPick={(c) => (c !== city ? (setCity(c), setHood('')) : undefined)} />
         </div>
+        {city && (
+          <div className="rf-field" data-f="hood">
+            <span className="rf-label">שכונה (לא חובה)</span>
+            <PlacePicker id="referral" cities={[city]} streets={false} what={side === 'seller' ? 'property' : 'client'} value={{ streets: [], hoods: hood ? [hood] : [], manual: [] }} onChange={(p) => setHood(p.hoods[0] ?? '')} />
+          </div>
+        )}
+        {side !== 'seller' && (
+          <label className="rf-field">
+            <span className="rf-label">{side === 'renter' ? 'תקציב לחודש (לא חובה)' : 'תקציב (לא חובה)'}</span>
+            <input className="input ltr num" inputMode="numeric" value={budget ? Number(budget).toLocaleString('en-US') : ''} onChange={(e) => setBudget(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder={side === 'renter' ? '6,000' : '2,500,000'} autoComplete="off" data-f="budget" />
+          </label>
+        )}
         <label className="rf-field">
           <span className="rf-label">במשפט אחד (לא חובה)</span>
           <textarea className="textarea" rows={2} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={side === 'seller' ? 'לדוגמה: 3 חדרים, יורשים שרוצים למכור מהר' : 'לדוגמה: זוג מחפש 4 חדרים, תקציב מסודר'} data-f="what" />

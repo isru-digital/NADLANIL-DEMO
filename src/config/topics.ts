@@ -1,4 +1,4 @@
-import { Handshake, HelpCircle, MessagesSquare, Radar, Repeat2, Trophy } from 'lucide-react'
+import { Handshake, HelpCircle, MapPinned, MessagesSquare, Radar, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 // ---------------------------------------------------------------------------
@@ -55,7 +55,8 @@ export const topics: Topic[] = [
     name: 'מתווך בעיר אחרת',
     short: 'הפניה',
     description: 'מעבירים קונה או מוכר למתווך שמכיר את העיר האחרת.',
-    icon: Repeat2,
+    // prompt 32: no arrows on a referral; a pin in another place
+    icon: MapPinned,
     kind: 'referral',
     tone: 'violet',
     fromCrm: ['client', 'property'],
