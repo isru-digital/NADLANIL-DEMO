@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { CoopBadge } from '../components/CoopBadge'
 import { CoopField } from '../green/PriceCoop'
 import { hasCoop } from '../config/coop'
@@ -27,7 +28,7 @@ import { found, hasQuery } from '../crm/searchText'
 import { CURRENT_BROKER_ID } from '../config'
 import { REFERRAL_DISCLAIMER, REFERRAL_TERMS, topicById, topics } from '../config/topics'
 import type { TopicId } from '../config/topics'
-import { brokerById, cities, crmStages, fitsSearch, formatPriceShort, roomsLabel, simulatedListings } from '../data/demo'
+import { brokerById, cities, crmStages, fitsSearch, formatPriceShort, roomsLabel, simulatedListings, propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem, CrmStatus } from '../data/demo'
 import { useStore } from '../store'
 import { actionSlots, crmSlots } from '../config/navExtras'
@@ -51,7 +52,7 @@ const draftFor = (item: CrmItem, topicId: TopicId, authorId: string): CommunityI
       body: 'נכס בבלעדיות אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו קונה מתאים.',
       image: item.image,
       // city and neighbourhood only: the street and the house number stay in the CRM
-      property: { area: item.area, rooms: item.rooms, price: item.price, coopPct: item.coopPct, showPrice: true, parking: item.parking, renewal: item.renewal || undefined },
+      property: { area: item.area, rooms: item.rooms, sqm: item.sqm, deal: dealOf(item), price: item.price, coopPct: item.coopPct, showPrice: true, parking: item.parking, renewal: item.renewal || undefined },
     }
   }
   if (topicId === 'seeking' && item.search) {
@@ -86,7 +87,7 @@ function usePublisher() {
     addItem({ ...draft, id: `${draft.id}-${stamp}`, fresh: true }, source.id)
 
     if (draft.property) {
-      const p = { city: draft.city, rooms: draft.property.rooms, price: draft.property.price }
+      const p = { city: draft.city, rooms: draft.property.rooms, price: draft.property.price, deal: draft.property.deal }
       const hit = items.find((it) => it.search && it.authorId !== me.id && fitsSearch(it.search, p))
       if (hit) {
         const broker = brokerById(hit.authorId)
@@ -268,15 +269,23 @@ export default function Crm() {
                   <span className="num">{it.sqm ?? '-'}</span> מ"ר
                 </span>
               ) : (
-                <span>
-                  <BedDouble />
-                  <span className="num">{it.rooms}</span> חד'
-                </span>
+                <>
+                  <span>
+                    <BedDouble />
+                    <span className="num">{it.rooms}</span> חד'
+                  </span>
+                  {isProperty && !!it.sqm && (
+                    <span data-sqm={it.sqm}>
+                      <Ruler />
+                      <span className="num">{it.sqm}</span> מ"ר
+                    </span>
+                  )}
+                </>
               )}
             </div>
             <div className="kan-price">
-              <span>{isProperty ? 'מחיר' : 'תקציב עד'}</span>
-              <strong className="num">{formatPriceShort(it.price)}</strong>
+              <span>{isProperty ? (dealOf(it) === 'rent' ? 'השכרה' : 'מחיר') : 'תקציב עד'}</span>
+              <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
             {isProperty && <CoopBadge pct={it.coopPct} at="line" />}
@@ -599,7 +608,7 @@ function PublishModal({
                       <legend>מה מוצג לקהילה</legend>
                       <Switch
                         label="מחיר מבוקש"
-                        value={formatPriceShort(item.price)}
+                        value={propPriceShort(item)}
                         on={draft.property.showPrice !== false}
                         onToggle={() =>
                           patch({ property: { ...draft.property!, showPrice: draft.property!.showPrice === false } })

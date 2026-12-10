@@ -3,7 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BadgeCheck, CalendarDays, Lock, MapPin, Users } from 'lucide-react'
 import { asset } from '../config'
 import { COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
-import { brokerById, formatPriceShort } from '../data/demo'
+import { brokerById, formatPriceShort, propPriceShort } from '../data/demo'
 import { Avatar, DemoTag } from '../components/ui'
 import CommunityBrand from '../community/CommunityBrand'
 import { dateHe, readOwnerView, viewersIn } from './ownerLink'
@@ -76,7 +76,7 @@ export default function OwnerPage() {
                 </>
               ) : null}
               {v.price > 0 && (v.rooms || v.sqm) ? ' · ' : ''}
-              {v.price > 0 && <b className="num">{formatPriceShort(v.price)}</b>}
+              {v.price > 0 && <b className="num">{v.rent ? propPriceShort({ price: v.price, deal: 'rent' }) : formatPriceShort(v.price)}</b>}
             </span>
           </div>
         </article>

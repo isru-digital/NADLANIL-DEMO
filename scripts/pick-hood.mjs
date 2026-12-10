@@ -6,6 +6,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export async function pickHood(page) {
   const P = '[data-places="property"]'
+  // prompt 34: a property says sale or rent too; a card that was not told is a sale
+  await page.evaluate(() => {
+    const d = document.querySelector('.ga [data-f="deal"]')
+    if (d && !d.querySelector('[aria-pressed="true"]')) d.querySelector('[data-deal="sale"]').click()
+  })
   if (!(await page.$(P))) return null
   if (await page.$(`${P} [data-chip="hood"]`)) return 'had'
   const box = `${P} [data-f="hood-search"]`

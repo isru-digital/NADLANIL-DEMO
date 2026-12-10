@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -186,7 +187,7 @@ export default function CommunityCard({
             </>
           ) : (
             // prompt 26: "יש לי שוכר" on a property for rent, "יש לי קונה" on a property for sale
-            <span data-cta>{ctaOf(topic, item.property?.deal)}</span>
+            <span data-cta>{ctaOf(topic, item.property && dealOf(item.property))}</span>
           )}
         </button>
       )}
@@ -363,7 +364,7 @@ export default function CommunityCard({
                   {item.property.area}
                   {streetOf(item.property) && <span data-street>, {streetOf(item.property)}</span>}
                 </span>
-                {item.property.deal === 'rent' && <em className="fb-deal">להשכרה</em>}
+                {dealOf(item.property) === 'rent' && <em className="fb-deal">להשכרה</em>}
                 {item.property.renewal && (
                   <em className="fb-renew" data-renewal>
                     התחדשות עירונית

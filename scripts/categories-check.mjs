@@ -29,7 +29,7 @@ const board = (page) =>
 const form = (page) =>
   page.evaluate(() => ({
     cats: [...document.querySelectorAll('[data-f="category"] .pf-group')].map((c) => `${c.textContent.trim()}${c.getAttribute('aria-pressed') === 'true' ? '*' : ''}`),
-    labels: [...document.querySelectorAll('.ga-fields > .field > .field-label')].map((l) => l.textContent.trim()).filter((t) => ['עיר', 'חדרים', 'שטח, במ"ר', 'מחיר, בשקלים', 'מחיר'].includes(t)),
+    labels: [...document.querySelectorAll('.ga-fields > .field > .field-label')].map((l) => l.textContent.replace('לא חובה', '').trim()).filter((t) => ['עיר', 'חדרים', 'שטח, במ"ר', 'מחיר, בשקלים', 'מחיר'].includes(t)),
     extras: [...document.querySelectorAll('.ga-fields > .field:last-child .ga-pick')].map((c) => c.textContent.trim()),
     photos: !!document.querySelector('.ga-photos'),
   }))
@@ -79,7 +79,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await wait(800)
   let f = await form(page)
   check(`${d} the new property form opens with the two groups, none picked yet`, f.cats.join() === 'מגורים,מסחרי', f.cats.join())
-  check(`${d} a home asks for rooms`, f.labels.join() === 'עיר,חדרים,מחיר' && f.extras.includes('מרפסת שמש'), f.labels.join())
+  check(`${d} a home asks for rooms, and for its size (prompt 34)`, f.labels.join() === 'עיר,חדרים,שטח, במ"ר,מחיר' && f.extras.includes('מרפסת שמש'), f.labels.join())
   await pickCat(page, 'business', 'משרד')
   f = await form(page)
   check(`${d} an office asks for its size in square metres, and has its own extras`, f.labels.join() === 'עיר,שטח, במ"ר,מחיר' && f.extras.includes('נגישות') && f.extras.includes('חזית לרחוב') && !f.extras.includes('מרפסת שמש') && !f.extras.includes('ממ"ד'), `${f.labels.join()} / ${f.extras.join()}`)

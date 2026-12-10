@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useSyncExternalStore } from 'react'
 import type { CrmItem } from '../data/demo'
 
@@ -60,7 +61,7 @@ export function usePublishDates() {
 export const OWNER_PATH = '/o/p'
 
 /** What the owner's page shows. Nothing here identifies the owner. */
-export type OwnerView = { title: string; area: string; city: string; rooms: string; sqm?: number; price: number; date: string; image?: string; brokerId: string; by?: { name: string; title: string } }
+export type OwnerView = { title: string; area: string; city: string; rooms: string; sqm?: number; price: number; rent?: boolean; date: string; image?: string; brokerId: string; by?: { name: string; title: string } }
 
 /**
  * `by` is the real, signed-in broker who sends the link. The owner opens it on another phone, where nobody is signed
@@ -72,6 +73,7 @@ export function ownerLink(item: CrmItem, date: string | undefined, brokerId: str
   const commercial = !!item.category && item.category !== 'home'
   const q = new URLSearchParams({ t: item.title, a: item.area, c: item.city, r: commercial ? '' : item.rooms, p: String(item.price), d: date ?? today(), b: brokerId })
   if (commercial && item.sqm) q.set('s', String(item.sqm))
+  if (dealOf(item) === 'rent') q.set('m', '1')
   if (item.image && /^img\/[\w.-]+$/.test(item.image)) q.set('i', item.image)
   if (by?.name) {
     q.set('n', by.name)
@@ -91,6 +93,7 @@ export function readOwnerView(q: URLSearchParams): OwnerView | null {
     rooms: q.get('r') ?? '',
     sqm: Number(q.get('s')) || undefined,
     price: Number(q.get('p')) || 0,
+    rent: q.get('m') === '1',
     date: /^\d{4}-\d{2}-\d{2}$/.test(q.get('d') ?? '') ? q.get('d')! : today(),
     // only a picture from the demo's own folder
     image: image && /^img\/[\w.-]+$/.test(image) ? image : undefined,

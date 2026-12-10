@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, Check, ClipboardPaste, Eye, FileText, Home, ImagePlus, Info, Lock, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
-import { brokerById, formatPriceShort } from '../data/demo'
+import { brokerById, formatPriceShort, propPriceShort } from '../data/demo'
+import { DEALS } from '../config/deal'
+import type { Deal } from '../config/deal'
 import type { CommunityItem, CrmItem } from '../data/demo'
 import { useStore } from '../store'
 import { Modal } from '../components/ui'
@@ -45,6 +47,8 @@ type Draft = {
   /** step 1: "מגורים" or "מסחרי" ('' until it is picked); step 2: the kind, one of that group's list */
   category: PropCategory | ''
   ptype: string
+  /** sale or rent: '' until it is picked, and a property is not saved without it (prompt 34) */
+  deal: Deal | ''
   sqm: string
   /** the address: the city, the neighbourhood and the street are shown in the community; the building's number only
       when `showHouseNo` is on; the flat's number stays on the broker's own card */
@@ -69,10 +73,10 @@ type Draft = {
   /** "תיאור הנכס": free words that go up with the property (never a phone, never a client's name) */
   desc: string
 }
-const emptyDraft: Draft = { kind: 'property', city: 'פתח תקווה', rooms: '4', price: '', extras: [], category: '', ptype: '', sqm: '', hood: '', street: '', houseNo: '', aptNo: '', placeManual: [], showHouseNo: false, asStory: false, coopPct: null, parking: null, renewal: false, condition: '', notes: '', desc: '' }
+const emptyDraft: Draft = { kind: 'property', city: 'פתח תקווה', rooms: '4', price: '', extras: [], category: '', ptype: '', deal: '', sqm: '', hood: '', street: '', houseNo: '', aptNo: '', placeManual: [], showHouseNo: false, asStory: false, coopPct: null, parking: null, renewal: false, condition: '', notes: '', desc: '' }
 /** no rooms, a size in square metres: a commercial property, or a plot of land */
 const bySize = (d: Draft) => d.kind === 'property' && !!d.category && !hasRooms(d.category, d.ptype || DEFAULT_KIND[d.category])
-const toDraft = (p: Parsed): Draft => ({ ...emptyDraft, kind: p.kind, city: p.city || 'פתח תקווה', rooms: p.rooms ? String(p.rooms) : '', price: p.price ? String(p.price) : '', extras: p.extras })
+const toDraft = (p: Parsed): Draft => ({ ...emptyDraft, kind: p.kind, city: p.city || 'פתח תקווה', rooms: p.rooms ? String(p.rooms) : '', price: p.price ? String(p.price) : '', sqm: p.sqm ? String(p.sqm) : '', deal: p.deal, extras: p.extras })
 const num = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
 /** an ad pasted from Yad2, as the new property card. What the ad does not say keeps the card's empty value. */
 const fromAd = (ad: Yad2Ad, text: string): Draft => {
@@ -89,7 +93,8 @@ const fromAd = (ad: Yad2Ad, text: string): Draft => {
     street: ad.street,
     houseNo: ad.houseNo,
     rooms: business ? '' : ad.rooms ? String(Math.min(ad.rooms, 6)) : '',
-    sqm: business && ad.sqm ? String(ad.sqm) : '',
+    sqm: ad.sqm ? String(ad.sqm) : '',
+    deal: ad.deal,
     price: ad.price ? String(ad.price) : '',
     parking: ad.parking === null ? null : Math.min(ad.parking, 3),
     renewal: ad.renewal,
@@ -197,7 +202,7 @@ function CityPick({ city, onPick }: { city: string; onPick: (c: string) => void 
  * all and the card is a property (Itzik 23.11.2026: a card in the CRM is a property. A client who is looking is
  * added in "לקוחות", where the form asks everything a search needs).
  */
-function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean }) {
+function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false, missingDeal = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean; missingDeal?: boolean }) {
   const property = draft.kind === 'property'
   // a commercial property (and a plot of land) is measured in square metres; a commercial one has its own extras
   const commercial = categories && bySize(draft)
@@ -272,6 +277,26 @@ function Fields({ draft, set, kinds, categories = false, full = false, place = f
         </div>
       )}
 
+      {/* prompt 34: two buttons; the price right below is then for the whole property or by the month */}
+      {property && (
+        <div className="field" data-f="deal">
+          <span className="field-label">מכירה או השכרה</span>
+          <div className="ga-picks is-two" role="group" aria-label="מכירה או השכרה">
+            {DEALS.map(([id, label]) => (
+              <button key={id} type="button" className="ga-pick is-big" aria-pressed={draft.deal === id} onClick={() => set({ deal: id })} data-deal={id}>
+                {draft.deal === id && <Check aria-hidden />}
+                {label}
+              </button>
+            ))}
+          </div>
+          {missingDeal && !draft.deal && (
+            <em className="pf-err" role="alert" data-err="deal">
+              בוחרים: מכירה או השכרה.
+            </em>
+          )}
+        </div>
+      )}
+
       <CityPick city={draft.city} onPick={(city) => set(city === draft.city ? { city } : { city, street: '', hood: '', placeManual: [] })} />
 
       {/* prompt 32: the WhatsApp window shows the neighbourhood and the street it read, to check or change */}
@@ -331,12 +356,7 @@ function Fields({ draft, set, kinds, categories = false, full = false, place = f
         </fieldset>
       )}
 
-      {commercial ? (
-        <label className="field">
-          <span className="field-label">שטח, במ"ר</span>
-          <input className="input" inputMode="numeric" value={draft.sqm} onChange={(e) => set({ sqm: e.target.value })} placeholder="120" data-f="sqm" />
-        </label>
-      ) : (
+      {!commercial && (
         <div className="field" data-f="rooms">
           <span className="field-label">חדרים</span>
           <div className="ga-picks is-rooms" role="group" aria-label="חדרים">
@@ -348,11 +368,20 @@ function Fields({ draft, set, kinds, categories = false, full = false, place = f
           </div>
         </div>
       )}
+      {/* prompt 34: every property has a size; it is not a must */}
+      {property && (
+        <label className="field">
+          <span className="field-label">
+            שטח, במ"ר <small className="pf-need">לא חובה</small>
+          </span>
+          <input className="input" inputMode="numeric" autoComplete="off" maxLength={6} value={draft.sqm} onChange={(e) => set({ sqm: e.target.value })} placeholder={commercial ? '120' : '95'} data-f="sqm" />
+        </label>
+      )}
 
       {/* a property: the price on a slider, and "עמלת שת"פ" (a must) right under it; a buyer's budget stays a box */}
       {property ? (
         <>
-          <PriceField price={num(draft.price)} onPrice={(n) => set({ price: String(n) })} />
+          <PriceField price={num(draft.price)} onPrice={(n) => set({ price: String(n) })} rent={draft.deal === 'rent'} />
           <CoopField pct={draft.coopPct} price={num(draft.price)} onPct={(coopPct) => set({ coopPct })} missing={missingCoop} />
         </>
       ) : (
@@ -481,7 +510,7 @@ export default function GreenActions() {
   const [paste, setPaste] = useState('')
   const [pasting, setPasting] = useState(false)
   // what stops the card from being saved, shown at its field: no kind of property, or a story with no photo
-  const [cardMiss, setCardMiss] = useState<{ kind?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean }>({})
+  const [cardMiss, setCardMiss] = useState<{ kind?: boolean; deal?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean }>({})
   // the WhatsApp confirmation of a property needs its "עמלת שת"פ" too
   const [waMiss, setWaMiss] = useState(false)
   // ---- an ad pasted from Yad2: the text, and what was filled from it
@@ -553,10 +582,10 @@ export default function GreenActions() {
     // a property needs its kind, and a story needs a picture: said at the field itself, and brought into view
     // the description is read by every broker: one with a phone number or the owner's name in it does not go up
     // prompt 28: and a property is not saved without its neighbourhood (the street stays a choice)
-    const miss = { kind: property && (!card.category || !card.ptype), hood: property && !card.hood.trim(), coop: property && card.coopPct === null, desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
-    if (miss.kind || miss.hood || miss.coop || miss.desc || miss.story) {
+    const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && card.coopPct === null, desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
+    if (miss.kind || miss.deal || miss.hood || miss.coop || miss.desc || miss.story) {
       setCardMiss(miss)
-      const first = miss.kind ? '.ga [data-f="category"]' : miss.hood ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
+      const first = miss.kind ? '.ga [data-f="category"]' : miss.deal ? '.ga [data-f="deal"]' : miss.hood ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
       window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
       return
     }
@@ -588,7 +617,8 @@ export default function GreenActions() {
           }
         : {}),
       rooms: commercial ? '-' : card.rooms || '-',
-      sqm: commercial ? num(card.sqm) || undefined : undefined,
+      sqm: property ? num(card.sqm) || undefined : undefined,
+      deal: property ? card.deal || undefined : undefined,
       category: property ? group : undefined,
       ptype: property ? card.ptype : undefined,
       price: num(card.price),
@@ -612,9 +642,10 @@ export default function GreenActions() {
 
   const publishWa = () => {
     if (!waDraft) return
-    if (waDraft.kind === 'property' && waDraft.coopPct === null) {
+    if (waDraft.kind === 'property' && (!waDraft.deal || waDraft.coopPct === null)) {
       setWaMiss(true)
-      window.setTimeout(() => document.querySelector('.ga [data-f="coop"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
+      const first = waDraft.deal ? '.ga [data-f="coop"]' : '.ga [data-f="deal"]'
+      window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
       return
     }
     const rooms = num(waDraft.rooms)
@@ -626,6 +657,8 @@ export default function GreenActions() {
     const waKind = closestKind('home', wa)
     const hood = waDraft.hood.trim()
     const street = waDraft.street.trim()
+    const sqm = num(waDraft.sqm) || undefined
+    const deal = waDraft.deal || undefined
     const item: CommunityItem =
       waDraft.kind === 'property'
         ? {
@@ -633,7 +666,7 @@ export default function GreenActions() {
             topicId: 'coop',
             title: titleOf('property', rooms || null, waDraft.city),
             body: waDraft.extras.length ? `${waDraft.extras.join(', ')}.` : 'פרטים נוספים אצלי.',
-            property: { area: hood ? `${waDraft.city} - ${hood}` : waDraft.city, ...(street ? { street } : {}), rooms: waDraft.rooms || '-', price, coopPct: waDraft.coopPct ?? undefined, showPrice: price > 0, kind: waKind, group: 'home', extra: waDraft.extras.length ? waDraft.extras : undefined },
+            property: { area: hood ? `${waDraft.city} - ${hood}` : waDraft.city, ...(street ? { street } : {}), rooms: waDraft.rooms || '-', sqm, deal, price, coopPct: waDraft.coopPct ?? undefined, showPrice: price > 0, kind: waKind, group: 'home', extra: waDraft.extras.length ? waDraft.extras : undefined },
           }
         : {
             ...base,
@@ -653,6 +686,8 @@ export default function GreenActions() {
         ...(hood ? { neighborhood: hood } : {}),
         ...(street ? { street } : {}),
         rooms: waDraft.rooms || '-',
+        sqm,
+        deal,
         category: 'home',
         ptype: waKind,
         extras: waDraft.extras.length ? waDraft.extras : undefined,
@@ -798,7 +833,7 @@ export default function GreenActions() {
               )}
             </div>
           )}
-          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} />
+          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} />
           {card.kind === 'property' && <DescField desc={card.desc} owner={client} onChange={(desc) => {
                 setCard((c) => ({ ...c, desc }))
                 // the message about the owner's name belongs to the try that was stopped: writing again starts clean
@@ -882,11 +917,11 @@ export default function GreenActions() {
                   <b>{waDraft.kind === 'property' ? 'זיהינו נכס' : 'זיהינו בקשת חיפוש'}</b>
                   <small>
                     {titleOf(waDraft.kind, num(waDraft.rooms) || null, waDraft.city)}
-                    {num(waDraft.price) > 0 && `, ${waDraft.kind === 'property' ? '' : 'עד '}${formatPriceShort(num(waDraft.price))}`}
+                    {num(waDraft.price) > 0 && `, ${waDraft.kind === 'property' ? propPriceShort({ price: num(waDraft.price), deal: waDraft.deal || undefined }) : `עד ${formatPriceShort(num(waDraft.price))}`}`}
                   </small>
                 </div>
               </div>
-              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} place />
+              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} missingDeal={waMiss} place />
               <p className="ga-privacy">
                 <ShieldCheck /> {waPhone ? 'מצאנו מספר טלפון בהודעה, והוא לא יתפרסם. ' : ''}שמות ומספרי טלפון של לקוחות לא מתפרסמים בקהילה.
               </p>

@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -19,7 +20,7 @@ import '../styles/post-form.css'
 import '../styles/crm-15.css'
 
 /** The price as it is said: an asking price, or a monthly rent. */
-export const priceText = (p: NonNullable<CommunityItem['property']>) => (p.deal === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPrice(p.price))
+export const priceText = (p: NonNullable<CommunityItem['property']>) => (dealOf(p) === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPrice(p.price))
 
 /**
  * A property shared in the community, on a page of its own: its photos, its details, the broker who shares it, and
@@ -65,7 +66,7 @@ export default function PropertyPage() {
   const broker = brokerById(item.authorId)
   const mine = item.authorId === CURRENT_BROKER_ID
   const buyer = !!interested[`buyer:${item.id}`]
-  const rent = p.deal === 'rent'
+  const rent = dealOf(p) === 'rent'
   // the full address (with the flat's number) lives in the CRM of the broker who put the property in, and only that
   // broker sees it here. Everyone else sees the street, and the building's number when the broker chose to show it
   const own = mine && item.sourceId ? crm.find((c) => c.id === item.sourceId) : undefined

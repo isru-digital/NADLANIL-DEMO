@@ -11,7 +11,8 @@ import '../styles/post-form.css'
  * a plain number, exactly as it was typed, which is what the filter of the feed and the fee's shekels read.
  * 0 means "not chosen yet".
  */
-export function PriceField({ price, onPrice }: { price: number; onPrice: (n: number) => void }) {
+/* prompt 34: `rent` = the price is by the month, so it is low on purpose and is not offered times a thousand */
+export function PriceField({ price, onPrice, rent = false }: { price: number; onPrice: (n: number) => void; rent?: boolean }) {
   const [text, setText] = useState(() => priceGroups(price))
   const box = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
@@ -41,11 +42,11 @@ export function PriceField({ price, onPrice }: { price: number; onPrice: (n: num
     onPrice(0)
     box.current?.focus()
   }
-  const times = price > 0 && price < PRICE_LIKELY_LOW ? price * 1000 : 0
+  const times = !rent && price > 0 && price < PRICE_LIKELY_LOW ? price * 1000 : 0
   return (
     <div className="field pf-money" data-f="price-field" data-price-value={price || ''}>
       <label className="field-label" htmlFor="pf-price">
-        מחיר
+        {rent ? 'מחיר לחודש' : 'מחיר'}
       </label>
       <div className={`pf-amount${price ? ' is-filled' : ''}`} data-price-box>
         <span className="pf-cur" aria-hidden>
@@ -67,8 +68,8 @@ export function PriceField({ price, onPrice }: { price: number; onPrice: (n: num
               box.current?.blur()
             }
           }}
-          placeholder="2,790,000"
-          aria-label="מחיר הנכס, בשקלים"
+          placeholder={rent ? '6,500' : '2,790,000'}
+          aria-label={rent ? 'מחיר השכירות לחודש, בשקלים' : 'מחיר הנכס, בשקלים'}
           aria-describedby="pf-price-say"
           data-f="price"
         />
@@ -79,7 +80,7 @@ export function PriceField({ price, onPrice }: { price: number; onPrice: (n: num
         )}
       </div>
       <small className={`pf-hint pf-say${price ? ' is-filled' : ''}`} id="pf-price-say" data-price-say aria-live="polite">
-        {price ? priceWords(price) : 'כותבים את הסכום בספרות, והוא יסתדר לבד.'}
+        {price ? `${priceWords(price)}${rent ? ' לחודש' : ''}` : 'כותבים את הסכום בספרות, והוא יסתדר לבד.'}
       </small>
       {times > 0 && times <= PRICE_TYPED_MAX && (
         <button type="button" className="pf-lift" onClick={() => onPrice(times)} data-act="price-x1000">

@@ -1,10 +1,11 @@
+import { dealOf } from '../config/deal'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import type { MotionValue, PanInfo } from 'framer-motion'
 import { Bell, Check, Heart, Home, MapPin, MessageCircle, Phone, Search, Sparkles, X } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
-import { brokerById, brokerPhone, brokers, communityItems, formatPriceShort, roomsLabel } from '../data/demo'
+import { brokerById, brokerPhone, brokers, communityItems, formatPriceShort, roomsLabel, propPriceShort } from '../data/demo'
 import type { CommunityItem, Notice, SearchSpec } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar } from '../components/ui'
@@ -48,7 +49,7 @@ const isRepost = (it: CommunityItem) => it.body.includes('שיתוף של פוס
 const mineToMatch = (it: CommunityItem) => it.authorId === CURRENT_BROKER_ID && !isRepost(it) && ((it.topicId === 'coop' && !!it.property) || (it.topicId === 'seeking' && !!it.search))
 const firstName = (id: string) => brokerById(id).name.split(' ')[0]
 const priceOf = (it: CommunityItem) =>
-  it.property ? `${formatPriceShort(it.property.price)}${it.property.deal === 'rent' ? ' לחודש' : ''}` : it.search ? `עד ${formatPriceShort(it.search.budget)}` : ''
+  it.property ? propPriceShort(it.property) : it.search ? `עד ${formatPriceShort(it.search.budget)}` : ''
 const roomsOf = (it: CommunityItem) =>
   it.property ? (it.property.rooms ? `${it.property.rooms} חדרים` : '') : it.search ? (searchGroup(it.search) === 'business' ? it.search.kinds?.join(', ') || 'נכס מסחרי' : roomsLabel(it.search)) : ''
 
@@ -298,7 +299,7 @@ function counterpartOf(mine: CommunityItem): CommunityItem | null {
     const p = mine.property
     const b = local(mine.city)
     const rooms = parseFloat(p.rooms)
-    const rent = p.deal === 'rent'
+    const rent = dealOf(p) === 'rent'
     const step = rent ? 100 : 10000
     const hood = p.area.split(' - ')[1]?.split(' · ')[0].trim()
     // the invented buyer looks for the same kind of property, in the same group (מגורים or מסחרי)
@@ -697,7 +698,7 @@ function CardBody({ m }: { m: Match }) {
           </span>
         )}
         <span className="mm-card-kind">
-          {buyer ? (it.search?.deal === 'rent' ? 'מחפש לשוכר' : 'מחפש לקונה') : it.property?.deal === 'rent' ? 'להשכרה' : 'למכירה'}
+          {buyer ? (it.search?.deal === 'rent' ? 'מחפש לשוכר' : 'מחפש לקונה') : it.property && dealOf(it.property) === 'rent' ? 'להשכרה' : 'למכירה'}
           {it.search?.sample && (
             <em className="sample-tag" data-sample>
               דוגמה

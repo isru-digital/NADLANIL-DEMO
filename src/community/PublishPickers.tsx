@@ -7,7 +7,7 @@ import { REFERRAL_TERMS } from '../config/topics'
 import { knownCities } from '../green/whatsapp'
 import { CityFind } from '../components/CityFind'
 import { actionSlots } from '../config/navExtras'
-import { brokerById, bumpReadyAt, canBump, formatPriceShort, roomsLabel, waitWords } from '../data/demo'
+import { brokerById, bumpReadyAt, canBump, formatPriceShort, roomsLabel, waitWords, propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem, SearchSpec } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar, Modal } from '../components/ui'
@@ -153,7 +153,7 @@ export function PropertyPicker({ open, onClose }: { open: boolean; onClose: () =
                         </>
                       )}
                     </small>
-                    <strong className="num">{formatPriceShort(it.price)}</strong>
+                    <strong className="num">{propPriceShort(it)}</strong>
                   </span>
                 </>
               )

@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { CURRENT_BROKER_ID } from '../config'
 import type { CommunityItem, PropertyInfo, SearchSpec } from '../data/demo'
 import { isBusinessWord, isKind, kindFits, kindOf, searchGroup } from '../config/propertyTypes'
@@ -34,7 +35,7 @@ const has = (p: PropertyInfo, a: (typeof AMENITIES)[number]) => {
 
 /** how well a property fits a search, 0 to 100, or null when it cannot fit at all (another city, rent for a buyer) */
 export function scoreOf(city: string, p: PropertyInfo, s: SearchSpec): { score: number; reasons: Reason[] } | null {
-  if ((p.deal ?? 'sale') !== (s.deal ?? 'sale')) return null
+  if (dealOf(p) !== (s.deal ?? 'sale')) return null
   if (s.cities.length && !s.cities.includes(city)) return null
   const want = searchGroup(s)
   if (isBiz(p) !== (want === 'business')) return null

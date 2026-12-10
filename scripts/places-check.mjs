@@ -254,6 +254,8 @@ for (const [dev, vp] of DEVICES) {
   check(`${dev}: a name added by hand is a chip marked "ידני"`, p.chips.includes('street:סמטת הבדיקה:ידני'), p.chips)
   await t.shot(`${dev}-3-manual`)
   // saved: the names, and which one was by hand
+  // prompt 34: a property says sale or rent
+  await page.evaluate(() => document.querySelector('.ga [data-f="deal"] [data-deal="sale"]')?.click())
   await t.click('.ga [data-slider="coop"] [data-step="more"]')
   await t.click('.ga-go')
   await wait(1200)

@@ -26,7 +26,7 @@ const fields = (page) =>
     return {
       // the WhatsApp tool's form picks between big buttons; the CRM property form picks the kind of property
       // (since 22.11.2026: a group such as מגורים, then a kind such as דירה)
-      kind: m.querySelector('.ga-fields .ga-pick.is-big[aria-pressed="true"]')?.textContent.trim() ?? m.querySelector('.pf-kind[aria-pressed="true"]')?.dataset.kind,
+      kind: m.querySelector('.ga-fields .ga-pick.is-big:not([data-deal])[aria-pressed="true"]')?.textContent.trim() ?? m.querySelector('.pf-kind[aria-pressed="true"]')?.dataset.kind,
       city: pressed('[data-city]')?.dataset.city,
       rooms: pressed('[data-rooms]')?.dataset.rooms,
       price: (m.querySelector('[data-price-value]')?.dataset.priceValue ?? m.querySelector('[data-f="price"]')?.value),

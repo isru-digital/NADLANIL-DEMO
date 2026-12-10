@@ -14,7 +14,7 @@ import {
   Square,
 } from 'lucide-react'
 import { asset } from '../config'
-import { aiBioText, formatPriceShort, templates, testimonials } from '../data/demo'
+import { aiBioText, templates, testimonials, propPriceShort } from '../data/demo'
 import type { TemplateId } from '../data/demo'
 import { useStore } from '../store'
 import { EASE, Modal, PageHead } from '../components/ui'
@@ -329,7 +329,7 @@ export default function Builder() {
                               <strong>{p.title}</strong>
                               <em>{p.area}</em>
                             </span>
-                            <b className="num">{formatPriceShort(p.price)}</b>
+                            <b className="num">{propPriceShort(p)}</b>
                           </button>
                         )
                       })}

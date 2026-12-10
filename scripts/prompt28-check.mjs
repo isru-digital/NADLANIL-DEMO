@@ -264,6 +264,8 @@ for (const dev of [
     await click('.ga [data-city="תל אביב"]')
     await click('.ga [data-cat="home"]')
     await click('.ga .pf-kind[data-kind="דירה"]')
+    // prompt 34: a property says sale or rent
+    await page.evaluate(() => document.querySelector('.ga [data-f="deal"] [data-deal="sale"]')?.click())
     await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
     await wait(250)
     const legend = await page.evaluate(() => document.querySelector('.ga-address legend')?.textContent.replace(/\s+/g, ' ').trim())

@@ -162,6 +162,8 @@ for (const [tag, vp] of [
   await page.evaluate(() => document.querySelector('.ga .pf-kind[data-kind="דירה"]')?.click())
   await wait(200)
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
+  // prompt 34: a property says sale or rent
+  await page.evaluate(() => document.querySelector('.ga [data-f="deal"] [data-deal="sale"]')?.click())
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())
   await wait(200)
   // ---- save

@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BedDouble, Check, Home, MapPin, Plus, Send, Wallet } from 'lucide-react'
@@ -32,14 +33,7 @@ export const cardOf = (post: CommunityItem): PropCard => ({
   image: post.image && !post.image.startsWith('data:') ? post.image : undefined,
 })
 
-/**
- * Prompt 30 (8.12.2026): sale or rent. A shared post says it; a CRM card has no such field, so, as in sendProperty, a
- * monthly sum (under 60,000) or a kind that says "להשכרה" is a rent. A renter's request lists only my rentals, and a
- * buyer's only what I sell.
- */
-export const dealOf = (p: NonNullable<CommunityItem['property']>): 'sale' | 'rent' =>
-  p.deal ?? ((p.price > 0 && p.price < 60000) || /להשכרה/.test(p.kind ?? '') ? 'rent' : 'sale')
-
+/** Prompt 30 (8.12.2026): a renter's request lists only my rentals, and a buyer's only what I sell (see `dealOf`). */
 export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer: CommunityItem; open: boolean; onClose: () => void; onSend: (card: PropCard) => void }) {
   const { crm, items } = useStore()
   const navigate = useNavigate()

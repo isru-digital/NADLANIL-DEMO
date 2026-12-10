@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -30,7 +31,7 @@ import {
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { topicById, topics } from '../config/topics'
 import type { TopicId } from '../config/topics'
-import { brokerById, brokers, cities, fitsSearch, formatPriceShort, inFeed, inStories, roomsLabel, sortFeed } from '../data/demo'
+import { brokerById, brokers, cities, fitsSearch, formatPriceShort, inFeed, inStories, roomsLabel, sortFeed, propPriceShort } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
 import { GROUPS, KINDS, kindFits, searchGroup } from '../config/propertyTypes'
 import type { PropGroup } from '../config/propertyTypes'
@@ -112,10 +113,10 @@ function passes(it: CommunityItem, f: Filter) {
     // "שת"פ מלא": no fee between the brokers, each takes from its own client. It is the fee at 0% (config/coop.ts),
     // so a property published before the fee existed, which has no fee at all, is not one of them.
     if (f.fullCoop && !(hasCoop(p.coopPct) && p.coopPct === 0)) return false
-    if (f.deal && (p.deal ?? 'sale') !== f.deal) return false
+    if (f.deal && dealOf(p) !== f.deal) return false
     if (f.rooms && (f.rooms === '5' ? rooms < 5 : Math.floor(rooms) !== Number(f.rooms))) return false
     // a price is a sale price unless "השכרה" is chosen, so a rent never passes a sale price
-    if ((f.priceMin || f.priceMax) && (p.deal ?? 'sale') !== (f.deal || 'sale')) return false
+    if ((f.priceMin || f.priceMax) && dealOf(p) !== (f.deal || 'sale')) return false
     if (f.priceMin && p.price < Number(f.priceMin)) return false
     if (f.priceMax && p.price > Number(f.priceMax)) return false
     return true
@@ -1566,7 +1567,7 @@ function StoryViewer({
               {(s.title ?? s.body) && <h3>{s.title ?? s.body}</h3>}
               {s.property && (
                 <p className="num">
-                  {[s.property.area, streetOf(s.property), s.property.rooms ? `${s.property.rooms} חדרים` : '', formatPriceShort(s.property.price)].filter(Boolean).join(' · ')}
+                  {[s.property.area, streetOf(s.property), s.property.rooms ? `${s.property.rooms} חדרים` : '', propPriceShort(s.property)].filter(Boolean).join(' · ')}
                 </p>
               )}
               {/* a story that is a story only has no post to open */}

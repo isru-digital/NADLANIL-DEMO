@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { cities } from '../data/demo'
 import { nameKey } from '../config/places'
 
@@ -11,6 +12,10 @@ export type Parsed = {
   city: string
   rooms: number | null
   price: number | null
+  /** the size of the home itself, not of its garden or balcony */
+  sqm: number | null
+  /** what the words say, or what the price says; '' when neither does */
+  deal: 'sale' | 'rent' | ''
   extras: string[]
   hadPhone: boolean
 }
@@ -67,8 +72,25 @@ export function parseWhatsapp(text: string): Parsed {
   else if (full) price = Number(full[1].replace(/,/g, ''))
   else if (thousand) price = Number(thousand[1]) * 1000
 
+  // prompt 34: sale or rent by the message's own words; with none (or both) the price says it
+  const rentWord = /להשכרה|השכרה|לשכירות|לחודש/.test(t)
+  const saleWord = /למכירה|מכירה/.test(t)
+  // a rent is often written with no comma: "6500 לחודש"
+  if (price === null && rentWord) {
+    const month = withoutPhones.match(/(?:^|[^\d])(\d{4,5})\s*(?:₪|ש["״]?ח|שקל|לחודש)/)
+    if (month) price = Number(month[1])
+  }
+  const deal = rentWord !== saleWord ? (rentWord ? 'rent' : 'sale') : price ? dealOf({ price }) : ''
+
+  // "95 מ"ר", but not "גינה 40 מ"ר" and not "40 מ"ר גינה"
+  const yard = /גינה|גינת|חצר|מרפסת|מחסן|גג/
+  const size = [...t.matchAll(/(\d{2,4})\s*(?:מ["״]ר|מטר(?:ים)? רבוע(?:ים)?)/g)].find(
+    (m) => !yard.test(t.slice(Math.max(0, m.index - 12), m.index).split(/[,.]/).pop() ?? '') && !/^\s*(?:של\s+)?(?:גינה|חצר|מרפסת|מחסן|גג)/.test(t.slice(m.index + m[0].length)),
+  )
+  const sqm = size ? Number(size[1]) : null
+
   const extras = extraWords.filter(([re]) => re.test(t)).map(([, label]) => label)
-  return { kind, city, rooms, price, extras, hadPhone: withoutPhones !== t }
+  return { kind, city, rooms, price, sqm, deal, extras, hadPhone: withoutPhones !== t }
 }
 
 /**

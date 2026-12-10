@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import type { Client, Match } from './clients'
@@ -36,8 +37,7 @@ export const fromCard = (it: CrmItem): SendProp => {
     rooms: commercial ? '' : it.rooms,
     sqm: it.sqm,
     price: it.price,
-    // the board has no deal field: a monthly sum is a rent
-    rent: it.price > 0 && it.price < 60000,
+    rent: dealOf(it) === 'rent',
     image: it.image,
   }
 }

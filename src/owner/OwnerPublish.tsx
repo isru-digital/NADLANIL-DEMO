@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, ExternalLink, Link2, Lock, Megaphone } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
@@ -31,7 +32,8 @@ export const postOf = (item: CrmItem, authorId: string): CommunityItem => {
   const group = categoryOf(item)
   const kind = cardKind(item)
   // "עמלת שת"פ" in place of the old "חלוקת עמלה": as the broker chose it; a card from before has none, and none is made up
-  const shared = { price: item.price, coopPct: item.coopPct, showPrice: true, kind, group, parking: item.parking, extra: item.extras?.length ? item.extras : undefined, ...publicPlace(item) }
+  const deal = dealOf(item)
+  const shared = { price: item.price, deal, sqm: item.sqm, coopPct: item.coopPct, showPrice: true, kind, group, parking: item.parking, extra: item.extras?.length ? item.extras : undefined, ...publicPlace(item) }
   return {
     id: `m-${item.id}-${Date.now()}`,
     topicId: 'coop',
@@ -42,13 +44,13 @@ export const postOf = (item: CrmItem, authorId: string): CommunityItem => {
     sourceId: item.id,
     city: item.city,
     title: item.title,
-    body: isCommercial(item) ? commercialBody : 'נכס חדש אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו קונה מתאים.',
+    body: isCommercial(item) ? commercialBody : `נכס חדש אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו ${deal === 'rent' ? 'שוכר' : 'קונה'} מתאים.`,
     // the broker's own description, cleaned of any phone number once more on its way out
     desc: cleanDesc(item.desc) || undefined,
     image: item.image,
     show: item.asStory && item.image ? 'both' : 'feed',
-    // a commercial property and a plot of land have no rooms: their size is given in square metres
-    property: hasRooms(group, kind) ? { ...shared, area: item.area, rooms: item.rooms, renewal: item.renewal || undefined } : { ...shared, area: item.area, rooms: '', sqm: item.sqm },
+    // a commercial property and a plot of land have no rooms, only a size in square metres
+    property: hasRooms(group, kind) ? { ...shared, area: item.area, rooms: item.rooms, renewal: item.renewal || undefined } : { ...shared, area: item.area, rooms: '' },
     fresh: true,
   }
 }

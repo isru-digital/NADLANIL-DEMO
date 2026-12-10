@@ -3,6 +3,7 @@
 // אין כאן אנשים אמיתיים, טלפונים אמיתיים או נכסים אמיתיים.
 // ---------------------------------------------------------------------------
 
+import { dealOf } from '../config/deal'
 import type { TopicId } from '../config/topics'
 import { isKind, searchGroup } from '../config/propertyTypes'
 import { priceFits } from '../config/matchPrice'
@@ -44,6 +45,8 @@ export type CrmItem = {
   /** the kind of property, one of the group's list in config/propertyTypes.ts (22.11.2026). An older card has none
       and is read through `kindOf` */
   ptype?: string
+  /** sale or rent (prompt 34); a card from before has none and is read through `dealOf` (config/deal.ts) */
+  deal?: 'sale' | 'rent'
   sqm?: number
   floor?: string
   /** city used for community filtering and matching */
@@ -604,6 +607,9 @@ export const formatPriceShort = (n: number) => {
   }
   return `${Math.round(n / 1000)} א' ₪`
 }
+
+/** the price of a property on a small card: a rent in full and by the month, a sale in short */
+export const propPriceShort = (p: { deal?: 'sale' | 'rent'; price: number }) => (dealOf(p) === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPriceShort(p.price))
 
 // --------------------------------------------------------------- community
 // הודעות הקהילה, לפי נושא (הנושאים עצמם מוגדרים ב-src/config/topics.ts).
@@ -1228,7 +1234,8 @@ export const simulatedListings: Record<string, CommunityItem> = {
 }
 
 /** Does a property fit a saved search? Used for the "נמצאה התאמה" alerts. */
-export const fitsSearch = (s: SearchSpec, p: { city: string; rooms: string; price: number }) => {
+export const fitsSearch = (s: SearchSpec, p: { city: string; rooms: string; price: number; deal?: 'sale' | 'rent' }) => {
+  if (dealOf(p) !== (s.deal ?? 'sale')) return false
   const rooms = parseFloat(p.rooms)
   // the same window around the budget as the match screen uses (config/matchPrice.ts, 23.11.2026)
   return s.cities.includes(p.city) && rooms >= s.roomsMin && rooms <= s.roomsMax && priceFits(p.price, s.budget, s.deal ?? 'sale')

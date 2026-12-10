@@ -1,3 +1,4 @@
+import { dealOf } from '../config/deal'
 import { ArrowLeft, BedDouble, MapPin, Phone, Quote, Ruler } from 'lucide-react'
 import { PLATFORM_NAME, asset } from '../config'
 import { brokers, formatPrice, testimonials } from '../data/demo'
@@ -151,7 +152,7 @@ export default function LandingTemplate({
                       )}
                     </div>
                     <div className="lp-prop-foot">
-                      <strong className="num">{formatPrice(p.price)}</strong>
+                      <strong className="num">{formatPrice(p.price)}{dealOf(p) === 'rent' && ' לחודש'}</strong>
                       <button className="lp-link" onClick={act('בדמו עמוד הנכס אינו פעיל')}>
                         לפרטים <ArrowLeft />
                       </button>
