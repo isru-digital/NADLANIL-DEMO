@@ -75,6 +75,10 @@ export type CrmItem = {
   condition?: string
   /** "תיאור הנכס" (27.11.2026): free words, a few lines. They are read by the community, so never a phone or a client's name */
   desc?: string
+  /** prompt 35: the client (seller or landlord) this property was opened with; only the broker's own CRM reads it */
+  ownerId?: string
+  /** prompt 35: it goes up to the community only when the broker presses "פרסום בקהילה", never by itself */
+  hold?: boolean
   /** clients only: what the buyer is looking for (never includes name or phone) */
   search?: SearchSpec
 }

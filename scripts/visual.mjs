@@ -66,7 +66,7 @@ for (const [vk, vp] of Object.entries(viewports)) {
     const page = await open(vp, '/app/crm')
     if (vk === 'm') await page.evaluate(() => document.querySelector('.stage-tabs .chip')?.click())
     await wait(500)
-    await page.evaluate(() => [...document.querySelectorAll('.kan-card button')].find((b) => b.textContent.includes('פרסם בקהילה') && b.offsetParent)?.click())
+    await page.evaluate(() => [...document.querySelectorAll('.kan-card button')].find((b) => b.textContent.includes('פרסום בקהילה') && b.offsetParent)?.click())
     await wait(900)
     await page.screenshot({ path: `${out}/crm-modal-${vk}.png` })
     await page.close()

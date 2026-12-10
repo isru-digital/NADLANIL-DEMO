@@ -31,6 +31,7 @@ import type { TopicId } from '../config/topics'
 import { brokerById, cities, crmStages, fitsSearch, formatPriceShort, roomsLabel, simulatedListings, propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem, CrmStatus } from '../data/demo'
 import { useStore } from '../store'
+import { hasName, hasPhone } from '../config/propDesc'
 import { actionSlots, crmSlots } from '../config/navExtras'
 import type { MatchAlert } from '../store'
 import { EASE, Modal, PageHead, Photo } from '../components/ui'
@@ -44,6 +45,8 @@ type Kind = 'all' | 'property' | 'client'
 /** The message a CRM item becomes in a given topic. Client name and phone are never part of it. */
 const draftFor = (item: CrmItem, topicId: TopicId, authorId: string): CommunityItem => {
   const base = { id: `m-${item.id}`, topicId, authorId, time: 'עכשיו', likes: 0, comments: [], sourceId: item.id }
+  // a property opened with its owner goes up as full as one that goes up by itself (the street, the kind, the photos)
+  if (topicId === 'coop' && item.hold && crmSlots.postOf) return { ...crmSlots.postOf(item, authorId), id: base.id }
   if (topicId === 'coop') {
     return {
       ...base,
@@ -149,6 +152,14 @@ export default function Crm() {
   const [overStage, setOverStage] = useState<CrmStatus | null>(null)
   const [publishing, setPublishing] = useState<{ item: CrmItem; topicId: TopicId } | null>(null)
 
+  // ?p= : the board opened from the owner's card, on the owner's property (prompt 35)
+  const aimed = params.get('p')
+  useEffect(() => {
+    if (!aimed) return
+    const t = window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('[data-card]')].find((e) => e.dataset.card === aimed)?.scrollIntoView({ block: 'center' }), 250)
+    return () => window.clearTimeout(t)
+  }, [aimed])
+
   // the green version gives a property a category (private, office, business) and lets the board show one of them
   const cats = crmSlots.categories
   const catOf = crmSlots.categoryOf
@@ -179,7 +190,7 @@ export default function Crm() {
 
   /** Marking a property as שת"פ: opens the preview, or publishes right away when auto-publish is on. */
   const markCoop = (item: CrmItem) => {
-    if (!autoPublish) return setPublishing({ item, topicId: 'coop' })
+    if (!autoPublish || item.hold) return setPublishing({ item, topicId: 'coop' })
     const alert = publishNow(item, draftFor(item, 'coop', me.id))
     toast('פורסם אוטומטית בנושא "נכסים לשיתוף פעולה"')
     if (alert) window.setTimeout(() => showMatch(alert), 900)
@@ -197,7 +208,8 @@ export default function Crm() {
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
       >
         <article
-          className={`kan-card${dragId === it.id ? ' is-dragging' : ''}`}
+          className={`kan-card${dragId === it.id ? ' is-dragging' : ''}${aimed === it.id ? ' is-aimed' : ''}`}
+          data-card={it.id}
           draggable={!flat}
           onDragStart={(e) => {
             e.dataTransfer.setData('text/plain', it.id)
@@ -289,10 +301,14 @@ export default function Crm() {
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
             {isProperty && <CoopBadge pct={it.coopPct} at="line" />}
-            <div className="kan-client">
-              <Lock />
-              <span>{it.client}</span>
-            </div>
+            {it.ownerId && crmSlots.Owner ? (
+              <crmSlots.Owner item={it} />
+            ) : (
+              <div className="kan-client">
+                <Lock />
+                <span>{it.client}</span>
+              </div>
+            )}
             <p className="kan-note">{it.note}</p>
             <div className="kan-actions">
               {publishedTo ? (
@@ -306,7 +322,7 @@ export default function Crm() {
                   onClick={() => setPublishing({ item: it, topicId: isProperty ? 'coop' : 'seeking' })}
                 >
                   <Share2 />
-                  פרסם בקהילה
+                  פרסום בקהילה
                 </button>
               )}
               {next && (
@@ -332,7 +348,7 @@ export default function Crm() {
       <PageHead
         eyebrow="CRM"
         title={head?.title ?? 'לקוחות ונכסים'}
-        subtitle={head?.subtitle ?? crmSlots.subtitle ?? 'כל העבודה שלך על לוח אחד. מסמנים שת"פ או לוחצים "פרסם בקהילה", והפריט הופך להודעה בנושא המתאים.'}
+        subtitle={head?.subtitle ?? crmSlots.subtitle ?? 'כל העבודה שלך על לוח אחד. מסמנים שת"פ או לוחצים "פרסום בקהילה", והפריט הופך להודעה בנושא המתאים.'}
       >
         <div className={`seg${Clients ? ' crm-kinds' : ''}`} role="group" aria-label="סוג כרטיס">
           {(
@@ -372,7 +388,7 @@ export default function Crm() {
         )}
       </PageHead>
 
-      {table && Clients && <Clients onPublish={(item) => setPublishing({ item, topicId: 'seeking' })} />}
+      {table && Clients && <Clients onPublish={(item) => setPublishing({ item, topicId: item.kind === 'property' ? 'coop' : 'seeking' })} />}
       {!table && (
         <>
 
@@ -534,6 +550,8 @@ function PublishModal({
   const [alert, setAlert] = useState<MatchAlert | null>(null)
   // a property goes up with its "עמלת שת"פ": without one it is said at the field, not published
   const [coopMissing, setCoopMissing] = useState(false)
+  // what was written here by hand carries a phone number or the client's name: said, and not published (prompt 35)
+  const [leak, setLeak] = useState(false)
 
   useEffect(() => {
     if (!request) return
@@ -541,6 +559,7 @@ function PublishModal({
     setStep('form')
     setAlert(null)
     setCoopMissing(false)
+    setLeak(false)
     setDraft(draftFor(request.item, request.topicId, me.id))
   }, [request, me.id])
 
@@ -551,7 +570,15 @@ function PublishModal({
   const options = topics.filter((t) => t.fromCrm.includes(item.kind))
   const patch = (p: Partial<CommunityItem>) => setDraft((d) => (d ? { ...d, ...p } : d))
 
+  const owner = crmSlots.ownerName?.(item) ?? item.client
   const publish = () => {
+    const start = draftFor(item, draft.topicId, me.id)
+    const written = [draft.title !== start.title && draft.title, draft.body !== start.body && draft.body].filter(Boolean).join('\n')
+    if (hasPhone(written) || (owner !== 'בעל הנכס' && hasName(written, owner))) {
+      setLeak(true)
+      return
+    }
+    setLeak(false)
     if (draft.property && !hasCoop(draft.property.coopPct)) {
       setCoopMissing(true)
       return
@@ -694,11 +721,16 @@ function PublishModal({
                   <textarea className="textarea publish-desc" value={draft.body} onChange={(e) => patch({ body: e.target.value })} />
                 </label>
 
+                {leak && (
+                  <em className="pf-err" role="alert" data-err="leak">
+                    יש בטקסט שם או טלפון של הלקוח. מוחקים אותם, ואז מפרסמים.
+                  </em>
+                )}
                 <div className="privacy-lock">
                   <Lock />
                   <div>
                     <strong>שם וטלפון הלקוח לא מתפרסמים לעולם</strong>
-                    <span>"{item.client}" וההערות הפנימיות נשארים רק ב-CRM שלך.</span>
+                    <span>"{owner}" וההערות הפנימיות נשארים רק ב-CRM שלך.</span>
                   </div>
                 </div>
               </div>

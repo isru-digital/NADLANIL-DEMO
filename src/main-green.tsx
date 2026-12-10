@@ -50,12 +50,13 @@ import FeedWelcome from './community/FeedWelcome'
 import { CATEGORIES, CommercialSeed, cardKind, categoryOf } from './crm/categories'
 import { hasRooms } from './config/propertyTypes'
 import OwnerPage from './owner/OwnerPage'
-import { AutoPublish, AutoPublishNote, OwnerLinkButton } from './owner/OwnerPublish'
+import { AutoPublish, AutoPublishNote, OwnerLinkButton, postOf } from './owner/OwnerPublish'
 import MatchMoment from './community/MatchMoment'
 import { OWNER_PATH, ownerActions } from './owner/ownerLink'
-import { clientActions } from './crm/clients'
+import { clientActions, clientById } from './crm/clients'
 import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
+import { OwnerOfProperty } from './crm/Linked'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
 import ZoneShell from './zone/ZoneShell'
@@ -92,7 +93,7 @@ registerCrm({
   // each view is a screen of its own, opened from the lines under "CRM" in the side menu
   heads: {
     client: { title: 'לקוחות', subtitle: 'כל הלקוחות בטבלה אחת. התאמות מהקהילה בלחיצה אחת.' },
-    property: { title: 'נכסים', subtitle: 'כל הנכסים שלך במקום אחד. כל נכס חדש מתפרסם אוטומטית בקהילה.' },
+    property: { title: 'נכסים', subtitle: 'כל הנכסים שלך במקום אחד.' },
   },
 })
 // the feed opens with a personal hello, four cards for what a broker came to do, and the four rooms (17.11.2026)
@@ -108,6 +109,8 @@ registerCrm({
     </>
   ),
 })
+// a property opened together with its owner: not published by itself, and each card opens the other (prompt 35)
+registerCrm({ Owner: OwnerOfProperty, ownerName: (item) => clientById(item.ownerId)?.name, postOf })
 // a property is a private home, an office or a business property: picked when it is opened, shown and filtered on the board
 registerCrm({ categories: CATEGORIES.map(({ id, label }) => ({ id, label })), categoryOf, kindOf: cardKind, noRooms: (item) => !hasRooms(categoryOf(item), cardKind(item)) })
 // the community's properties have no stages: one list of cards (Itzik 17.11.2026)

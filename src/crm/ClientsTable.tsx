@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Handshake, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, UserRound, Wallet, X } from 'lucide-react'
 import { brokerById, formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
@@ -21,6 +21,7 @@ import type { SendProp } from './sendProperty'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import NewClient from './NewClient'
 import { AskPhone } from './AskPhone'
+import { PropertyOfClient } from './Linked'
 import { found, hasQuery } from './searchText'
 import { groupLabel } from '../config/propertyTypes'
 import '../styles/green-actions.css'
@@ -79,6 +80,14 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
     }
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   }
+  // ?client= : the owner's row on a property's card opens the owner here (prompt 35)
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('client')
+  useEffect(() => {
+    if (!asked) return
+    setOpenId(asked)
+    setParams({}, { replace: true })
+  }, [asked, setParams])
   const open = all.find((x) => x.id === openId) ?? null
   const matching = all.find((x) => x.id === matchId) ?? null
   // stable closers: the shared Modal refocuses when its onClose changes, and these windows have text fields
@@ -319,6 +328,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
           setOpenId(null)
           setReferId(id)
         }}
+        property={open?.crmId ? crm.find((x) => x.id === open.crmId && x.kind === 'property') : undefined}
         published={open?.crmId ? publishedIds[open.crmId] : undefined}
         onPublish={
           open?.crmId && crm.some((x) => x.id === open.crmId)
@@ -345,10 +355,14 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
         open={adding}
         onClose={closeAdd}
         isOffice={isOffice}
-        onAdd={(p) => {
-          clientActions.add(p)
+        onAdd={(p, home) => {
+          // prompt 35: a seller or a landlord with their property: saved together, each knows the other, and the
+          // property waits for "פרסום בקהילה". The client's card opens, with the property on it
+          const id = clientActions.add(home ? { ...p, crmId: home.id } : p)
+          if (home) addCrm({ ...home, ownerId: id, hold: true })
           setAdding(false)
-          toast(`${p.name} נוסף לרשימת הלקוחות`)
+          if (home) setOpenId(id)
+          toast(home ? 'הלקוח והנכס נשמרו' : `${p.name} נוסף לרשימת הלקוחות`)
         }}
       />
       <Yad2
@@ -417,6 +431,7 @@ function Details({
   onRefer,
   onPublish,
   published,
+  property,
 }: {
   client: Client | null
   onClose: () => void
@@ -425,6 +440,8 @@ function Details({
   onRefer: (id: string) => void
   onPublish?: () => void
   published?: string
+  /** the property this seller or landlord was opened with */
+  property?: CrmItem
 }) {
   const { toast, myCities } = useStore()
   // keep the last client mounted while the window animates out
@@ -535,6 +552,7 @@ function Details({
             </button>
           </div>
         )}
+        {property && <PropertyOfClient item={property} published={!!published} onOpen={onClose} />}
         {sideOf(cl.type) === 'wants' && outsideMine(cl.cities, myCities) && (
           <button type="button" className="ct-send ct-refer" onClick={() => onRefer(cl.id)} data-act="refer-client">
             <Forward aria-hidden />
@@ -547,7 +565,9 @@ function Details({
 
         {tab === 'search' && (
         <>
-        {cl.roomsMin != null ? (
+        {property && side === 'has' ? (
+          <PropertyOfClient item={property} published={!!published} onOpen={onClose} />
+        ) : cl.roomsMin != null ? (
           <SearchSummary cl={cl} />
         ) : (
           // a client with no full search (a seller, a landlord, an older buyer): the short lines of the card
@@ -675,12 +695,12 @@ function Details({
         {onPublish &&
           (published ? (
             <span className="tag tag-green">
-              <Check /> הבקשה פורסמה בקהילה
+              <Check /> {property ? 'הנכס פורסם בקהילה' : 'הבקשה פורסמה בקהילה'}
             </span>
           ) : (
             <button className="btn btn-ghost" data-act="publish" onClick={onPublish}>
               <Share2 />
-              פרסום הבקשה בקהילה
+              {property ? 'פרסום בקהילה' : 'פרסום הבקשה בקהילה'}
             </button>
           ))}
         <button className="btn btn-quiet" onClick={onClose}>
@@ -692,6 +712,7 @@ function Details({
       <NewClient
         open={editing}
         edit={cl}
+        linked={!!property}
         isOffice={isOffice}
         onClose={() => setEditing(false)}
         onAdd={(p) => {

@@ -119,6 +119,11 @@ export const crmSlots: {
   noRooms?: (item: import('../data/demo').CrmItem) => boolean
   /** an extra line of actions at the bottom of a card on the board */
   CardExtra?: ComponentType<{ item: import('../data/demo').CrmItem; publishedTo?: string }>
+  /** a property opened together with its owner (prompt 35): the owner's row on its card, the owner's name as it is
+      today, and the full post it becomes when the broker publishes it */
+  Owner?: ComponentType<{ item: import('../data/demo').CrmItem }>
+  ownerName?: (item: import('../data/demo').CrmItem) => string | undefined
+  postOf?: (item: import('../data/demo').CrmItem, authorId: string) => import('../data/demo').CommunityItem
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
 } = {}

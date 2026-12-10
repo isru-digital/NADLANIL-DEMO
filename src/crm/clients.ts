@@ -125,6 +125,9 @@ const save = (next: Client[]) => {
   listeners.forEach((l) => l())
 }
 
+/** a client as it is now, outside a component */
+export const clientById = (id?: string) => (id ? list.find((x) => x.id === id) : undefined)
+
 export const clientActions = {
   /** A change made by the broker: the client moves to "updated today". */
   patch(id: string, p: Partial<Client>) {

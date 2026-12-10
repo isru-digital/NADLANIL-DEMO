@@ -19,6 +19,14 @@ export function descProblem(desc: string, owner = ''): '' | 'phone' | 'name' {
   return name.length >= 2 && desc.includes(name) ? 'name' : ''
 }
 
+/** a client's whole name in a text, as a word of its own ("רון" is not in "השרון"), also after "ל", "של" and the like */
+export function hasName(text: string, name: string) {
+  const n = name.trim()
+  if (n.length < 2) return false
+  const safe = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  return new RegExp(`(?:^|[^א-ת\\w])[ולבמשהכ]?${safe}(?![א-ת\\w])`).test(text)
+}
+
 /** the description as the community reads it: no phone number, no empty lines at its ends, never longer than the field */
 export const cleanDesc = (desc: string | undefined | null) =>
   (desc ?? '')

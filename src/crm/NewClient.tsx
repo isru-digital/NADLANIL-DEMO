@@ -3,6 +3,7 @@ import type { CSSProperties, FormEvent, KeyboardEvent } from 'react'
 import { ArrowUpDown, Car, Check, Home, KeyRound, Lock, Minus, Plus, Shield, ShieldCheck, Sun, X } from 'lucide-react'
 import { Modal } from '../components/ui'
 import { formatPriceShort } from '../data/demo'
+import type { CrmItem } from '../data/demo'
 import { knownCities } from '../green/whatsapp'
 import { useStore } from '../store'
 import { TYPES } from './clients'
@@ -13,12 +14,18 @@ import '../styles/new-client.css'
 import { PlacePicker } from '../components/PlacePicker'
 import { CityFind } from '../components/CityFind'
 import '../styles/post-form.css'
+import { DescField, Fields, bySize, cardToItem, emptyDraft, missOf, num, showMiss } from '../green/PropertyFields'
+import type { Draft, Miss } from '../green/PropertyFields'
+import PhotoPicker from '../green/PhotoPicker'
+import '../styles/linked.css'
 
 /**
  * A new client. For a buyer or a renter it is a full search, like the property card: buy or rent, a budget from and
  * to, cities and neighbourhoods, the kind of home, rooms from and to, the must-haves and a free line. Big buttons, and
  * everything has a sensible default, so a broker on the phone is done in under a minute. Sellers and the office's
  * types keep the short form (name, phone, type).
+ * Prompt 35: a new seller or landlord also gets the fields of the property form, for the property they have. Left
+ * untouched, only the client is saved; once something is filled, the property has the same musts as on its own form.
  */
 export type NewClientInput = Pick<Client, 'name' | 'phone' | 'type'> & Partial<Pick<Client, 'about' | 'cities' | 'rooms' | 'sum' | 'budgetMin' | 'neighborhoods' | 'streets' | 'kinds' | 'group' | 'roomsMin' | 'roomsMax' | 'must' | 'wants' | 'note'>>
 
@@ -53,9 +60,10 @@ const near = (steps: number[], n: number) => steps.reduce((best, s, i) => (Math.
 /**
  * `edit` (Itzik 27.11.2026): the same form opens filled with a client's details, and saving changes that client.
  * Everything can be changed there, the phone too; a client of a short kind (a seller, a landlord, the office's kinds)
- * also gets the line about them, their cities, the rooms and the sum.
+ * also gets the line about them, their cities, the rooms and the sum. `linked`: those are on the client's own property
+ * card (prompt 35), so they are not kept here a second time.
  */
-export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly = false, edit = null }: { open: boolean; onClose: () => void; isOffice: boolean; onAdd: (p: NewClientInput) => void; searchOnly?: boolean; edit?: Client | null }) {
+export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly = false, edit = null, linked = false }: { open: boolean; onClose: () => void; isOffice: boolean; onAdd: (p: NewClientInput, property?: CrmItem) => void; searchOnly?: boolean; edit?: Client | null; linked?: boolean }) {
   const { myCities } = useStore()
   // what the short kinds of client keep, and the note: asked only when a client is edited
   const [about, setAbout] = useState('')
@@ -82,6 +90,15 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
   const [roomsMax, setRoomsMax] = useState(4)
   const [must, setMust] = useState<string[]>([])
   const [wants, setWants] = useState('')
+
+  // ---- the property of a new seller or landlord (prompt 35)
+  const [home, setHome] = useState<Draft>(emptyDraft)
+  const [photos, setPhotos] = useState<string[]>([])
+  const [miss, setMiss] = useState<Miss>({})
+  const owns = !edit && (type === 'seller' || type === 'landlord')
+  // a seller sells and a landlord rents out: the deal is the client's kind, always the two together
+  const card: Draft = { ...home, deal: type === 'landlord' ? 'rent' : 'sale' }
+  const filled = owns && (photos.length > 0 || JSON.stringify({ ...home, deal: '' }) !== JSON.stringify(emptyDraft))
 
   const searching = type === 'buyer' || type === 'renter'
   const rent = type === 'renter'
@@ -110,6 +127,9 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
     setRoomsText1('')
     setNote('')
     setOrig(null)
+    setHome(emptyDraft)
+    setPhotos([])
+    setMiss({})
   }
   /** the form as this client was saved */
   const load = (cl: Client) => {
@@ -166,6 +186,27 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
     // is not kept by mistake; left empty it is asked for later, when something really needs it.
     if (phone.trim() && phone.replace(/\D/g, '').length < 9) return setErr('מספר הטלפון קצר מדי. למשל: 050-555-0199')
     const digitsOf = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
+    if (filled) {
+      const bad = missOf(card, name, photos)
+      setMiss(bad ?? {})
+      if (bad) return showMiss(bad)
+      setErr('')
+      const item = cardToItem(card, name, photos)
+      onAdd(
+        {
+          name: name.trim(),
+          phone: phone.trim(),
+          type,
+          about: `${item.title}, ${type === 'landlord' ? 'להשכרה' : 'למכירה'}`,
+          cities: [item.city],
+          neighborhoods: item.neighborhood ? [item.neighborhood] : [],
+          rooms: bySize(card) ? 0 : num(card.rooms),
+          sum: item.price,
+        },
+        item,
+      )
+      return
+    }
     if (!searching) {
       // a new client of a short kind is a name, a phone and a kind; an edited one keeps everything the card shows
       onAdd(edit ? { name: name.trim(), phone: phone.trim(), type, about: about.trim(), cities, rooms: digitsOf(roomsText1), sum: digitsOf(sumText), note: note.trim() } : { name: name.trim(), phone: phone.trim(), type })
@@ -200,7 +241,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
   const fill = { '--lo': `${pct(lo)}%`, '--hi': `${100 - pct(hi)}%` } as CSSProperties
 
   return (
-    <Modal open={open} onClose={onClose} title={edit ? 'עריכת לקוח' : 'לקוח חדש'} subtitle={edit ? 'כל הפרטים של הלקוח במקום אחד, כולל הטלפון. רק שם חובה.' : searching ? 'מה הוא מחפש, בכמה לחיצות. רק שם חובה.' : 'שם וסוג, והשאר מסמנים אחר כך בחלון הפרטים. רק שם חובה.'}>
+    <Modal open={open} onClose={onClose} title={edit ? 'עריכת לקוח' : 'לקוח חדש'} subtitle={edit ? 'כל הפרטים של הלקוח במקום אחד, כולל הטלפון. רק שם חובה.' : searching ? 'מה הוא מחפש, בכמה לחיצות. רק שם חובה.' : owns ? 'הלקוח והנכס שלו, במסך אחד.' : 'שם וסוג, והשאר מסמנים אחר כך בחלון הפרטים. רק שם חובה.'}>
       <form onSubmit={submit} noValidate>
         <div className="modal-body ct-new nc" data-form={edit ? 'edit-client' : 'new-client'}>
           <div className="nc-row">
@@ -387,8 +428,40 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
             </section>
           )}
 
+          {/* prompt 35: the property of a new seller or landlord, the same fields as the property form */}
+          {owns && (
+            <section className="ga nc-prop" aria-label="הנכס של הלקוח" data-client-property>
+              <h3 className="nc-title">הנכס</h3>
+              <p className="nc-prop-note">
+                הנכס נשמר ב-CRM ולא מתפרסם לבד. אפשר גם לשמור רק את הלקוח, בלי נכס.
+              </p>
+              <Fields
+                draft={card}
+                set={(d) => {
+                  if (d.deal) pickType(d.deal === 'rent' ? 'landlord' : 'seller')
+                  else setHome((h) => ({ ...h, ...d }))
+                }}
+                categories
+                full
+                missing={!!miss.kind}
+                missingCoop={!!miss.coop}
+                missingHood={!!miss.hood}
+              />
+              <DescField
+                desc={home.desc}
+                owner={name}
+                onChange={(desc) => {
+                  setHome((h) => ({ ...h, desc }))
+                  if (miss.desc) setMiss((m) => ({ ...m, desc: false }))
+                }}
+                showProblem={!!miss.desc}
+              />
+              <PhotoPicker photos={photos} onChange={setPhotos} />
+            </section>
+          )}
+
           {/* editing a seller, a landlord or one of the office's kinds: the lines their card shows */}
-          {edit && !searching && (
+          {edit && !searching && !linked && (
             <section className="nc-edit-more" aria-label="פרטי הלקוח" data-edit-more>
               <label className="ct-field">
                 <span className="ct-label">תיאור קצר</span>
@@ -435,7 +508,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
         <div className="modal-foot">
           <button className="btn btn-gold" type="submit" data-act={edit ? 'save-client' : 'add-client'}>
             {edit ? <Check /> : <Plus />}
-            {edit ? 'שמירת השינויים' : 'הוספת הלקוח'}
+            {edit ? 'שמירת השינויים' : filled ? 'שמירת הלקוח והנכס' : 'הוספת הלקוח'}
           </button>
           <button className="btn btn-quiet" type="button" onClick={onClose}>
             ביטול
