@@ -175,7 +175,7 @@ for (const [label, vp, phone] of [
     chip: document.querySelector('.agp-chip.is-a')?.textContent.trim(),
   }))
   check(`${tag}: a visible breadcrumb ends with the broker's name`, extra.crumbs.length === 3 && extra.crumbs[2] === 'מאיה לנדאו', extra.crumbs.join(' | '))
-  check(`${tag}: the counters end on the real numbers`, extra.stats.join(',') === '11+,3,3', extra.stats.join(','))
+  check(`${tag}: the counters end on the real numbers`, extra.stats.join(',') === '11+,3,3,3' /* prompt 37: the specialties are counted too */, extra.stats.join(','))
   check(`${tag}: the first chip says the licence is approved`, extra.chip.includes('רישיון מתווך מאושר'), extra.chip)
   check(`${tag}: save-contact button exists`, extra.vcard)
   check(`${tag}: the quick contact bar ${phone ? 'shows on the phone' : 'is hidden on desktop'}`, phone ? extra.bar === 'grid' : extra.bar === 'none', extra.bar)

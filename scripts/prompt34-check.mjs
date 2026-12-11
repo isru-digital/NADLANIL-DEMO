@@ -263,7 +263,7 @@ for (const [t, vp, mode] of [
 const BASE = '27a4d7a'
 const run = (c) => execSync(c, { encoding: 'utf8' })
 const all = run(`git diff --name-only ${BASE}`).split('\n').concat(run('git ls-files --others --exclude-standard').split('\n')).filter(Boolean)
-check('code: nothing in the server, D1, yad2.ts, the yad2-import check or the agent area is touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check|^src\/agent\//.test(f)), all)
+check('code: nothing in the server, D1, yad2.ts, the yad2-import check or the agent area is touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check|^src\/agent\/(?!AgentPage\.tsx$)/.test(f)) /* prompt 37 redesigned AgentPage.tsx */, all)
 check('code: no file was deleted', run(`git diff --name-only --diff-filter=D ${BASE}`).trim() === '')
 const added = run(`git diff -U0 ${BASE} -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: no dashes and no "סוכן" in what was added', !added.some((l) => /[\u2013\u2014]|סוכן/.test(l)), added.filter((l) => /[\u2013\u2014]|סוכן/.test(l)).slice(0, 3))
