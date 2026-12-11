@@ -432,14 +432,16 @@ for (const [t, vp, mode] of VIEWS) {
 check('the page looks the same by day and with the night mode on (its own light palette)', looks['phone day'] === looks['phone night'], [looks['phone day'], looks['phone night']])
 
 // ---------------------------------------------------------------- the code
+// the change of prompt 37 itself: from the commit before it to its own commit (later prompts touch other files)
 const BASE = '7cf9347'
+const DONE = '1e1985b'
 const run = (c) => execSync(c, { encoding: 'utf8' })
-const all = run(`git diff --name-only ${BASE}`).split('\n').concat(run('git ls-files --others --exclude-standard').split('\n')).filter(Boolean)
+const all = run(`git diff --name-only ${BASE} ${DONE}`).split('\n').filter(Boolean)
 const site = all.filter((f) => !f.startsWith('scripts/') && !f.startsWith('_visual/') && f !== 'tsconfig.tsbuildinfo')
 check('code: only the page and its stylesheet were changed on the site', site.every((f) => ['src/agent/AgentPage.tsx', 'src/styles/agent-page.css'].includes(f)), site)
 check('code: the wizard, agentData.ts, the agent area, yad2.ts, the server and D1 are not touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check|AgentWizard|agentData|AgentArea|useAgent|AreasMap|ProfilePreview|AgentTeaser|^src\/styles\/agent\.css$/.test(f)), all)
-check('code: no file was deleted', run(`git diff --name-only --diff-filter=D ${BASE}`).trim() === '')
-const added = run(`git diff -U0 ${BASE} -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
+check('code: no file was deleted', run(`git diff --name-only --diff-filter=D ${BASE} ${DONE}`).trim() === '')
+const added = run(`git diff -U0 ${BASE} ${DONE} -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: no long dashes and no "סוכן" in what was added', !added.some((l) => /[\u2013\u2014]|סוכן/.test(l)), added.filter((l) => /[\u2013\u2014]|סוכן/.test(l)).slice(0, 3))
 const css = readFileSync('src/styles/agent-page.css', 'utf8')
 const moved = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((v) => /\b(width|height|top|left|right|bottom|margin|padding)\b/.test(v))

@@ -1371,12 +1371,24 @@
   }
 }
 @media (max-width: 520px) {
-  /* the second line stays on one line on a phone */
-  .jo-hero h1,
-  .ab-hero h1 {
-    font-size: 9.4vw;
+  /* on a phone the second line breaks into two even lines, so nothing is cut on either side (prompt 38).
+     The size follows the width and meets the wide rule at 520px, with no jump. */
+  .jo-hero h1 {
+    font-size: clamp(34px, 9.4vw, 42px);
+    line-height: 1.08;
   }
   .jo-hero h1 span {
-    white-space: nowrap;
+    max-width: 100%;
+    padding-bottom: 0.34em;
+    text-wrap: balance;
+  }
+  /* the soft stroke sits under all the lines, in the middle */
+  .jo-hero h1 span::after {
+    inset-inline: 0;
+    width: min(56%, 200px);
+    height: 3px;
+    margin-inline: auto;
+    background: linear-gradient(to left, rgb(125 255 194 / 0), rgb(125 255 194 / 0.85), rgb(125 255 194 / 0));
+    transform-origin: center;
   }
 }
