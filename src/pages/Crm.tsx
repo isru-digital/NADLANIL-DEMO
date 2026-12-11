@@ -1,7 +1,7 @@
 import { dealOf } from '../config/deal'
 import { CoopBadge } from '../components/CoopBadge'
 import { CoopField } from '../green/PriceCoop'
-import { hasCoop } from '../config/coop'
+import { coopFits } from '../config/coop'
 import { useEffect, useState } from 'react'
 import type { DragEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -45,14 +45,16 @@ type Kind = 'all' | 'property' | 'client'
 /** The message a CRM item becomes in a given topic. Client name and phone are never part of it. */
 const draftFor = (item: CrmItem, topicId: TopicId, authorId: string): CommunityItem => {
   const base = { id: `m-${item.id}`, topicId, authorId, time: 'עכשיו', likes: 0, comments: [], sourceId: item.id }
-  // a property opened with its owner goes up as full as one that goes up by itself (the street, the kind, the photos)
-  if (topicId === 'coop' && item.hold && crmSlots.postOf) return { ...crmSlots.postOf(item, authorId), id: base.id }
+  // prompt 36: a property the broker put in the CRM goes up full (the street, the kind, the photos), like the post that
+  // went up by itself before; the demo's own cards keep their short post
+  const full = topicId === 'coop' && crmSlots.postOf?.(item, authorId)
+  if (full) return { ...full, id: base.id }
   if (topicId === 'coop') {
     return {
       ...base,
       city: item.city,
       title: item.title,
-      body: 'נכס בבלעדיות אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו קונה מתאים.',
+      body: `נכס בבלעדיות אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו ${dealOf(item) === 'rent' ? 'שוכר' : 'קונה'} מתאים.`,
       image: item.image,
       // city and neighbourhood only: the street and the house number stay in the CRM
       property: { area: item.area, rooms: item.rooms, sqm: item.sqm, deal: dealOf(item), price: item.price, coopPct: item.coopPct, showPrice: true, parking: item.parking, renewal: item.renewal || undefined },
@@ -300,7 +302,7 @@ export default function Crm() {
               <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
-            {isProperty && <CoopBadge pct={it.coopPct} at="line" />}
+            {isProperty && <CoopBadge pct={it.coopPct} at="line" deal={dealOf(it)} />}
             {it.ownerId && crmSlots.Owner ? (
               <crmSlots.Owner item={it} />
             ) : (
@@ -579,7 +581,7 @@ function PublishModal({
       return
     }
     setLeak(false)
-    if (draft.property && !hasCoop(draft.property.coopPct)) {
+    if (draft.property && !coopFits(draft.property.coopPct, dealOf(draft.property))) {
       setCoopMissing(true)
       return
     }
@@ -651,7 +653,7 @@ function PublishModal({
                       )}
                     </fieldset>
                     {/* "עמלת שת"פ" in place of the old "חלוקת עמלה" (22.11.2026); a must, like in the property form */}
-                    <CoopField pct={hasCoop(draft.property.coopPct) ? draft.property.coopPct : null} price={item.price} onPct={(coopPct) => patch({ property: { ...draft.property!, coopPct } })} missing={coopMissing} />
+                    <CoopField rent={dealOf(item) === 'rent'} pct={coopFits(draft.property.coopPct, dealOf(item)) ? draft.property.coopPct : null} price={item.price} onPct={(coopPct) => patch({ property: { ...draft.property!, coopPct } })} missing={coopMissing} />
                   </>
                 )}
 

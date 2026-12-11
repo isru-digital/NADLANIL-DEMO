@@ -4,6 +4,7 @@
 // the owner's page describe a commercial property by its size, not by rooms.
 // Usage: node scripts/categories-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
@@ -99,10 +100,12 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((x) => x.textContent.includes('הוספה ל-CRM')).click())
   await wait(1700)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   b = await board(page)
   const made = b.cards.find((c) => c.title === 'משרד 85 מ"ר בפתח תקווה')
   check(`${d} the new office is on the board, marked "משרד", 85 square metres`, made?.tag === 'משרד' && made.meta.includes('85 מ"ר') && b.chips.includes('מסחרי3') && b.chips.includes('הכול9'), JSON.stringify({ made, chips: b.chips }))
-  check(`${d} it was published by itself, and has the owner link`, await page.evaluate(() => { const c = [...document.querySelectorAll('.kan-card')].find((x) => x.textContent.includes('משרד 85 מ"ר')); return !!c && c.textContent.includes('פורסם בקהילה') && !!c.querySelector('[data-act="owner-link"]') }))
+  check(`${d} it is published after the press (prompt 36), and has the owner link`, await page.evaluate(() => { const c = [...document.querySelectorAll('.kan-card')].find((x) => x.textContent.includes('משרד 85 מ"ר')); return !!c && c.textContent.includes('פורסם בקהילה') && !!c.querySelector('[data-act="owner-link"]') }))
 
   // a business property
   await page.evaluate(() => document.querySelector('[data-act="new-card"]')?.click())

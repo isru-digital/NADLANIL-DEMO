@@ -16,6 +16,7 @@ import { Toggle } from '../components/Toggle'
 import { CityFind } from '../components/CityFind'
 import { PlacePicker } from '../components/PlacePicker'
 import { CoopField, PriceField } from './PriceCoop'
+import { coopFits } from '../config/coop'
 
 /**
  * The fields of a property (prompt 35: moved here from GreenActions as they were, so the new CRM card and a new seller
@@ -284,7 +285,7 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
       {property ? (
         <>
           <PriceField price={num(draft.price)} onPrice={(n) => set({ price: String(n) })} rent={draft.deal === 'rent'} />
-          <CoopField pct={draft.coopPct} price={num(draft.price)} onPct={(coopPct) => set({ coopPct })} missing={missingCoop} />
+          <CoopField pct={draft.coopPct} price={num(draft.price)} onPct={(coopPct) => set({ coopPct })} missing={missingCoop} rent={draft.deal === 'rent'} />
         </>
       ) : (
         <label className="field">
@@ -404,7 +405,7 @@ export function missOf(card: Draft, client: string, photos: string[]): Miss | nu
   // a property needs its kind, and a story needs a picture: said at the field itself, and brought into view
   // the description is read by every broker: one with a phone number or the owner's name in it does not go up
   // prompt 28: and a property is not saved without its neighbourhood (the street stays a choice)
-  const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && card.coopPct === null, desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
+  const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && !coopFits(card.coopPct, card.deal || undefined), desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
   return Object.values(miss).some(Boolean) ? miss : null
 }
 

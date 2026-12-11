@@ -123,7 +123,7 @@ export const crmSlots: {
       today, and the full post it becomes when the broker publishes it */
   Owner?: ComponentType<{ item: import('../data/demo').CrmItem }>
   ownerName?: (item: import('../data/demo').CrmItem) => string | undefined
-  postOf?: (item: import('../data/demo').CrmItem, authorId: string) => import('../data/demo').CommunityItem
+  postOf?: (item: import('../data/demo').CrmItem, authorId: string) => import('../data/demo').CommunityItem | undefined
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
 } = {}

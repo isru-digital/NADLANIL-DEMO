@@ -237,15 +237,9 @@
   height: 17px;
   color: var(--gold-soft);
 }
-/* 0%: the best there is, so the handshake is green and the words are the page's own ink (23.11.2026) */
+/* 0%: the page's own ink; the handshake keeps the fee's gold (prompt 36: no green, red or orange on a fee) */
 .pp-split.is-full {
   color: var(--text);
-}
-.pp-split.is-full svg {
-  color: #0c7f52;
-}
-html[data-mode='night'] .pp-split.is-full svg {
-  color: #4fd3a0;
 }
 .pp-broker {
   display: flex;

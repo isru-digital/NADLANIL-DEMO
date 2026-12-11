@@ -3,6 +3,7 @@
 // on the property's card and in its community post.
 // Usage: node scripts/photos-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -138,6 +139,8 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((b) => b.textContent.includes('הוספה ל-CRM')).click())
   await wait(1700)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   const card = () =>
     page.evaluate(() => {
       const c = [...document.querySelectorAll('.kan-card')].find((x) => x.textContent.includes('דירת 4 חדרים בפתח תקווה'))

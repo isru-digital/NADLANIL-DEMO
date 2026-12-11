@@ -1,7 +1,7 @@
 // Prompt 35 (Itzik 10.12.2026): a new seller or landlord with their property, on one screen. After the name, the phone and
 // the kind come the fields of the property form; a seller is a sale and a landlord a rent by themselves. Saved together,
 // the client's card shows the property and the property's card shows its owner. The property goes up to the community only
-// after "פרסום בקהילה", and the client's name and phone are in no post. A property of the regular form still goes up alone.
+// after "פרסום בקהילה", and the client's name and phone are in no post. Since prompt 36 a property of the regular form waits too.
 // Usage: node scripts/prompt35-check.mjs [outDir]     (BASE_GREEN overrides the address)
 process.env.TZ = 'Asia/Jerusalem'
 import puppeteer from 'puppeteer-core'
@@ -181,7 +181,8 @@ for (const [t, vp, mode] of [
     await type_('.ga [data-f="apt"]', '7')
     await type_('.ga [data-f="sqm"]', '95')
     await type_('.ga [data-f="price"]', price)
-    await tap('.ga [data-slider="coop"] [data-step="more"]')
+    // prompt 36: a rental's fee is a part of a month (half a month here), a sale's a percent
+    await tap(type === 'landlord' ? '.ga [data-month="0.5"]' : '.ga [data-slider="coop"] [data-step="more"]')
     await type_('.ga [data-f="desc-text"]', `דירה של ${NAME}`)
     await tap('[data-act="add-client"]', 900)
     check(`${w}: the client's name in the description stops it`, !!(await text('[data-err="desc"]')))
@@ -276,7 +277,8 @@ for (const [t, vp, mode] of [
   await tap('.ga [data-slider="coop"] [data-step="more"]')
   await tap('.ga .ga-go', 1300)
   const s9 = await state()
-  check(`${t}: a property of the regular form still goes up by itself`, !s9.crm[0].hold && s9.items.some((i) => i.sourceId === s9.crm[0].id))
+  // prompt 36: the regular form does not publish by itself any more either
+  check(`${t}: a property of the regular form waits for "פרסום בקהילה" too (prompt 36)`, s9.crm[0].kind === 'property' && !s9.items.some((i) => i.sourceId === s9.crm[0].id))
   if (!once) {
     once = true
     const r = await page.evaluate(async (base) => {

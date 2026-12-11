@@ -586,6 +586,20 @@ html[data-mode='night'] .pf-upload {
   border-radius: 16px;
   background: color-mix(in srgb, #c62828 7%, transparent);
 }
+/* prompt 36: a rental's fee, a part of one month: three buttons in one row, big enough for a thumb */
+.pf-months {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pf-months .pf-full {
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: 8px;
+}
+.pf-months .pf-full[aria-pressed='true'] {
+  padding-inline: 7px;
+}
 
 /* the price: one box, the amount is typed into it (22.11.2026, in place of the slider) */
 .pf-amount {
@@ -851,22 +865,24 @@ html[dir='ltr'] .ss-marks span {
   gap: 5px;
   padding: 6px 12px;
   border-radius: 10px;
-  background: #c62828;
-  color: #fff;
+  /* prompt 36: one gold tag for every fee, by day and by night (dark gold on cream reads at about 7 to 1) */
+  border: 1px solid #b8913f;
+  background: #fbf4e3;
+  color: #6a4b12;
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
 }
-/* 0%: nothing is asked of the broker who brings a buyer, which is the best there is, so it is light and green */
-.coop-badge.is-full {
-  background: #c8f0dc;
-  color: #06452c;
+.coop-badge .coop-ico {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #9a7428;
 }
-html[data-mode='night'] .coop-badge.is-full {
-  background: #a9e9cc;
-  color: #04301e;
+html[data-mode='night'] .coop-badge {
+  border-color: #d3b065;
 }
 /* on a photo: in its corner, away from the price tag, with a shadow that lifts it off any picture. The corner
    holds the fee and, on the demo's sample properties, the "דוגמה" tag under it (23.11.2026) */
@@ -881,9 +897,7 @@ html[data-mode='night'] .coop-badge.is-full {
   pointer-events: none;
 }
 .coop-badge.is-photo {
-  box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.9),
-    0 10px 24px -8px rgb(0 0 0 / 0.55);
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.55);
 }
 .coop-wrap.is-line {
   display: inline-flex;
@@ -897,6 +911,7 @@ html[data-mode='night'] .coop-badge.is-full {
 /* "דוגמה": a quiet grey tag, never the colour of a fee, so a sample property of the demo is never taken for a
    property of a real broker */
 .coop-badge.is-sample {
+  border-color: transparent;
   background: #e4e9e7;
   color: #37474f;
   font-weight: 700;

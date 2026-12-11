@@ -10,6 +10,7 @@
 //   and by day and by night every word, chip and label can be read. Nothing here touches a server. Saves screenshots.
 // Usage: node scripts/places-check.mjs [outDir]     (BASE_GREEN overrides the address; ONLY=phone|desktop)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -259,6 +260,8 @@ for (const [dev, vp] of DEVICES) {
   await t.click('.ga [data-slider="coop"] [data-step="more"]')
   await t.click('.ga-go')
   await wait(1200)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   await page.$eval('[data-act="close-match"]', (b) => b.click()).catch(() => {})
   const kept = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('brokers-demo-state-v5') ?? '{}')

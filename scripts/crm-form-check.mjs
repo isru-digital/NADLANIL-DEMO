@@ -6,6 +6,7 @@
 // Usage: node scripts/crm-form-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
 import { mkdirSync } from 'node:fs'
+import { publishSaved } from './publish-saved.mjs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/crm-form'
@@ -169,6 +170,8 @@ for (const [tag, vp] of [
   // ---- save
   await click('.ga-go')
   await wait(900)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   // the new property goes up to the community, and the match screen comes up (scripts/match-check.mjs): closed here
   await page.waitForSelector('[data-match-screen]', { visible: true, timeout: 3000 }).catch(() => {})
   await page.$eval('[data-act="close-match"]', (b) => b.click()).catch(() => {})

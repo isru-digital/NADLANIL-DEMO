@@ -60,6 +60,9 @@ const options = await page.evaluate(() => [...document.querySelectorAll('.topic-
 check('property offers the right topics', options.join('|') === 'נכסים לשיתוף פעולה|מתווך בעיר אחרת', options.join('|'))
 check('preview shows the property', (await text('.publish-preview')).includes('דירת 4 חדרים חדשה'))
 check('preview hides the client name', !(await text('.publish-preview')).includes('אורי ב.'))
+// the fee is a must since 22.11.2026 (prompt 36: the script picks one, the site is as it was): one step up, 0.05%
+await page.$eval('.modal [data-slider="coop"] [data-step="more"]', (b) => b.click())
+await wait(300)
 await clickText('.modal button', 'אישור ופרסום')
 await wait(2600)
 await shot('03-published-with-match')

@@ -21,6 +21,7 @@ import { closestKind, oneKind } from '../config/propertyTypes'
 import { Toggle } from '../components/Toggle'
 import CommunityCard from '../components/CommunityCard'
 import { topicById } from '../config/topics'
+import { coopFits } from '../config/coop'
 import { DescField, Fields, cardToItem, emptyDraft, missOf, num, showMiss } from './PropertyFields'
 import type { Draft, Miss } from './PropertyFields'
 import '../styles/green-actions.css'
@@ -210,12 +211,12 @@ export default function GreenActions() {
     // a client who is looking also joins the clients table (the board holds properties only)
     if (item.kind === 'client') clientActions.add({ name: item.client, type: 'buyer', phone: '', about: item.title, cities: [item.city], rooms: Math.round(rooms) || 0, sum: item.price, crmId: item.id })
     close()
-    toast(item.kind === 'client' ? 'הלקוח נוסף לטבלת הלקוחות' : `הכרטיס נוסף ל-CRM, והנכס פורסם בקהילה באזור ${item.city}`)
+    toast(item.kind === 'client' ? 'הלקוח נוסף לטבלת הלקוחות' : 'הנכס נשמר ב-CRM. מפרסמים בקהילה בלחיצה על "פרסום בקהילה"')
   }
 
   const publishWa = () => {
     if (!waDraft) return
-    if (waDraft.kind === 'property' && (!waDraft.deal || waDraft.coopPct === null)) {
+    if (waDraft.kind === 'property' && (!waDraft.deal || !coopFits(waDraft.coopPct, waDraft.deal))) {
       setWaMiss(true)
       const first = waDraft.deal ? '.ga [data-f="coop"]' : '.ga [data-f="deal"]'
       window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)

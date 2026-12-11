@@ -1,7 +1,7 @@
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Check, Handshake, X } from 'lucide-react'
 import { SnapSlider } from '../components/SnapSlider'
-import { COOP_STOPS, PRICE_LIKELY_LOW, PRICE_TYPED_MAX, coopAmount, coopStop, coopText, priceCaret, priceDigits, priceGroups, priceWords, shekels } from '../config/coop'
+import { COOP_STOPS, RENT_COOP_STOPS, coopFits, coopShekels, monthText, PRICE_LIKELY_LOW, PRICE_TYPED_MAX, coopAmount, coopStop, coopText, priceCaret, priceDigits, priceGroups, priceWords, shekels } from '../config/coop'
 import '../styles/post-form.css'
 
 /**
@@ -98,16 +98,52 @@ export function PriceField({ price, onPrice, rent = false }: { price: number; on
  * "עמלת שת"פ" (Itzik 22.11.2026), a must: how much of the price the broker who brings the buyer earns, 0% to 1% in
  * steps of 0.05%. The percent is big; under it, what it is in shekels at this price. null = not chosen yet.
  */
-export function CoopField({ pct, price, onPct, missing }: { pct: number | null; price: number; onPct: (p: number) => void; missing?: boolean }) {
-  const chosen = pct !== null
+/* prompt 36: `rent` = a rental. Its fee is a part of one month's rent, half a month at most, picked from three buttons */
+export function CoopField({ pct, price, onPct, missing, rent = false }: { pct: number | null; price: number; onPct: (p: number) => void; missing?: boolean; rent?: boolean }) {
+  // a percent chosen for a sale is not a part of a month: after the deal changed, it is chosen again
+  const chosen = pct !== null && coopFits(pct, rent ? 'rent' : 'sale')
   const full = pct === 0
   const line = !chosen
-    ? 'כמה ירוויח המתווך שיביא קונה, באחוזים מהמחיר.'
+    ? rent
+      ? 'כמה ירוויח המתווך שיביא שוכר: חלק מחודש שכירות אחד, עד חצי חודש.'
+      : 'כמה ירוויח המתווך שיביא קונה, באחוזים מהמחיר.'
     : full
       ? 'אין תשלום בין המתווכים: כל אחד מקבל את העמלה מהלקוח שלו.'
       : price > 0
-        ? `בנכס של ${shekels(price)} זה בערך ${shekels(coopAmount(price, pct))}`
+        ? rent
+          ? `בשכירות של ${shekels(price)} לחודש זה בערך ${shekels(coopShekels(price, pct, 'rent'))}`
+          : `בנכס של ${shekels(price)} זה בערך ${shekels(coopAmount(price, pct))}`
         : 'בוחרים מחיר, ונראה כאן כמה זה בשקלים.'
+  if (rent)
+    return (
+      <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}`} data-f="coop" data-coop-unit="month">
+        <span className="field-label">
+          עמלת שת"פ <b className="pf-must">חובה</b>
+        </span>
+        <strong className={`pf-big is-coop${chosen ? '' : ' is-empty'}`} data-coop-show aria-live="polite">
+          {!chosen ? 'בוחרים חלק מחודש' : full ? 'שת"פ מלא' : monthText(pct)}
+        </strong>
+        <div className="pf-months" role="group" aria-label="עמלת שת״פ, חלק מחודש שכירות אחד">
+          {RENT_COOP_STOPS.map((m) => {
+            const on = chosen && pct === m
+            return (
+              <button key={m} type="button" className="pf-full" aria-pressed={on} onClick={() => onPct(m)} data-act={m === 0 ? 'coop-full' : undefined} data-month={m}>
+                {on ? <Check aria-hidden data-mark="on" /> : <Handshake aria-hidden data-mark="off" />}
+                {m === 0 ? 'שת"פ מלא' : monthText(m)}
+              </button>
+            )
+          })}
+        </div>
+        <small className="pf-hint num" data-coop-line>
+          {line}
+        </small>
+        {missing && !chosen && (
+          <em className="pf-err" role="alert" data-err="coop">
+            בוחרים עמלת שת"פ לפני השמירה. אפשר גם שת"פ מלא.
+          </em>
+        )}
+      </div>
+    )
   return (
     <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}`} data-f="coop">
       <span className="field-label">

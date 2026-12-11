@@ -85,7 +85,7 @@ for (const [label, vp, phone] of [
   await clickText(page, '.ga-go', 'הוספה ל-CRM')
   await wait(1200)
   let st = await page.evaluate(() => ({ n: document.querySelectorAll('.kan-card').length, first: document.querySelector('.kan-card h3')?.textContent, text: document.querySelector('.kan-flat, .kanban')?.textContent ?? '', modal: !!document.querySelector('.modal') }))
-  check(`${tag}: the new card enters the board`, st.n === before + 1 && st.text.includes('דירת 4 חדרים בפתח תקווה') && !st.modal && (await toast(page)).includes('הכרטיס נוסף'), JSON.stringify({ n: st.n, before, first: st.first }))
+  check(`${tag}: the new card enters the board`, st.n === before + 1 && st.text.includes('דירת 4 חדרים בפתח תקווה') && !st.modal && (await toast(page)).includes('הנכס נשמר ב-CRM') /* prompt 36: saved, not published */, JSON.stringify({ n: st.n, before, first: st.first }))
   await shot('2-card-added')
   await page.reload({ waitUntil: 'load' })
   await wait(1400)

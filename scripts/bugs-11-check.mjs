@@ -10,6 +10,7 @@
 //    that keeps the number on the client's card; the same on the client's own window.
 // Usage: node scripts/bugs-11-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -74,6 +75,15 @@ for (const dev of [
       return windowUp()
     }
 
+    // prompt 36: a property goes up only after "פרסום בקהילה" and the confirm, so the card that was put in the
+    // browser's memory is sent up as a broker does it, and the window is looked for right after
+    const up = async (id) => {
+      await enter('/app/crm?v=properties')
+      await publishSaved(page, green, id)
+      await wait(1500)
+      return windowUp()
+    }
+
     // ================================================================ 1. the match window, once
     if (mode === 'day') {
       check(`${tag}: 1. a plain entry opens no match window`, (await enter()) === null)
@@ -86,7 +96,7 @@ for (const dev of [
         s.crm.unshift({ ...base, id: 'own-none', title: 'דירת בדיקה בקרית שמונה', city: 'קרית שמונה', area: 'קרית שמונה', neighborhood: undefined, street: undefined, image: undefined, images: undefined })
         localStorage.setItem(key, JSON.stringify(s))
       }, STATE)
-      const first = await enter()
+      const first = await up('own-none')
       check(`${tag}: 1. a new property with no match: "אין עדיין התאמה" comes up`, first === 'אין עדיין התאמה', first)
       await shot('1-no-match-window')
       await page.evaluate(() => document.querySelector('[data-act="ok-none"]').click())
@@ -109,7 +119,7 @@ for (const dev of [
         s.items = s.items.filter((i) => i.sourceId !== 'own-none')
         localStorage.setItem(key, JSON.stringify(s))
       }, STATE)
-      check(`${tag}: 1. the same property published again: the window stays closed`, (await enter()) === null)
+      check(`${tag}: 1. the same property published again: the window stays closed`, (await up('own-none')) === null)
 
       // the cause: photos that fill the storage. Three photos of 1.4 MB each on one property, written the way the
       // site keeps them now (the first photo once). With the photo of the post as well, as it was kept before, the
@@ -121,7 +131,7 @@ for (const dev of [
         s.crm.unshift({ ...base, id: 'own-big', title: 'דירה עם תמונות כבדות במטולה', city: 'מטולה', area: 'מטולה', neighborhood: undefined, street: undefined, image: '@first-photo', images: [photo(1), photo(2), photo(3)] })
         localStorage.setItem(key, JSON.stringify(s))
       }, STATE)
-      const big = await enter()
+      const big = await up('own-big')
       check(`${tag}: 1. a property with heavy photos: the window comes up once`, big === 'אין עדיין התאמה', big)
       await page.evaluate(() => document.querySelector('[data-act="close-match"]').click())
       await wait(600)
@@ -156,7 +166,7 @@ for (const dev of [
         localStorage.setItem(key, JSON.stringify(s))
         return { city: q.cities[0], seeker: seeker.id }
       }, STATE)
-      const hit = await enter()
+      const hit = await up('own-fit')
       check(`${tag}: 1. a property that fits a buyer in the community: a match window comes up`, !!made && /^נמצא/.test(hit ?? ''), { made, hit })
       await shot('1-match-window')
       await page.evaluate(() => document.querySelector('[data-act="close-match"]').click())
@@ -168,7 +178,7 @@ for (const dev of [
         s.items = s.items.filter((i) => i.sourceId !== 'own-fit')
         localStorage.setItem(key, JSON.stringify(s))
       }, STATE)
-      check(`${tag}: 1. the same property published again with the same match: nothing comes up`, (await enter()) === null)
+      check(`${tag}: 1. the same property published again with the same match: nothing comes up`, (await up('own-fit')) === null)
       // a new buyer of another broker that fits: a new match, shown once
       await page.evaluate(
         (key, seekerId) => {
@@ -182,7 +192,7 @@ for (const dev of [
         STATE,
         made?.seeker,
       )
-      const again = await enter()
+      const again = await up('own-fit')
       check(`${tag}: 1. a new match for that property is shown, the one new match alone`, again === 'נמצאה התאמה אחת!', again)
       await page.evaluate(() => document.querySelector('[data-act="close-match"]').click())
       await wait(500)

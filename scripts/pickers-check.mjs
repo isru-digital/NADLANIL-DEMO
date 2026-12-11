@@ -3,6 +3,7 @@
 // Anything new is saved in the CRM too. The community never gets the street, the house number, a name or a phone.
 // Usage: node scripts/pickers-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
@@ -135,6 +136,8 @@ for (const [tag, vp] of [
   await wait(200)
   await tap(page, '.ga-go')
   await wait(1500)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   s = await store(page)
   const card = s.crm.find((c) => c.street === 'סמטת הכרמים')
   post = card && s.items.find((it) => it.sourceId === card.id)

@@ -18,8 +18,6 @@ import '../styles/owner.css'
 
 /** The properties the demo starts with. Anything else in the CRM was put there by the broker. */
 const seed = new Set([...crmItems.map((x) => x.id), ...commercialSeedIds])
-/** Being published right now (the store updates a moment later). */
-const pending = new Set<string>()
 
 /**
  * What the community sees of a property: the property itself and a fixed line. The owner's name, the owner's phone
@@ -55,22 +53,21 @@ export const postOf = (item: CrmItem, authorId: string): CommunityItem => {
   }
 }
 
+/** prompt 36: the full post of a property the broker put in the CRM; the demo's own cards keep their short one */
+export const fullPostOf = (item: CrmItem, authorId: string) => (seed.has(item.id) ? undefined : postOf(item, authorId))
+
 /**
- * Every property the broker puts in the CRM (the new card form, the pull from Yad2, the first property of the
- * joining steps) goes up to the community by itself, in the property's own area. Renders nothing.
- * Not a property that was opened together with its owner (prompt 35, `hold`): it waits for "פרסום בקהילה".
+ * Until prompt 35 every property the broker put in the CRM went up to the community by itself. Since prompt 36
+ * (Itzik 11.12.2026) none does: a property is kept in the CRM and goes up only when the broker presses "פרסום בקהילה"
+ * and confirms. What is left here dates the posts that are already up, for the owner's link. Renders nothing.
  */
 export function AutoPublish() {
-  const { crm, publishedIds, addItem } = useStore()
+  const { crm, publishedIds } = useStore()
   useEffect(() => {
     crm.forEach((item) => {
-      if (item.kind !== 'property') return
-      if (publishedIds[item.id]) return ownerActions.stamp(item.id)
-      if (item.hold || seed.has(item.id) || pending.has(item.id)) return
-      pending.add(item.id)
-      addItem(postOf(item, CURRENT_BROKER_ID), item.id)
+      if (item.kind === 'property' && publishedIds[item.id]) ownerActions.stamp(item.id)
     })
-  }, [crm, publishedIds, addItem])
+  }, [crm, publishedIds])
   return null
 }
 
@@ -82,11 +79,10 @@ export function AutoPublishNote() {
         <Megaphone />
       </span>
       <span>
-        <strong>כל נכס שעולה ל-CRM מתפרסם אוטומטית בקהילה, באזור של הנכס</strong>
+        <strong>נכס חדש נשמר ב-CRM ועולה לקהילה רק אחרי לחיצה על "פרסום בקהילה"</strong>
         <small>
           <Lock /> שם בעל הנכס, הטלפון שלו וההערות הפנימיות לא מתפרסמים אף פעם.
         </small>
-        <small data-note="hold">נכס שנפתח יחד עם מוכר או משכיר מתפרסם רק אחרי לחיצה על "פרסום בקהילה".</small>
       </span>
     </div>
   )

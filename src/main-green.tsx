@@ -50,7 +50,7 @@ import FeedWelcome from './community/FeedWelcome'
 import { CATEGORIES, CommercialSeed, cardKind, categoryOf } from './crm/categories'
 import { hasRooms } from './config/propertyTypes'
 import OwnerPage from './owner/OwnerPage'
-import { AutoPublish, AutoPublishNote, OwnerLinkButton, postOf } from './owner/OwnerPublish'
+import { AutoPublish, AutoPublishNote, OwnerLinkButton, fullPostOf } from './owner/OwnerPublish'
 import MatchMoment from './community/MatchMoment'
 import { OWNER_PATH, ownerActions } from './owner/ownerLink'
 import { clientActions, clientById } from './crm/clients'
@@ -110,7 +110,7 @@ registerCrm({
   ),
 })
 // a property opened together with its owner: not published by itself, and each card opens the other (prompt 35)
-registerCrm({ Owner: OwnerOfProperty, ownerName: (item) => clientById(item.ownerId)?.name, postOf })
+registerCrm({ Owner: OwnerOfProperty, ownerName: (item) => clientById(item.ownerId)?.name, postOf: fullPostOf })
 // a property is a private home, an office or a business property: picked when it is opened, shown and filtered on the board
 registerCrm({ categories: CATEGORIES.map(({ id, label }) => ({ id, label })), categoryOf, kindOf: cardKind, noRooms: (item) => !hasRooms(categoryOf(item), cardKind(item)) })
 // the community's properties have no stages: one list of cards (Itzik 17.11.2026)

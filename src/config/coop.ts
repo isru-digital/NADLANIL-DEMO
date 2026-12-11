@@ -62,6 +62,25 @@ export const coopAmount = (price: number, pct: number) => Math.round((price * pc
 /** is this a fee that was really chosen (a number from 0 to 1)? A property from before has none. */
 export const hasCoop = (pct: unknown): pct is number => typeof pct === 'number' && Number.isFinite(pct) && pct >= 0 && pct <= COOP_MAX
 
+/* ---------------------------------------------------------------- the fee of a rental (prompt 36) */
+
+/**
+ * In a rental the fee is not a percent of the price: it is a part of one month's rent, half a month at most
+ * (Itzik 11.12.2026). It is kept in the same field as a sale's percent, as the part of the month (0, 0.25, 0.5), so the
+ * feed's "שת"פ מלא" filter and every post read it as they did. What it means is told by the deal.
+ */
+export const RENT_COOP_STOPS = [0, 0.25, 0.5]
+export const RENT_COOP_MAX = 0.5
+/** "רבע חודש", "חצי חודש" */
+export const monthText = (part: number) => (part === 0.5 ? 'חצי חודש' : part === 0.25 ? 'רבע חודש' : '')
+/** a fee that fits its deal: a part of a month in a rental, a percent from 0 to 1 in a sale */
+export const coopFits = (pct: unknown, deal?: string): pct is number =>
+  deal === 'rent' ? typeof pct === 'number' && RENT_COOP_STOPS.includes(pct) : hasCoop(pct)
+/** the fee as it is said on a tag: "0.5%" in a sale, "חצי חודש" in a rental */
+export const coopShort = (pct: number, deal?: string) => (deal === 'rent' ? monthText(pct) : coopText(pct))
+/** the fee in shekels, about: in a rental a part of one month (rounded to 10 ₪), in a sale a part of the price */
+export const coopShekels = (price: number, pct: number, deal?: string) => (deal === 'rent' ? Math.round((price * pct) / 10) * 10 : coopAmount(price, pct))
+
 /* ------------------------------------------------- the ladder of the filter's slider (Itzik 23.11.2026) */
 
 /**

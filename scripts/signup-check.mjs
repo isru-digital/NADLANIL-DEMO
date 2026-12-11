@@ -5,6 +5,7 @@
 // Needs:  server/ -> npx wrangler dev --port 8787 --local      and the site's dev server on :5240
 // Usage: node scripts/signup-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
@@ -203,6 +204,8 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await page.evaluate(() => [...document.querySelectorAll('.ga-go')].find((x) => x.textContent.includes('הוספה ל-CRM')).click())
   await wait(1600)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   const mine = await page.evaluate(() => ({ cards: [...document.querySelectorAll('.kan-card h3')].map((h) => h.textContent.trim()), published: document.body.innerText.includes('פורסם בקהילה') }))
   check(`${d} a property he uploads lands on his own board`, mine.cards.length === 1 && mine.cards[0].includes('פתח תקווה') && mine.published, JSON.stringify(mine))
   await shot('7-his-property')

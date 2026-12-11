@@ -14,6 +14,7 @@
 // Against the LOCAL test server (real sessions, a real approval) and the green dev server; saves screenshots.
 // Usage: node scripts/real-name-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
@@ -336,6 +337,8 @@ for (const [dev, vp] of [
       await pickHood(page) // prompt 28: a property is saved with its neighbourhood
       await clickText(page, '.ga-go', 'הוספה ל-CRM')
       await wait(1600)
+      // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+      await publishSaved(page, green)
       await open(page, '/app/crm', 1500)
       await clickText(page, '.seg .seg-btn', 'נכסים')
       await wait(500)

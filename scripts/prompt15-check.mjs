@@ -6,6 +6,7 @@
 //    "הוסף טלפון" stays for a client with no phone.
 // Usage: node scripts/prompt15-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved, closeMatch } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
@@ -193,6 +194,8 @@ for (const dev of [
     await pickHood(page) // prompt 28: a property is saved with its neighbourhood
     await click('.ga-go')
     await wait(1100)
+    // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+    await publishSaved(page, green)
     await page.$eval('[data-act="close-match"]', (b) => b.click()).catch(() => {})
     await wait(500)
     const st = await state()
@@ -264,6 +267,11 @@ for (const dev of [
     })
     await page.goto(green + '/app/crm?v=properties', { waitUntil: 'networkidle0' })
     await wait(1300)
+    // prompt 36: a record put in the browser's memory goes up as every property does, after the press
+    for (const id of ['multi-a', 'multi-b']) {
+      await publishSaved(page, green, id)
+      await closeMatch(page)
+    }
     const st2 = await state()
     const posts = ['multi-a', 'multi-b'].map((id) => st2.items?.find((it) => it.sourceId === id)?.property?.kind ?? null)
     const tags = await page.evaluate(() => [...document.querySelectorAll('[data-kind]')].map((x) => x.dataset.kind))

@@ -15,6 +15,7 @@
 // Usage: node scripts/post-form-check.mjs [outDir]     (BASE_GREEN overrides the address; ONLY=phone|desktop)
 import puppeteer from 'puppeteer-core'
 import { pickHood } from './pick-hood.mjs'
+import { publishSaved } from './publish-saved.mjs'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
@@ -112,6 +113,7 @@ const saveCard = async (t) => {
   await pickHood(t.page) // prompt 28: a property is saved with its neighbourhood
   await t.click('.ga-go')
   await wait(900)
+  await publishSaved(t.page, green) // prompt 36: it goes up only after "פרסום בקהילה" and the confirm
 }
 /** my post in the room of properties, by its title */
 const myPost = (page, title) =>
@@ -460,7 +462,7 @@ for (const [dev, vp] of DEVICES) {
   }, post?.id)
   check(`${dev}: the post says "עמלת שת"פ 0.5%" in red (no photo here: in the line of facts), and "חלוקת עמלה" is nowhere in the feed`, feedCoop.tag === 'עמלת שת"פ 0.5%' && feedCoop.line && feedCoop.old === false, feedCoop)
   await t.shot(`${dev}-7-post-in-feed`)
-  // 0% is not "nothing": it is said in words, in light green, and never in the red of a fee (Itzik 23.11.2026)
+  // 0% is not "nothing": it is said in words (Itzik 23.11.2026). Prompt 36: in the one gold tag of every fee, never red
   const setCoop = async (pct) => {
     await page.evaluate(
       (id, p) => {
@@ -485,7 +487,7 @@ for (const [dev, vp] of DEVICES) {
     return { text: b.textContent.replace(/\s+/g, ' ').trim(), full: b.classList.contains('is-full'), bg: css.backgroundColor, said: b.dataset.coop }
   }, post?.id)
   const fullInk = await t.contrast(`#ci-${post?.id} .coop-badge`)
-  check(`${dev}: a property with 0% says "שת"פ מלא" in a light green, not "0%" in red, and can be read`, fullTag?.text === 'שת"פ מלא' && fullTag.full && fullTag.said === '0' && fullTag.bg === 'rgb(200, 240, 220)' && fullInk >= 4.5, { fullTag, fullInk })
+  check(`${dev}: a property with 0% says "שת"פ מלא" in the gold tag (prompt 36), not "0%" in red, and can be read`, fullTag?.text === 'שת"פ מלא' && fullTag.full && fullTag.said === '0' && fullTag.bg === 'rgb(251, 244, 227)' && fullInk >= 4.5, { fullTag, fullInk })
   await t.shot(`${dev}-7b-coop-full`)
   await setCoop(0.5)
   // what is kept of the post itself (this is all another broker's browser would ever get)
@@ -829,7 +831,7 @@ for (const [dev, vp] of DEVICES) {
   await page.evaluate((id) => document.getElementById(`ci-${id}`)?.scrollIntoView({ block: 'center' }), garden.id)
   await wait(500)
   const feedTag = await tagOnPhoto(page, `#ci-${garden.id} .coop-badge`)
-  check(`${dev}: on the post's photo the red tag "עמלת שת"פ 1%" sits in the corner, not over the price tag, and covers little of the picture`, feedTag && feedTag.text === 'עמלת שת"פ 1%' && feedTag.inside && feedTag.corner && !feedTag.overPrice && feedTag.share < 8 && feedTag.font >= 13 && feedTag.bg === 'rgb(198, 40, 40)', feedTag)
+  check(`${dev}: on the post's photo the gold tag (prompt 36, no longer red) "עמלת שת"פ 1%" sits in the corner, not over the price tag, and covers little of the picture`, feedTag && feedTag.text === 'עמלת שת"פ 1%' && feedTag.inside && feedTag.corner && !feedTag.overPrice && feedTag.share < 8 && feedTag.font >= 13 && feedTag.bg === 'rgb(251, 244, 227)', feedTag)
   await t.shot(`${dev}-17-coop-on-photo`)
   await page.goto(`${green}/app/property/${garden.id}`, { waitUntil: 'networkidle0' })
   await wait(700)
@@ -919,6 +921,8 @@ for (const [dev, vp] of DEVICES) {
   await page.evaluate(() => [...document.querySelectorAll('.ga [aria-label="תוספות"] .ga-pick')].find((b) => b.textContent.trim() === 'מעלית').click())
   await pickHood(t.page) // prompt 28: a property is saved with its neighbourhood
   await t.click('.ga-go')
+  await wait(900)
+  await publishSaved(page, green) // prompt 36
   await page.waitForSelector('[data-match-screen]', { visible: true, timeout: 6000 }).catch(() => {})
   await wait(1500)
   const mm = await page.evaluate(() => ({ open: !!document.querySelector('[data-match-screen]'), mine: document.querySelector('.mm-meet-card.is-mine .coop-badge')?.textContent.replace(/\s+/g, ' ').trim() ?? null, price: document.querySelector('.mm-meet-card.is-mine strong')?.textContent.trim() }))

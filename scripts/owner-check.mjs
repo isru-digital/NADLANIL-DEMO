@@ -3,6 +3,7 @@
 // deal room tool is called "טינדר של הדירות".
 // Usage: node scripts/owner-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { publishSaved } from './publish-saved.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
@@ -53,7 +54,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await wait(1600)
   await propsTab(page)
   let st = await page.evaluate(() => ({ note: document.querySelector('[data-note="auto-publish"]')?.textContent.replace(/\s+/g, ' ').trim() ?? '', sw: !!document.querySelector('.auto-bar'), links: document.querySelectorAll('[data-act="owner-link"]').length }))
-  check(`${d} the board says every property goes up to the community by itself, and that the owner's details never do`, st.note.includes('מתפרסם אוטומטית בקהילה, באזור של הנכס') && st.note.includes('שם בעל הנכס, הטלפון שלו וההערות הפנימיות לא מתפרסמים אף פעם') && !st.sw, st.note)
+  check(`${d} the board says a property goes up only after "פרסום בקהילה" (prompt 36), and that the owner's details never do`, st.note.includes('נכס חדש נשמר ב-CRM ועולה לקהילה רק אחרי לחיצה על "פרסום בקהילה"') && st.note.includes('שם בעל הנכס, הטלפון שלו וההערות הפנימיות לא מתפרסמים אף פעם') && !st.sw, st.note)
   check(`${d} a property that was not published has no owner link yet`, st.links === 0, String(st.links))
 
   // ---- 2. a new property, with an owner's name in the card
@@ -73,11 +74,13 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await pickHood(page) // prompt 28: a property is saved with its neighbourhood
   await clickText(page, '.ga-go', 'הוספה ל-CRM')
   await wait(1600)
+  // prompt 36: it goes up only after "פרסום בקהילה" and the confirm, as a broker does it now
+  await publishSaved(page, green)
   st = await page.evaluate((owner) => {
     const card = [...document.querySelectorAll('.kan-card')].find((c) => c.textContent.includes('דירת 4 חדרים בפתח תקווה'))
     return { card: !!card, owner: card?.textContent.includes(owner), published: card?.textContent.includes('פורסם בקהילה'), link: !!card?.querySelector('[data-act="owner-link"]'), toast: document.querySelector('.toast')?.textContent ?? '' }
   }, OWNER)
-  check(`${d} a new property is on the board, already published, with the owner link on its card`, st.card && st.owner && st.published && st.link, JSON.stringify(st))
+  check(`${d} a new property is on the board, published after the press, with the owner link on its card`, st.card && st.owner && st.published && st.link, JSON.stringify(st))
   await shot('1-board-published')
 
   // ---- 3. in the community: in the property's city, and nothing of the owner
@@ -156,8 +159,14 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await page.evaluate(() => document.querySelector('[data-act="take"]').click())
   await wait(1500)
   await propsTab(page)
+  // prompt 36: what is pulled from Yad2 waits for "פרסום בקהילה" as well, so each one is sent up by the press
+  for (const id of await page.evaluate(() => JSON.parse(localStorage.getItem('brokers-demo-state-v5')).crm.filter((c) => ['דירת 3 חדרים בקומה שנייה', 'דירת 5 חדרים עם מחסן'].some((t) => c.title.includes(t))).map((c) => c.id))) {
+    await publishSaved(page, green, id)
+    await page.evaluate(() => document.querySelector('[data-act="close-match"], [data-act="ok-none"]')?.click())
+    await wait(400)
+  }
   st = await page.evaluate(() => ['דירת 3 חדרים בקומה שנייה', 'דירת 5 חדרים עם מחסן'].map((t) => { const c = [...document.querySelectorAll('.kan-card')].find((x) => x.textContent.includes(t)); return !!c && c.textContent.includes('פורסם בקהילה') && !!c.querySelector('[data-act="owner-link"]') }))
-  check(`${d} properties pulled from Yad2 are published too, each with its owner link`, st.every(Boolean), JSON.stringify(st))
+  check(`${d} properties pulled from Yad2 are published after the press, each with its owner link`, st.every(Boolean), JSON.stringify(st))
   await page.goto(green + '/app/community?topic=coop', { waitUntil: 'load' })
   await wait(1800)
   // read the posts' own titles (a card still sliding in may not be in the page's visible text yet)

@@ -14,7 +14,7 @@ import { IconHome } from './KhIcons'
 import { propertyKind } from './match'
 import { fullAddress, streetOf } from './place'
 import { CoopBadge } from '../components/CoopBadge'
-import { coopAmount, coopText, hasCoop, shekels } from '../config/coop'
+import { coopFits, coopShekels, coopText, monthText, shekels } from '../config/coop'
 import '../styles/property.css'
 import '../styles/post-form.css'
 import '../styles/crm-15.css'
@@ -127,7 +127,7 @@ export default function PropertyPage() {
               </>
             )}
             <span className={`pp-deal${rent ? ' is-rent' : ''}`}>{rent ? 'להשכרה' : 'למכירה'}</span>
-            <CoopBadge pct={p.coopPct} sample={p.sample} />
+            <CoopBadge pct={p.coopPct} sample={p.sample} deal={dealOf(p)} />
           </div>
           {photos.length > 1 && (
             <div className="pp-thumbs" role="group" aria-label="בחירת תמונה">
@@ -202,7 +202,7 @@ export default function PropertyPage() {
             <p className="pp-body">{item.body}</p>
           )}
           {/* "עמלת שת"פ" took the place of the old "חלוקת עמלה": what working together earns, in shekels too */}
-          {hasCoop(p.coopPct) && (
+          {coopFits(p.coopPct, dealOf(p)) && (
             <p className={`pp-split${p.coopPct === 0 ? ' is-full' : ''}`} data-coop-line>
               <Handshake />
               {/* one run of words, so the comma sits right after the percent */}
@@ -212,13 +212,17 @@ export default function PropertyPage() {
                 </span>
               ) : (
                 <span>
-                  עמלת שת"פ{' '}
+                  {rent ? 'שת"פ: ' : 'עמלת שת"פ '}
                   <b>
-                    <bdi dir="ltr" className="num">
-                      {coopText(p.coopPct)}
-                    </bdi>
+                    {rent ? (
+                      monthText(p.coopPct)
+                    ) : (
+                      <bdi dir="ltr" className="num">
+                        {coopText(p.coopPct)}
+                      </bdi>
+                    )}
                   </b>
-                  {p.price > 0 && <span className="num">, בערך {shekels(coopAmount(p.price, p.coopPct))}</span>}
+                  {p.price > 0 && <span className="num">, בערך {shekels(coopShekels(p.price, p.coopPct, dealOf(p)))}</span>}
                 </span>
               )}
             </p>

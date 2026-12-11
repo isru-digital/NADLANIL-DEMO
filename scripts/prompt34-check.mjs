@@ -5,6 +5,7 @@
 // Usage: node scripts/prompt34-check.mjs [outDir]     (BASE_GREEN overrides the address)
 process.env.TZ = 'Asia/Jerusalem'
 import puppeteer from 'puppeteer-core'
+import { publishSaved, closeMatch } from './publish-saved.mjs'
 import { execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { pickHood } from './pick-hood.mjs'
@@ -147,7 +148,10 @@ for (const [t, vp, mode] of [
   const s1 = await state()
   const kept = s1.crm.filter((c) => c.id.startsWith('old-'))
   check(`${t}: what was saved in the browser stays, and the old cards are not rewritten`, kept.length === 2 && kept.every((c) => !c.deal) && s1.crm.length === (s0.crm?.length ?? 0) + 2, [kept, s1.crm.length, s0.crm?.length])
-  const pub = s1.items.find((i) => i.sourceId === 'old-sale')?.property
+  // prompt 36: it goes up after "פרסום בקהילה" and the confirm (the window asks an old card for its fee first)
+  await publishSaved(page, green, 'old-sale')
+  await closeMatch(page)
+  const pub = (await state()).items.find((i) => i.sourceId === 'old-sale')?.property
   check(`${t}: an old card that goes up now goes up with what the rule says`, pub?.deal === 'sale', pub)
 
   // ---------------------------------------------------------------- the form
@@ -186,8 +190,11 @@ for (const [t, vp, mode] of [
   check(`${t}: the form does not go sideways`, (await sideways()) <= 0)
   await page.$eval('.ga [data-f="deal"]', (e) => e.scrollIntoView({ block: 'center' }))
   await page.screenshot({ path: `${out}/${t.replace(' ', '-')}-form.png` })
-  await tap('.ga [data-slider="coop"] [data-step="more"]')
+  // prompt 36: a rental's fee is a part of a month, and the property goes up after the press
+  await tap('.ga [data-month="0.5"]')
   await tap('.ga .ga-go', 1200)
+  await publishSaved(page, green)
+  await closeMatch(page)
   const s2 = await state()
   const card = s2.crm[0]
   const post = s2.items.find((i) => i.sourceId === card.id)
