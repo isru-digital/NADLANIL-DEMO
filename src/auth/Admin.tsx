@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronLeft, FileText, FlaskConical, Hourglass, Inbox, LoaderCircle, LogOut, MailWarning, RefreshCw, Trash2, UserPlus, X } from 'lucide-react'
+import { Check, ChevronLeft, FileText, FlaskConical, Hourglass, Inbox, LoaderCircle, LogOut, MailWarning, RefreshCw, ShieldAlert, ShieldCheck, ShieldQuestion, Trash2, UserPlus, X } from 'lucide-react'
 import { COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
 import { Modal } from '../components/ui'
 import CommunityBrand from '../community/CommunityBrand'
@@ -45,6 +45,23 @@ const VIEWS: { id: View; label: string }[] = [
 const viewOf = (hash: string): View => (VIEWS.find((v) => `#${v.id}` === hash)?.id ?? 'overview')
 const PENDING_SHOWN = 5
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
+// 11.12.2026: the status row at the top of a request, from what the server already sends. The registry's answer in
+// three tags (a registry that did not answer is "not checked": the full line below still says so), and how long the
+// request has been waiting, counted from the time it was sent.
+const licenseTag = (st: MemberInfo['license_status']) =>
+  st === 'verified' ? { state: 'verified', words: 'נמצא ברשם המתווכים', Icon: ShieldCheck } : st === 'not_found' ? { state: 'not_found', words: 'לא נמצא, לבדוק ידנית', Icon: ShieldAlert } : { state: 'unchecked', words: 'לא נבדק', Icon: ShieldQuestion }
+const many = (n: number, one: string, two: string, more: string) => (n === 1 ? one : n === 2 ? two : `${n} ${more}`)
+const waitedWords = (since: number | null, now = Date.now()) => {
+  if (!since) return ''
+  const min = Math.max(0, Math.floor((now - since) / 60_000))
+  if (min < 1) return 'ממתין פחות מדקה'
+  if (min < 60) return `ממתין ${many(min, 'דקה', '2 דקות', 'דקות')}`
+  const hours = Math.floor(min / 60)
+  if (hours < 24) return `ממתין ${many(hours, 'שעה', 'שעתיים', 'שעות')}`
+  return `ממתין ${many(Math.floor(hours / 24), 'יום', 'יומיים', 'ימים')}`
+}
+// how long the word of success stays at the bottom of the screen
+const NOTE_MS = 6000
 const mailWords: Record<string, string> = { sent: 'נשלח', no_password: 'לא נשלח: חסרה סיסמת האפליקציה', failed: 'השליחה נכשלה', test: 'מצב בדיקה' }
 const kindWords: Record<string, string> = { approval: 'בקשת אישור', welcome: 'ברוכים הבאים', reject: 'דחייה', login: 'קישור כניסה', lead: 'ליד חדש' }
 
@@ -59,6 +76,8 @@ export default function Admin() {
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const [rejecting, setRejecting] = useState<MemberInfo | null>(null)
+  // 11.12.2026: a yes is asked once more before the e-mail goes out
+  const [approving, setApproving] = useState<MemberInfo | null>(null)
   const [reason, setReason] = useState('')
   const [testName, setTestName] = useState('')
   const [testEmail, setTestEmail] = useState(staff?.email ?? '')
@@ -103,7 +122,14 @@ export default function Admin() {
       document.title = prev
     }
   }, [staff, load])
+  // the word of success floats at the bottom, seen from anywhere on the page, and leaves by itself
+  useEffect(() => {
+    if (!note) return
+    const t = window.setTimeout(() => setNote(''), NOTE_MS)
+    return () => window.clearTimeout(t)
+  }, [note])
   const closeReject = useCallback(() => setRejecting(null), [])
+  const closeApprove = useCallback(() => setApproving(null), [])
   const closeDetails = useCallback(() => setOpenId(null), [])
 
   if (!staff) {
@@ -139,6 +165,11 @@ export default function Admin() {
     else setNote(done)
     await load()
     return r.ok
+  }
+  const confirmApprove = async () => {
+    if (!approving) return
+    await approve(approving)
+    setApproving(null)
   }
   const approve = (m: MemberInfo) => act(`ok-${m.id}`, () => call(`/api/admin/members/${m.id}/approve`, { method: 'POST' }), `${m.name} אושר, ונשלח אליו מייל "ברוכים הבאים".`)
   const reject = async (e: FormEvent) => {
@@ -215,11 +246,6 @@ export default function Admin() {
             <X /> {error}
           </p>
         )}
-        {note && (
-          <p className="ad-note" role="status">
-            <Check /> {note}
-          </p>
-        )}
 
         <div id="dk-view" role="tabpanel" aria-labelledby={`dk-tab-${view}`} data-view-shown={view} className="dk-view">
         {view === 'overview' && (
@@ -266,7 +292,7 @@ export default function Admin() {
                           </small>
                         </span>
                         <span className="dk-pend-acts">
-                          <button type="button" className="btn btn-gold" disabled={!!busy} data-act="approve" onClick={() => approve(m)}>
+                          <button type="button" className="btn btn-gold" disabled={!!busy} data-act="approve" onClick={() => setApproving(m)}>
                             {busy === `ok-${m.id}` ? <LoaderCircle className="au-spin" /> : <Check />} כן, לאשר
                           </button>
                           <button type="button" className="btn btn-ghost" disabled={!!busy} data-act="reject" onClick={() => startReject(m)}>
@@ -333,6 +359,21 @@ export default function Admin() {
                     {m.name}
                     {m.is_test && <em className="ad-test">בדיקה</em>}
                   </strong>
+                  <div className="ad-status" data-status-row>
+                    {(() => {
+                      const t = licenseTag(m.license_status)
+                      return (
+                        <em className="ad-tag" data-tag="license" data-state={t.state}>
+                          <t.Icon aria-hidden="true" /> {t.words}
+                        </em>
+                      )
+                    })()}
+                    {m.status === 'pending' && m.created_at && (
+                      <em className="ad-tag" data-tag="waiting">
+                        <Hourglass aria-hidden="true" /> {waitedWords(m.created_at)}
+                      </em>
+                    )}
+                  </div>
                   <span>
                     <bdi dir="ltr">{m.phone}</bdi> · <bdi dir="ltr">{m.email}</bdi>
                   </span>
@@ -382,7 +423,7 @@ export default function Admin() {
                 <div className="ad-acts">
                   {m.status === 'pending' && (
                     <>
-                      <button type="button" className="btn btn-gold" disabled={!!busy} data-act="approve" onClick={() => approve(m)}>
+                      <button type="button" className="btn btn-gold" disabled={!!busy} data-act="approve" onClick={() => setApproving(m)}>
                         {busy === `ok-${m.id}` ? <LoaderCircle className="au-spin" /> : <Check />} כן, לאשר
                       </button>
                       <button
@@ -533,6 +574,23 @@ export default function Admin() {
       </main>
 
       <MemberDetails id={openId} onClose={closeDetails} />
+
+      <Modal open={!!approving} onClose={closeApprove} title={approving ? `לאשר את ${approving.name}?` : ''} subtitle="יישלח אליו מייל כניסה.">
+        <div className="modal-foot" data-confirm="approve">
+          <button className="btn btn-gold" type="button" disabled={!!busy} onClick={confirmApprove} data-act="confirm-approve">
+            {busy ? <LoaderCircle className="au-spin" /> : <Check />} כן, לאשר
+          </button>
+          <button className="btn btn-quiet" type="button" disabled={!!busy} onClick={closeApprove} data-act="cancel-approve">
+            ביטול
+          </button>
+        </div>
+      </Modal>
+
+      {note && (
+        <p className="ad-note ad-toast" role="status" data-toast="done">
+          <Check /> {note}
+        </p>
+      )}
 
       <Modal open={!!rejecting} onClose={closeReject} title={rejecting ? `לא לאשר את ${rejecting.name}` : ''} subtitle="כותבים סיבה קצרה. המתווך יקבל מייל מנומס עם הסיבה הזו.">
         <form onSubmit={reject}>

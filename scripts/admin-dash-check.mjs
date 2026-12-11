@@ -256,6 +256,9 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await view(page, 'overview')
   if (d === 'phone') {
     await page.evaluate(() => [...document.querySelectorAll('[data-pending]')].find((li) => li.textContent.includes('טל אורן')).querySelector('[data-act="approve"]').click())
+    // prompt 39: a yes is asked once more in a small window before it is sent
+    await page.waitForSelector('[data-act="confirm-approve"]', { timeout: 5000 })
+    await page.click('[data-act="confirm-approve"]')
     await page.waitForFunction(() => document.querySelector('.ad-note')?.textContent.includes('טל אורן אושר'), { timeout: 15000 })
     await wait(800)
     const after = await page.evaluate(() => ({ n: document.querySelector('.dk-pend-num')?.textContent, badge: document.querySelector('[data-view="requests"] b')?.textContent, kpi: document.querySelector('[data-kpi="approved"] .dk-kpi-num')?.textContent }))

@@ -384,6 +384,9 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await wait(300)
   await page.screenshot({ path: `${out}/${d}-13-admin-pending.png` })
   await page.evaluate(() => [...document.querySelectorAll('.ad-row')].find((r) => r.textContent.includes('בדיקה של איציק')).querySelector('[data-act="approve"]').click())
+  // prompt 39: a yes is asked once more in a small window before it is sent
+  await page.waitForSelector('[data-act="confirm-approve"]', { timeout: 5000 })
+  await page.click('[data-act="confirm-approve"]')
   await page.waitForFunction(() => document.querySelector('.ad-note')?.textContent.includes('אושר'), { timeout: 15000 })
   check(`${d} a request can be approved from the screen, and the welcome e-mail goes out`, (await lastTo(tester)).subject.includes('ברוכים הבאים'))
 

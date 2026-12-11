@@ -128,13 +128,34 @@ html[data-mode='night'] .an-badge {
   .an-short {
     display: inline;
   }
-  /* the page keeps room for the bar, so nothing hides under it */
+  /* the page keeps room for the bar, so nothing hides under it at the end of the scroll */
   .ad .ad-main {
-    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
-  /* the day/night switch floats above the bar instead of over it */
+  /* 11.12.2026: the day/night switch floated over the cards' buttons. On the approvers' screen it is small, icons
+     only, and sits in the top row between "מסך הניהול" and "רענון": it scrolls away with the page and covers nothing.
+     Everywhere else on the site it stays as it was. */
   body:has(.an-tabs) .dn {
-    inset-block-end: calc(76px + env(safe-area-inset-bottom));
+    position: absolute;
+    top: calc(85px + env(safe-area-inset-top));
+    inset-block-end: auto;
+    left: 50%;
+    gap: 0;
+    padding: 3px;
+    box-shadow: none;
+    transform: translateX(-50%);
+  }
+  body:has(.an-tabs) .dn button {
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  body:has(.an-tabs) .dn button svg {
+    width: 18px;
+    height: 18px;
   }
 }
 
