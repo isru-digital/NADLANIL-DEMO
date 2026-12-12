@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import {
   Activity,
   Building2,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
-  Handshake,
   Hourglass,
-  House,
-  Link2,
   LoaderCircle,
   LogIn,
   Mail,
@@ -17,7 +16,6 @@ import {
   Search,
   ShieldCheck,
   Timer,
-  Trophy,
   Users,
   UserX,
 } from 'lucide-react'
@@ -88,9 +86,10 @@ const shortDay = (key: string) => {
 }
 
 // ---------------------------------------------------------------- the summary cards
+// 12.12.2026 (prompt 40): the three numbers an approver looks for come first and large (waiting, approved, active
+// this week); the rejected count is a slim line under them.
 export function Kpis({ s }: { s: Stats }) {
   const cards = [
-    { id: 'approved', icon: <Users />, label: 'מתווכים מאושרים', value: s.totals.approved, sub: s.totals.all ? `מתוך ${num(s.totals.all)} בקשות שהגיעו` : 'עוד לא הגיעו בקשות', tone: 'green' },
     {
       id: 'pending',
       icon: <Hourglass />,
@@ -99,7 +98,7 @@ export function Kpis({ s }: { s: Stats }) {
       sub: s.decision_time.oldest_pending_at ? `הוותיקה ממתינה ${duration(Date.now() - s.decision_time.oldest_pending_at)}` : 'אין בקשות פתוחות',
       tone: s.totals.pending ? 'amber' : 'green',
     },
-    { id: 'rejected', icon: <UserX />, label: 'נדחו', value: s.totals.rejected, sub: s.totals.rejected ? 'אפשר להירשם שוב אחרי דחייה' : 'לא נדחו בקשות', tone: 'rose' },
+    { id: 'approved', icon: <Users />, label: 'מתווכים מאושרים', value: s.totals.approved, sub: s.totals.all ? `מתוך ${num(s.totals.all)} בקשות שהגיעו` : 'עוד לא הגיעו בקשות', tone: 'green' },
     { id: 'active', icon: <Activity />, label: 'פעילים השבוע', value: s.activity.week, sub: `ב-7 הימים האחרונים · ${num(s.activity.today)} היום`, tone: 'blue' },
   ] as const
   return (
@@ -114,21 +113,35 @@ export function Kpis({ s }: { s: Stats }) {
           <small>{c.sub}</small>
         </article>
       ))}
+      <article className="dk-kpi is-slim is-rose" role="listitem" data-kpi="rejected">
+        <span className="dk-kpi-icon" aria-hidden="true">
+          <UserX />
+        </span>
+        <span className="dk-kpi-label">נדחו</span>
+        <b className="dk-kpi-num num">{num(s.totals.rejected)}</b>
+        <small>{s.totals.rejected ? 'אפשר להירשם שוב אחרי דחייה' : 'לא נדחו בקשות'}</small>
+      </article>
     </div>
   )
 }
 
 // ---------------------------------------------------------------- sign-ups by day
+// 12.12.2026 (prompt 40): readable on a phone. The three sums sit in one row above the chart, the axis carries a
+// label every 7 days, and the number of a day shows large above the bar that is touched.
 export function Signups({ s }: { s: Stats }) {
   const daily = s.signups.daily
+  const [sel, setSel] = useState<number | null>(null)
   // a scale of at least 4, so one sign-up is not drawn as a full bar
   const max = Math.max(4, ...daily.map((d) => d.n))
   const W = 600
-  const H = 190
-  const top = 22
-  const base = H - 26
+  const H = 160
+  const top = 8
+  const base = H - 2
   const step = W / daily.length
   const bw = Math.max(6, step * 0.62)
+  const last = daily.length - 1
+  const at = (i: number) => ((i + 0.5) / daily.length) * 100
+  const picked = sel != null ? daily[sel] : null
   const label = `הרשמות ב-30 הימים האחרונים: ${num(s.signups.month)} בסך הכול, ${num(s.signups.week)} בשבוע האחרון, ${num(s.signups.today)} היום.`
   return (
     <section className="dk-card dk-signups" aria-labelledby="dk-signups-h" data-card="signups">
@@ -136,7 +149,7 @@ export function Signups({ s }: { s: Stats }) {
         <h2 id="dk-signups-h">
           <CalendarDays /> הרשמות חדשות
         </h2>
-        <span className="dk-hint">לפי ימים, שעון ישראל</span>
+        <span className="dk-hint">30 ימים, לפי שעון ישראל</span>
       </header>
       <div className="dk-trio">
         <div data-n="today">
@@ -145,14 +158,30 @@ export function Signups({ s }: { s: Stats }) {
         </div>
         <div data-n="week">
           <b className="num">{num(s.signups.week)}</b>
-          <span>7 ימים אחרונים</span>
+          <span>7 ימים</span>
         </div>
         <div data-n="month">
           <b className="num">{num(s.signups.month)}</b>
-          <span>30 ימים אחרונים</span>
+          <span>30 ימים</span>
         </div>
       </div>
       <div className="dk-chart" dir="ltr">
+        <div className="dk-pick" aria-live="polite" data-pick={picked ? picked.day : ''}>
+          {picked && sel != null ? (
+            <span className="dk-pick-b" dir="rtl" style={{ left: `clamp(64px, ${at(sel)}%, calc(100% - 64px))` }}>
+              <b className="num">{num(picked.n)}</b>
+              <span>
+                {picked.n === 1 ? 'הרשמה' : 'הרשמות'} · {sel === last ? 'היום' : shortDay(picked.day)}
+              </span>
+            </span>
+          ) : (
+            s.signups.month > 0 && (
+              <span className="dk-pick-hint" dir="rtl">
+                נגיעה בעמודה מציגה את המספר שלה
+              </span>
+            )
+          )}
+        </div>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} preserveAspectRatio="none">
           {[1, 0.5].map((f) => (
             <line key={f} x1="0" x2={W} y1={base - (base - top) * f} y2={base - (base - top) * f} className="dk-grid" />
@@ -161,27 +190,31 @@ export function Signups({ s }: { s: Stats }) {
           {daily.map((d, i) => {
             const h = (d.n / max) * (base - top)
             const x = i * step + (step - bw) / 2
-            const today = i === daily.length - 1
+            const cls = [i === last ? 'is-today' : '', sel === i ? 'is-on' : ''].filter(Boolean).join(' ')
             return (
-              <g key={d.day} data-day={d.day} data-n={d.n}>
-                <rect x={x} y={base - Math.max(h, d.n ? 3 : 0)} width={bw} height={Math.max(h, d.n ? 3 : 0)} rx="3" className={today ? 'dk-bar is-today' : 'dk-bar'}>
+              <g key={d.day} data-day={d.day} data-n={d.n} className={cls || undefined} onClick={() => setSel(i)} onPointerEnter={(e) => e.pointerType === 'mouse' && setSel(i)}>
+                <rect x={i * step} y="0" width={step} height={H} className="dk-hit" />
+                <rect x={x} y={base - Math.max(h, d.n ? 3 : 0)} width={bw} height={Math.max(h, d.n ? 3 : 0)} rx="3" className={i === last ? 'dk-bar is-today' : 'dk-bar'}>
                   <title>{`${shortDay(d.day)}: ${d.n} הרשמות`}</title>
                 </rect>
-                {d.n > 0 && (
-                  <text x={x + bw / 2} y={base - h - 6} className="dk-val" textAnchor="middle">
-                    {d.n}
-                  </text>
-                )}
               </g>
             )
           })}
         </svg>
         <div className="dk-ticks" aria-hidden="true">
-          {daily.map((d, i) => (
-            <span key={d.day}>{i === daily.length - 1 ? 'היום' : i % 5 === 4 ? shortDay(d.day) : ''}</span>
-          ))}
+          {daily.map((d, i) =>
+            (last - i) % 7 === 0 ? (
+              <span key={d.day} className={i === last ? 'is-today' : undefined} style={{ left: i === last ? '100%' : `${at(i)}%` }} dir="rtl">
+                {i === last ? 'היום' : shortDay(d.day)}
+              </span>
+            ) : null,
+          )}
         </div>
-        {s.signups.month === 0 && <p className="dk-empty-over">עוד אין הרשמות ב-30 הימים האחרונים</p>}
+        {s.signups.month === 0 && (
+          <p className="dk-empty-over" dir="rtl">
+            אין נתונים עדיין. כשתגיע הרשמה, העמודה של אותו יום תופיע כאן.
+          </p>
+        )}
       </div>
       <table className="sr-only">
         <caption>הרשמות לפי ימים</caption>
@@ -200,55 +233,90 @@ export function Signups({ s }: { s: Stats }) {
   )
 }
 
-// ---------------------------------------------------------------- how long a decision takes, and by whom
-export function Timing({ s }: { s: Stats }) {
-  const t = s.decision_time
+// ---------------------------------------------------------------- the rest of the overview, folded
+/** One folded group: a line that says what is inside, and a body that opens on a tap. */
+function Fold({ id, icon, title, peek, children }: { id: string; icon: ReactNode; title: string; peek: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
   return (
-    <section className="dk-card dk-timing" aria-labelledby="dk-timing-h" data-card="timing">
-      <header className="dk-card-head">
-        <h2 id="dk-timing-h">
-          <Timer /> זמן עד החלטה
-        </h2>
-        <span className="dk-hint">מהרשמה ועד אישור או דחייה</span>
-      </header>
-      <div className="dk-big">
-        <b data-avg="all">{duration(t.all.avg_ms)}</b>
-        <span>{t.all.n ? `ממוצע של ${num(t.all.n)} החלטות` : 'עוד לא התקבלו החלטות'}</span>
+    <section className={`dk-card dk-fold${open ? ' is-open' : ''}`} data-fold={id} data-folded={open ? 'no' : 'yes'}>
+      <h2 className="dk-fold-h">
+        <button type="button" aria-expanded={open} aria-controls={`dk-fold-${id}`} onClick={() => setOpen((v) => !v)} data-fold-btn={id}>
+          <span className="dk-fold-icon" aria-hidden="true">
+            {icon}
+          </span>
+          <span className="dk-fold-text">
+            <b>{title}</b>
+            <small data-fold-peek>{peek}</small>
+          </span>
+          <ChevronDown className="dk-fold-arrow" aria-hidden="true" />
+        </button>
+      </h2>
+      <div id={`dk-fold-${id}`} className="dk-fold-body" hidden={!open} data-fold-body>
+        {children}
       </div>
-      <dl className="dk-pairs">
-        <div>
-          <dt>עד אישור</dt>
-          <dd data-avg="approved">{duration(t.approved.avg_ms)}</dd>
-        </div>
-        <div>
-          <dt>עד דחייה</dt>
-          <dd data-avg="rejected">{duration(t.rejected.avg_ms)}</dd>
-        </div>
-      </dl>
-      <h3 className="dk-sub">
-        <ShieldCheck /> מי החליט
-      </h3>
-      {s.approvers.length === 0 ? (
-        <p className="dk-none">{NONE}</p>
-      ) : (
-        <ul className="dk-approvers">
-          {s.approvers.map((a) => (
-            <li key={a.name}>
-              <span className="dk-avatar" aria-hidden="true">
-                {a.name.slice(0, 1)}
-              </span>
-              <span>
-                <b>{a.name}</b>
-                <small>אחרונה: {dateTime(a.last_at)}</small>
-              </span>
-              <em>
-                <span className="is-ok num">{num(a.approved)}</span> אישורים · <span className="num">{num(a.rejected)}</span> דחיות
-              </em>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
+  )
+}
+
+/** How long a decision takes, who decided, and where the approved brokers work: closed until tapped. */
+export function Folds({ s }: { s: Stats }) {
+  const t = s.decision_time
+  const cities = s.breakdown.cities.slice(0, 10)
+  return (
+    <div className="dk-folds" data-card="timing">
+      <Fold id="timing" icon={<Timer />} title="זמני החלטה" peek={t.all.n ? `${duration(t.all.avg_ms)} בממוצע, מהרשמה ועד החלטה` : 'עוד לא התקבלו החלטות'}>
+        {t.all.n === 0 ? (
+          <p className="dk-none">אין נתונים עדיין. הממוצע יופיע אחרי ההחלטה הראשונה.</p>
+        ) : (
+          <>
+            <div className="dk-big">
+              <b data-avg="all">{duration(t.all.avg_ms)}</b>
+              <span>ממוצע של {num(t.all.n)} החלטות, מהרשמה ועד אישור או דחייה</span>
+            </div>
+            <dl className="dk-pairs">
+              <div>
+                <dt>עד אישור</dt>
+                <dd data-avg="approved">{t.approved.n ? duration(t.approved.avg_ms) : 'עוד אין אישורים'}</dd>
+              </div>
+              <div>
+                <dt>עד דחייה</dt>
+                <dd data-avg="rejected">{t.rejected.n ? duration(t.rejected.avg_ms) : 'עוד אין דחיות'}</dd>
+              </div>
+            </dl>
+          </>
+        )}
+      </Fold>
+      <Fold id="approvers" icon={<ShieldCheck />} title="מי החליט" peek={s.approvers.length ? s.approvers.map((a) => a.name).join(', ') : 'עוד אף אחד לא החליט'}>
+        {s.approvers.length === 0 ? (
+          <p className="dk-none">אין נתונים עדיין. מי שיאשר או ידחה בקשה יופיע כאן.</p>
+        ) : (
+          <ul className="dk-approvers">
+            {s.approvers.map((a) => (
+              <li key={a.name}>
+                <span className="dk-avatar" aria-hidden="true">
+                  {a.name.slice(0, 1)}
+                </span>
+                <span>
+                  <b>{a.name}</b>
+                  <small>אחרונה: {dateTime(a.last_at)}</small>
+                </span>
+                <em>
+                  <span className="is-ok num">{num(a.approved)}</span> אישורים · <span className="num">{num(a.rejected)}</span> דחיות
+                </em>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+      <Fold
+        id="cities"
+        icon={<MapPin />}
+        title="פילוח ערים"
+        peek={cities.length ? `${cities.length === 1 ? 'עיר אחת' : `${num(cities.length)} ערים`}, הכי הרבה מתווכים: ${cities[0].name}` : 'עוד אין מתווכים מאושרים'}
+      >
+        <Bars rows={cities} total={s.totals.approved} empty="אין נתונים עדיין. הערים יופיעו אחרי שיאושר מתווך ראשון." />
+      </Fold>
+    </div>
   )
 }
 
@@ -262,7 +330,7 @@ export function Decisions({ s, onOpen }: { s: Stats; onOpen: (id: string) => voi
         <span className="dk-hint">30 ההחלטות האחרונות</span>
       </header>
       {s.decisions.length === 0 ? (
-        <p className="dk-none">{NONE}</p>
+        <p className="dk-none">אין נתונים עדיין. כשבקשה תאושר או תידחה, היא תופיע כאן.</p>
       ) : (
         <ul className="dk-feed">
           {s.decisions.map((d) => (
@@ -312,7 +380,7 @@ export function Visits({ s, onOpen }: { s: Stats; onOpen: (id: string) => void }
         </div>
       </div>
       {seen.length === 0 ? (
-        <p className="dk-none">{s.totals.approved ? 'עוד לא נשמרו כניסות של מתווכים.' : NONE}</p>
+        <p className="dk-none">{s.totals.approved ? 'עוד לא נשמרו כניסות של מתווכים.' : 'אין נתונים עדיין. הכניסות יופיעו אחרי שיאושר מתווך ראשון.'}</p>
       ) : (
         <ul className="dk-feed">
           {seen.map((m) => (
@@ -369,7 +437,7 @@ export function Breakdown({ s }: { s: Stats }) {
           </h2>
           <span className="dk-hint">מתווכים מאושרים</span>
         </header>
-        <Bars rows={b.cities.slice(0, 10)} total={s.totals.approved} empty={NONE} />
+        <Bars rows={b.cities.slice(0, 10)} total={s.totals.approved} empty="אין נתונים עדיין. הערים יופיעו אחרי שיאושר מתווך ראשון." />
       </section>
       <section className="dk-card" aria-labelledby="dk-area-h">
         <header className="dk-card-head">
@@ -379,7 +447,7 @@ export function Breakdown({ s }: { s: Stats }) {
           <span className="dk-hint">כפי שהמתווכים כתבו</span>
         </header>
         {b.areas.length === 0 ? (
-          <p className="dk-none">{NONE}</p>
+          <p className="dk-none">אין נתונים עדיין. השכונות והאזורים יופיעו אחרי שיאושר מתווך ראשון.</p>
         ) : (
           <ul className="dk-chips">
             {b.areas.map((a) => (
@@ -397,7 +465,7 @@ export function Breakdown({ s }: { s: Stats }) {
           </h2>
         </header>
         {total === 0 ? (
-          <p className="dk-none">{NONE}</p>
+          <p className="dk-none">אין נתונים עדיין. החלוקה תופיע אחרי שיאושר מתווך ראשון.</p>
         ) : (
           <>
             <div className="dk-stack" role="img" aria-label={`במשרד ${b.work.office}, עצמאים ${b.work.solo}`}>
@@ -425,7 +493,7 @@ export function Breakdown({ s }: { s: Stats }) {
             {b.offices.length > 0 && (
               <>
                 <h3 className="dk-sub">המשרדים</h3>
-                <Bars rows={b.offices} total={b.work.office} empty={NONE} />
+                <Bars rows={b.offices} total={b.work.office} empty="עוד אין משרדים ברשימה." />
               </>
             )}
           </>
@@ -501,32 +569,18 @@ export function Directory({ s, onOpen }: { s: Stats; onOpen: (id: string) => voi
 }
 
 // ---------------------------------------------------------------- engagement: coming once the shared feed is on
-const SOON = [
-  { id: 'posts', icon: <MessageSquare />, label: 'פוסטים' },
-  { id: 'properties', icon: <House />, label: 'נכסים' },
-  { id: 'deals', icon: <Handshake />, label: 'שיתופי פעולה' },
-  { id: 'matches', icon: <Link2 />, label: 'התאמות' },
-  { id: 'top', icon: <Trophy />, label: 'המתווכים הכי פעילים' },
-]
+// 12.12.2026 (prompt 40): one quiet card. The five empty tiles looked like something broken; the numbers come with
+// the shared feed, and until then the card only says so.
 export function Engagement() {
   return (
     <section className="dk-card dk-soon" aria-labelledby="dk-soon-h" data-card="engagement">
       <header className="dk-card-head">
-        <h2 id="dk-soon-h">מעורבות בקהילה</h2>
+        <h2 id="dk-soon-h">
+          <MessageSquare /> מעורבות בקהילה
+        </h2>
         <span className="dk-badge">יופעל אחרי הפיד המשותף</span>
       </header>
       <p className="dk-soon-lead">היום הפוסטים והנכסים נשמרים רק במכשיר של כל מתווך, ולכן לשרת אין עליהם נתונים. כשהפיד יהיה משותף, המספרים יופיעו כאן.</p>
-      <ul className="dk-soon-grid">
-        {SOON.map((x) => (
-          <li key={x.id} data-soon={x.id}>
-            <span className="dk-kpi-icon" aria-hidden="true">
-              {x.icon}
-            </span>
-            <b>{x.label}</b>
-            <small>{NONE}</small>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

@@ -801,39 +801,6 @@ button.dk-tr:hover {
   line-height: 1.55;
   color: var(--text-dim);
 }
-.dk-soon-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-.dk-soon-grid li {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px dashed var(--line);
-}
-.dk-soon-grid .dk-kpi-icon {
-  grid-area: auto;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  --tone: var(--text-faint);
-}
-.dk-soon-grid .dk-kpi-icon svg {
-  width: 19px;
-  height: 19px;
-}
-.dk-soon-grid b {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 800;
-}
-.dk-soon-grid small {
-  font-size: 13px;
-  color: var(--text-faint);
-}
 
 /* one broker's details */
 .dk-contact {
@@ -873,9 +840,6 @@ button.dk-tr:hover {
   }
   .dk-split > :last-child {
     grid-column: 1 / -1;
-  }
-  .dk-soon-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 980px) {
@@ -942,12 +906,6 @@ button.dk-tr:hover {
   .dk-split {
     grid-template-columns: 1fr;
   }
-  .dk-soon-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dk-soon-grid li:last-child {
-    grid-column: 1 / -1;
-  }
   .dk-card {
     padding: 16px;
   }
@@ -1007,5 +965,291 @@ button.dk-tr:hover {
 @media (prefers-reduced-motion: reduce) {
   .dk-skel {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- 12.12.2026 (prompt 40): the overview as a board
+   Three large numbers first, the chart readable on a phone, the rest folded, and one quiet card for engagement. */
+.dk-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dk-kpi:not(.is-slim) .dk-kpi-num {
+  font-size: clamp(42px, 4.2vw, 54px);
+}
+.dk-kpi.is-slim {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 0;
+  padding: 10px 20px;
+  box-shadow: none;
+}
+.dk-kpi.is-slim::before {
+  inset-block: 10px;
+}
+.dk-kpi.is-slim .dk-kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.dk-kpi.is-slim .dk-kpi-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.dk-kpi.is-slim .dk-kpi-num {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.dk-kpi.is-slim small {
+  margin: 0;
+  margin-inline-start: auto;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+
+/* the three sums of the sign-ups, one row */
+.dk-signups .dk-trio {
+  gap: 0;
+  border-radius: 16px;
+  background: var(--dk-tint);
+}
+.dk-signups .dk-trio > div {
+  justify-items: center;
+  padding: 12px 8px;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+}
+.dk-signups .dk-trio > div + div {
+  border-inline-start: 1px solid var(--line);
+}
+.dk-signups .dk-trio b {
+  font-size: 30px;
+}
+.dk-signups .dk-trio span {
+  font-size: 14px;
+}
+
+/* the chart: the number of the touched day, the bars, and a label every 7 days */
+.dk-pick {
+  position: relative;
+  height: 44px;
+  margin-bottom: 6px;
+}
+.dk-pick-hint {
+  position: absolute;
+  inset: auto 0 8px;
+  font-size: 13px;
+  color: var(--text-faint);
+  text-align: center;
+}
+.dk-pick-b {
+  position: absolute;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--dk-green);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.dk-pick-b b {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+html[data-mode='night'] .dk-pick-b {
+  color: #04261a;
+}
+.dk-signups .dk-chart svg {
+  height: 170px;
+}
+.dk-chart g[data-day] {
+  cursor: pointer;
+}
+.dk-hit {
+  fill: transparent;
+}
+.dk-chart g.is-on .dk-hit {
+  fill: var(--dk-tint);
+}
+.dk-chart g.is-on .dk-bar {
+  fill: var(--dk-green);
+}
+.dk-signups .dk-ticks {
+  position: relative;
+  display: block;
+  height: 20px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.dk-signups .dk-ticks span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.dk-signups .dk-ticks .is-today {
+  font-weight: 800;
+  color: var(--text);
+  transform: translateX(-100%);
+}
+.dk-signups .dk-empty-over {
+  inset: 34% 8% auto;
+  border-radius: 14px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+/* the folded groups */
+.dk-folds {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.dk-fold {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.dk-card .dk-fold-h {
+  display: block;
+  font-size: inherit;
+}
+.dk-fold-h button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.18s ease;
+}
+.dk-fold-h button:hover {
+  background: var(--dk-tint);
+}
+.dk-fold-h button:focus-visible {
+  outline: 3px solid var(--dk-green);
+  outline-offset: -3px;
+}
+.dk-fold-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--dk-green) 13%, transparent);
+  color: var(--dk-green);
+}
+.dk-fold-h .dk-fold-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.dk-fold-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.dk-fold-text b {
+  font-family: var(--font-display);
+  font-size: 17.5px;
+  font-weight: 800;
+}
+.dk-fold-text small {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.dk-fold-h .dk-fold-arrow {
+  width: 22px;
+  height: 22px;
+  color: var(--text-faint);
+  transition: transform 0.2s ease;
+}
+.dk-fold.is-open .dk-fold-arrow {
+  transform: rotate(180deg);
+}
+.dk-fold-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--line);
+}
+.dk-fold-body[hidden] {
+  display: none;
+}
+
+/* engagement: one quiet card */
+/* the mark was 4.06 on its tinted ground by day; a darker amber reads at 4.5 and up */
+.dk-badge {
+  color: #7a4a00;
+}
+html[data-mode='night'] .dk-badge {
+  color: var(--dk-amber);
+}
+.dk-soon {
+  background: var(--card);
+}
+.dk-soon-lead {
+  max-width: 62ch;
+}
+
+@media (max-width: 640px) {
+  .dk-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dk-kpi[data-kpi='pending'] {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label icon'
+      'num icon'
+      'sub sub';
+  }
+  .dk-kpi:not(.is-slim) .dk-kpi-num {
+    font-size: 40px;
+  }
+  .dk-kpi.is-slim {
+    padding: 10px 14px;
+  }
+  .dk-signups .dk-trio b {
+    font-size: 27px;
+  }
+  .dk-signups .dk-chart svg {
+    height: 150px;
+  }
+  .dk-signups .dk-ticks {
+    font-size: 12px;
+  }
+  .dk-fold-h button {
+    padding: 12px 14px;
+  }
+  .dk-fold-body {
+    padding: 14px 14px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-fold-h button,
+  .dk-fold-h .dk-fold-arrow {
+    transition: none;
   }
 }

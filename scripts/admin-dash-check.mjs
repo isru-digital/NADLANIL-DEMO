@@ -227,8 +227,9 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await page.evaluate(() => window.scrollBy(0, -80))
   await wait(300)
   await page.screenshot({ path: `${out}/${d}-7-engagement.png` })
-  const soon = await page.evaluate(() => ({ badge: document.querySelector('.dk-badge')?.textContent, tiles: [...document.querySelectorAll('[data-soon]')].map((x) => x.innerText.replace(/\s+/g, ' ')) }))
-  check(`${d} engagement: marked "יופעל אחרי הפיד המשותף", 5 parts, no numbers, "אין נתונים עדיין"`, soon.badge === 'יופעל אחרי הפיד המשותף' && soon.tiles.length === 5 && soon.tiles.every((x) => x.includes('אין נתונים עדיין') && !/\d/.test(x)), JSON.stringify(soon))
+  const soon = await page.evaluate(() => { const c = document.querySelector('[data-card="engagement"]'); return { badge: document.querySelector('.dk-badge')?.textContent, tiles: document.querySelectorAll('[data-soon]').length, lead: c.querySelector('.dk-soon-lead')?.textContent ?? '', text: c.innerText.replace(/\s+/g, ' ') } })
+  // 12.12.2026 (prompt 40): one quiet card instead of five empty tiles
+  check(`${d} engagement: marked "יופעל אחרי הפיד המשותף", one card with a line of explanation, no tiles, no numbers`, soon.badge === 'יופעל אחרי הפיד המשותף' && soon.tiles === 0 && soon.lead.includes('המספרים יופיעו כאן') && !/\d/.test(soon.text), JSON.stringify(soon))
 
   await shotAt(page, 'tools', `${d}-9-tools`)
   sh = await shown(page)

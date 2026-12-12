@@ -11,7 +11,7 @@ import '../styles/join-green.css'
 import '../styles/auth.css'
 import '../styles/admin.css'
 import '../styles/admin-dash.css'
-import { Breakdown, Decisions, Directory, Engagement, Kpis, MemberDetails, Signups, Timing, Visits } from './AdminDash'
+import { Breakdown, Decisions, Directory, Engagement, Folds, Kpis, MemberDetails, Signups, Visits } from './AdminDash'
 import type { Stats } from './AdminDash'
 import AdminNav from './AdminNav'
 import LeadsPanel from './LeadsPanel'
@@ -312,15 +312,13 @@ export default function Admin() {
                   </button>
                 )}
               </section>
-              <div className="dk-row">
-                <Signups s={stats} />
-                <Timing s={stats} />
-              </div>
+              <Signups s={stats} />
+              <Folds s={stats} />
             </>
           ) : (
             !statsError && (
               <div className="dk-kpis" aria-busy="true" aria-label="טוענים נתונים">
-                {[0, 1, 2, 3].map((i) => (
+                {[0, 1, 2].map((i) => (
                   <div key={i} className="dk-kpi dk-skel" />
                 ))}
               </div>
