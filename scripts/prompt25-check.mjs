@@ -233,7 +233,7 @@ check('code: the card is drawn on the agent\'s screen only, once', (screen.match
 check('code: the card reads nothing, saves nothing, and has nothing to press', soonFn.length > 0 && !/use(Quota|Zone|State|Effect)|zoneActions|localStorage|onClick|href|<a\b|<button|<iframe|<form|<input/.test(code(soonFn)))
 check('code: nothing is sent anywhere and no address of a listings site is written', !/fetch\(|XMLHttpRequest|sendBeacon|https?:\/\/|yad2\.co|madlan\.co/.test(screen))
 check('code: the version of the data stays 7', /export const SCHEMA_VERSION = 7\b/.test(schema))
-const untouched = ['src/zone/data/store.ts', 'src/zone/data/schema.ts', 'src/green/yad2.ts', 'scripts/yad2-import-check.mjs', 'src/zone/quota/quotaMath.ts', 'src/zone/quota/Bell.tsx', 'server']
+const untouched = ['src/zone/data/store.ts', 'src/zone/data/schema.ts', 'src/green/yad2.ts', 'scripts/yad2-import-check.mjs', 'src/zone/quota/quotaMath.ts', 'server'] // Bell.tsx left this list in prompt 45: the reminders of the calendar were added to the bell
 let diff = 'git failed'
 try {
   diff = execSync(`git diff --name-only b55743d -- ${untouched.join(' ')}`, { encoding: 'utf8' }).trim()

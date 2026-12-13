@@ -910,3 +910,227 @@ html[data-mode='night'] .aq-amount {
     transition: none;
   }
 }
+
+/* ------------------------------------------------------------------ prompt 45: the screen of the alerts
+   The same quiet rows as the bell's list, at the size of a page: a title by day, a round icon, the words, the hour,
+   and a red dot while a row was not read. The page's own tokens, so it reads by day and by night. */
+.za {
+  --aq-ok-bg: #dff3e4;
+  --aq-ok-ink: #14532d;
+  --aq-low-bg: #fdecc8;
+  --aq-low-ink: #7a4a00;
+  --aq-out-bg: #fbdcd8;
+  --aq-out-ink: #8c1d18;
+  --aq-tint: rgb(var(--g) / 0.12);
+  --aq-dot: #c62828;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  max-width: 720px;
+  margin-inline: auto;
+}
+html[data-mode='night'] .za {
+  --aq-ok-bg: rgb(46 160 90 / 0.22);
+  --aq-ok-ink: #b6f2cd;
+  --aq-low-bg: rgb(230 160 30 / 0.22);
+  --aq-low-ink: #ffdf9e;
+  --aq-out-bg: rgb(220 70 60 / 0.24);
+  --aq-out-ink: #ffc9c2;
+  --aq-tint: rgb(var(--g) / 0.16);
+  --aq-dot: #ff6b5e;
+}
+.za-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.za-head h1 {
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--text);
+}
+.za-head p {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.za-all {
+  min-height: 46px;
+  padding-inline: 16px;
+  font-size: 15.5px;
+  touch-action: manipulation;
+}
+.za-all svg {
+  width: 19px;
+  height: 19px;
+}
+.za-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.za-group h2 {
+  padding-inline: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.za-list {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.za-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms var(--ease);
+}
+.za-item:hover,
+.za-item:active {
+  background: var(--aq-tint);
+}
+.za-item[data-read='no'] {
+  background: rgb(var(--g) / 0.09);
+}
+.za-item:focus-visible,
+.za-all:focus-visible,
+.zb-all:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.za-ico {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--aq-tint);
+  color: var(--text);
+}
+.za-ico svg {
+  width: 20px;
+  height: 20px;
+}
+.za-item[data-kind='low'] .za-ico {
+  background: var(--aq-low-bg);
+  color: var(--aq-low-ink);
+}
+.za-item[data-kind='out'] .za-ico {
+  background: var(--aq-out-bg);
+  color: var(--aq-out-ink);
+}
+.za-item[data-kind='grant'] .za-ico {
+  background: var(--aq-ok-bg);
+  color: var(--aq-ok-ink);
+}
+.za-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.za-main strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.za-item[data-read='no'] .za-main strong {
+  font-weight: 900;
+}
+.za-text {
+  font-size: 15.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.za-main small {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.za-new {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--aq-dot);
+}
+.za-go {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+.za-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 44px 20px;
+  border-radius: 22px;
+  border: 1px dashed var(--line-strong);
+  text-align: center;
+}
+.za-empty span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--aq-tint);
+  color: var(--gold-soft);
+}
+.za-empty svg {
+  width: 28px;
+  height: 28px;
+}
+.za-empty p {
+  max-width: 30ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.za-later {
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-dim);
+}
+/* the bell's way to the whole list */
+.zb-all {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding-inline: 12px;
+  border-radius: 14px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+.zb-all:hover {
+  background: var(--aq-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .za-item {
+    transition: none;
+  }
+}

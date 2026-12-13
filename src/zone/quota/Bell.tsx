@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { Ban, Bell, MessageSquareText, PackagePlus, TriangleAlert, X } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Ban, Bell, CalendarClock, MessageSquareText, PackagePlus, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { useQuota, useTeam, zoneActions } from '../data/store'
@@ -8,6 +8,7 @@ import { ZONE } from '../zoneNav'
 import { DayLabel } from '../activity/Activity'
 import { dayKey } from '../activity/activityMath'
 import { messagesTo } from '../team/teamMath'
+import { useReminders } from '../alerts/Alerts'
 import { PUSH_LATER, alertText, alertsOf } from './quotaMath'
 import type { AlertKind } from './quotaMath'
 import '../../styles/zone-quota.css'
@@ -17,6 +18,10 @@ import '../../styles/zone-quota.css'
  * Four kinds and no more: few ads are left, the quota ran out, a manager gave ads, and a message from a manager
  * (the same message of prompt 20: it is read from the team's slot, never copied, and only "קראתי" on the home marks it).
  * A tap on an alert of the quota opens "מודעות ונכסים"; a tap on a message leads to the home, where its card is.
+ *
+ * Since prompt 45 the reminders of the calendar stand at the top of the list (the next meeting, and tomorrow's). They
+ * are counted from the calendar every time: they have no "unread" mark, they do not light the dot, and a meeting
+ * that passed is gone by itself. The whole list, by day, is the screen "התראות".
  *
  * This is not a push to a phone: no service worker, no keys, nothing leaves the browser.
  */
@@ -36,6 +41,7 @@ export function ZoneBell() {
   const box = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
   const today = dayKey()
+  const reminders = useReminders()
 
   const items = useMemo<Item[]>(() => {
     const ads: Item[] = alertsOf(quota.alerts, CURRENT_BROKER_ID).map((a) => ({ id: a.id, kind: a.kind, title: alertText(a), text: '', date: a.date, createdAt: a.createdAt, read: a.readAt !== null }))
@@ -84,16 +90,42 @@ export function ZoneBell() {
         <section className="zb-panel" id={`${id}-panel`} ref={panel} tabIndex={-1} role="dialog" aria-label="התראות" data-bell-panel>
           <header className="zb-head">
             <h2>התראות</h2>
+            <Link to={`${ZONE}/alerts`} className="zb-all" data-act="bell-all">
+              לכל ההתראות
+            </Link>
             <button type="button" className="zb-x" aria-label="סגירת ההתראות" data-act="bell-close" onClick={() => setOpen(false)}>
               <X aria-hidden />
             </button>
           </header>
-          {items.length === 0 ? (
+          {items.length === 0 && reminders.length === 0 ? (
             <p className="zb-empty" data-bell-empty>
               אין התראות כרגע.
             </p>
           ) : (
             <ul className="zb-list">
+              {reminders.map((r) => (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    className="zb-item"
+                    data-remind={r.id}
+                    data-kind="meeting"
+                    data-read="yes"
+                    onClick={() => {
+                      setOpen(false)
+                      navigate(`${ZONE}/calendar`)
+                    }}
+                  >
+                    <span className="zb-ico" aria-hidden>
+                      <CalendarClock />
+                    </span>
+                    <span className="zb-main">
+                      <strong>{r.title}</strong>
+                      <small>{r.where}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
               {items.map((item) => {
                 const Icon = ICON[item.kind]
                 return (

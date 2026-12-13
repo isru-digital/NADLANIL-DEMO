@@ -176,7 +176,7 @@ for (const dev of [
         log: root.querySelector('.zn-hero [data-act="log-open"]')?.textContent.trim(),
         week: !!root.querySelector('.ac-week'),
         tiles: tiles.map((a) => a.dataset.tile),
-        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar', 'listings', 'learn', 'report'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
+        allSoon: tiles.every((a) => a.querySelector('.zn-chip')?.textContent.trim() === (['plan', 'activity', 'calendar', 'listings', 'learn', 'report', 'alerts'].includes(a.dataset.tile) ? 'פתוח' : 'בקרוב') && a.querySelector('strong')?.textContent.trim() && a.querySelector('small')?.textContent.trim()),
         cut: tiles.filter((a) => [...a.querySelectorAll('strong, small')].some((e) => e.scrollWidth > e.clientWidth + 1)).length,
         small: tiles.filter((a) => a.getBoundingClientRect().height < 88).length,
         text: document.querySelector('[data-zone]').innerText,
@@ -228,10 +228,10 @@ for (const dev of [
     // "דוח חודשי" is built since prompt 24: its address opens the report itself, not a "בקרוב" page
     await go('/app/zone/report')
     check(`${t}: /app/zone/report opens "דוח חודשי" (built in prompt 24), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-report-screen] h1')?.textContent.trim() === 'דוח חודשי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    const agentScreens = [
-      ['alerts', 'התראות'],
-      ['profile', 'הפרופיל שלי'],
-    ]
+    // "התראות" is built since prompt 45: its address opens the alerts themselves, not a "בקרוב" page
+    await go('/app/zone/alerts')
+    check(`${t}: /app/zone/alerts opens "התראות" (built in prompt 45), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-alerts-screen="agent"] h1')?.textContent.trim() === 'התראות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
+    const agentScreens = [['profile', 'הפרופיל שלי']]
     // no screen of the menu is a "בקרוב" page any more: the loop is kept for a day one is added
     for (const [id, title] of agentScreens.slice(0, 0)) {
       // through the menu itself
@@ -253,7 +253,8 @@ for (const dev of [
     // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
     await go('/app/zone/activity')
     check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    await go('/app/zone/alerts')
+    // the alerts are built since prompt 45, so the "בקרוב" page that is looked at here is the profile's
+    await go('/app/zone/profile')
     for (const [name, sel, need] of [
       ['the title', '[data-soon] h1', 3],
       ['the line', '[data-soon] .zn-soon-line', 4.5],
@@ -327,14 +328,14 @@ for (const dev of [
     // "ניהול תוכן" is built since prompt 23: its address opens the courses and the agents' steps, not a "בקרוב" page
     await go('/app/zone/content')
     check(`${t}: manager, /app/zone/content opens "ניהול תוכן" (built in prompt 23), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-content-screen] h1')?.textContent.trim() === 'ניהול תוכן' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    for (const [id, title] of [
-      ['settings', 'הגדרות'],
-      ['alerts', 'התראות'],
-    ]) {
+    for (const [id, title] of [['settings', 'הגדרות']]) {
       await go('/app/zone/' + id)
       const s = await soon()
       check(`${t}: manager, /app/zone/${id}: "${title}", "בקרוב", and what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.points === 3 && s.back === 'חזרה לצוות' && s.cut === 0 && (await sideways()) <= 0, s)
     }
+    // "התראות" is built since prompt 45: a manager gets the team's alerts, not a "בקרוב" page
+    await go('/app/zone/alerts')
+    check(`${t}: manager, /app/zone/alerts opens "התראות" (built in prompt 45), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-alerts-screen="manager"] h1')?.textContent.trim() === 'התראות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
     check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 7 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })

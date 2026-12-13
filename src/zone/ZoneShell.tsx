@@ -14,6 +14,7 @@ import type { Role } from './data/schema'
 import { ROLE_LABEL, useRole } from './roles'
 import { ZONE, ZONE_NAME, homeOf, navOf } from './zoneNav'
 import { ZoneBell } from './quota/Bell'
+import { TeamAlertsDot } from './alerts/Alerts'
 import '../styles/zone.css'
 
 /**
@@ -116,12 +117,13 @@ export default function ZoneShell() {
             </Link>
             <div className="zn-top-end">
               <DayNightCompact />
-              {/* prompt 22: for the agent the bell opens the list of alerts; a manager has no list yet, and gets the "בקרוב" page */}
+              {/* prompt 22: for the agent the bell opens the list of alerts. Prompt 45: a manager's bell leads to the screen of the alerts, with a dot while one is active */}
               {role === 'agent' ? (
                 <ZoneBell />
               ) : (
-                <NavLink to={`${ZONE}/alerts`} className="zn-ico" aria-label="התראות" data-act="zone-alerts">
+                <NavLink to={`${ZONE}/alerts`} className="zn-ico zb zb-btn" aria-label="התראות" data-act="zone-alerts">
                   <Bell aria-hidden />
+                  <TeamAlertsDot />
                 </NavLink>
               )}
               <NavLink to={`${ZONE}/profile`} className="zn-me" aria-label="הפרופיל שלי" data-act="zone-profile">

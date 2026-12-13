@@ -149,6 +149,8 @@ export const SCREENS: ZoneScreenDef[] = [
     id: 'alerts',
     title: 'התראות',
     icon: BellRing,
+    // built in prompt 45: the agent's alerts by day with the reminders of the calendar, and the team's alerts for a manager
+    built: true,
     line: 'מה שדורש תשומת לב, במקום אחד.',
     points: ['תזכורת לפגישה ולמשימה', 'עדכון על יעד ועל מכסה', 'הודעות מהמשרד'],
   },
