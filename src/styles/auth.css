@@ -660,3 +660,165 @@ html[data-mode='night'] .au-lic.is-locked .input {
     animation: none;
   }
 }
+
+/* prompt 42: the licence check, a clear look for each state */
+.au-field > .au-lic-state,
+.au-field > .au-lic-whose {
+  display: grid;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 400;
+}
+.au-lic-busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.au-lic-busy svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.au-lic-found {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(12, 127, 82, 0.35);
+  border-radius: 12px;
+  background: #e6f5ee;
+  color: #075a39;
+}
+.au-lic-found > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.au-lic-found > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.au-lic-found b {
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.au-lic-found bdi {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.au-field .au-lic-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 10px;
+  padding: 12px;
+  border: 1px solid rgba(184, 134, 11, 0.4);
+  border-radius: 12px;
+  background: #fbf1d9;
+  color: #5a4300;
+  line-height: 1.5;
+}
+.au-lic-note > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.au-lic-words {
+  display: grid;
+  gap: 2px;
+}
+.au-lic-words b {
+  color: inherit;
+  font-weight: 700;
+}
+.au-lic-again {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(122, 84, 0, 0.55);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #5a4300;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.18s ease-out, transform 0.18s ease-out;
+}
+.au-lic-again:hover {
+  background: #fff;
+}
+.au-lic-again:active {
+  transform: scale(0.97);
+}
+.au-lic-again svg {
+  width: 16px;
+  height: 16px;
+}
+.au-lic-ask {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.au-lic-help {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(12, 127, 82, 0.07);
+  color: var(--text);
+  line-height: 1.5;
+}
+.au-lic-again:focus-visible,
+.au-lic-ask:focus-visible {
+  outline: 2px solid #0c7f52;
+  outline-offset: 3px;
+}
+html[data-mode='night'] .au-lic-found {
+  border-color: rgba(111, 224, 173, 0.4);
+  background: rgba(111, 224, 173, 0.1);
+  color: #a9efcf;
+}
+html[data-mode='night'] .au-field .au-lic-note {
+  border-color: rgba(232, 184, 75, 0.4);
+  background: rgba(232, 184, 75, 0.12);
+  color: #f3dfa8;
+}
+html[data-mode='night'] .au-lic-again {
+  border-color: rgba(232, 184, 75, 0.6);
+  background: rgba(232, 184, 75, 0.14);
+  color: #f6e6b8;
+}
+html[data-mode='night'] .au-lic-again:hover {
+  background: rgba(232, 184, 75, 0.22);
+}
+html[data-mode='night'] .au-lic-help {
+  background: rgba(111, 224, 173, 0.08);
+}
+html[data-mode='night'] .au-lic-again:focus-visible,
+html[data-mode='night'] .au-lic-ask:focus-visible {
+  outline-color: #6fe0ad;
+}

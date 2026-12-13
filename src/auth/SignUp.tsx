@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ClipboardEvent, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Building2, Check, Info, LoaderCircle, Lock, MailCheck, Plus, User, X } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Building2, Check, Info, LoaderCircle, Lock, MailCheck, Plus, RotateCw, User, X } from 'lucide-react'
 import { COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
 import { cities as knownCities } from '../data/demo'
 import { CityFind } from '../components/CityFind'
@@ -43,38 +43,70 @@ export default function SignUp() {
   // full name is the registry's and cannot be typed over. Not found: a soft word, and the request goes to a check by hand
   const [lic, setLic] = useState<{ state: 'idle' | 'checking' | 'verified' | 'not_found' | 'unavailable'; of: string; name?: string }>({ state: 'idle', of: '' })
   const digits = license.replace(/[\s-]/g, '')
+  const valid = /^\d{4,10}$/.test(digits)
+  // "בדיקה מחדש" asks the registry again about the same number (prompt 42)
+  const [round, setRound] = useState(0)
+  const forced = useRef(false)
   useEffect(() => {
-    if (!/^\d{4,10}$/.test(digits)) {
+    if (!valid) {
       setLic((old) => {
-        // the number changed after a name came from the registry: the name goes with it
-        if (old.state === 'verified') setName('')
+        // the number is gone after a name came from the registry: the name goes with it
+        if (old.name) setName('')
         return { state: 'idle', of: '' }
       })
       return
     }
-    if (lic.of === digits && lic.state !== 'idle') return
+    const now = forced.current
+    forced.current = false
+    if (!now && lic.of === digits && lic.state !== 'idle') return
     let gone = false
-    const t = window.setTimeout(async () => {
-      setLic({ state: 'checking', of: digits })
-      const r = await call<{ status: 'verified' | 'not_found' | 'unavailable'; name?: string }>('/api/license', { method: 'POST', body: { license: digits } })
-      if (gone) return
-      if (r.ok && r.data.status === 'verified' && r.data.name) {
-        setLic({ state: 'verified', of: digits, name: r.data.name })
-        setName(r.data.name)
-      } else {
-        setLic((old) => {
-          if (old.state === 'verified') setName('')
-          return { state: r.ok && r.data.status === 'not_found' ? 'not_found' : 'unavailable', of: digits }
-        })
-      }
-    }, 550)
+    const t = window.setTimeout(
+      async () => {
+        // a name that came from the registry stays in its place, locked, until the answer about the new number
+        // arrives: the field does not empty and fill again while the number is being fixed
+        setLic((old) => ({ state: 'checking', of: digits, name: old.name }))
+        const r = await call<{ status: 'verified' | 'not_found' | 'unavailable'; name?: string }>('/api/license', { method: 'POST', body: { license: digits } })
+        if (gone) return
+        if (r.ok && r.data.status === 'verified' && r.data.name) {
+          setLic({ state: 'verified', of: digits, name: r.data.name })
+          setName(r.data.name)
+        } else {
+          setLic((old) => {
+            if (old.name) setName('')
+            return { state: r.ok && r.data.status === 'not_found' ? 'not_found' : 'unavailable', of: digits }
+          })
+        }
+      },
+      now ? 0 : 550,
+    )
     return () => {
       gone = true
       window.clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [digits])
-  const locked = lic.state === 'verified' && lic.of === digits
+  }, [digits, round])
+  // what the screen shows: the moment the number changes it is "checking", also in the half second before the call
+  const view = !valid ? 'idle' : lic.of !== digits ? 'checking' : lic.state
+  const locked = !!lic.name && (lic.state === 'verified' || lic.state === 'checking')
+  const recheck = () => {
+    if (!valid || view === 'checking') return
+    forced.current = true
+    setRound((n) => n + 1)
+  }
+  // a pasted number arrives clean: digits only, without the spaces and dashes of wherever it was copied from
+  const pasteLicense = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text')
+    if (!text) return
+    e.preventDefault()
+    const el = e.currentTarget
+    const a = el.selectionStart ?? license.length
+    const b = el.selectionEnd ?? license.length
+    setLicense((license.slice(0, a) + text.replace(/\D/g, '') + license.slice(b)).slice(0, 10))
+  }
+  const [nameHelp, setNameHelp] = useState(false)
+  useEffect(() => {
+    if (!locked) setNameHelp(false)
+  }, [locked])
 
   useEffect(() => {
     if (again) pending.set(null)
@@ -202,21 +234,43 @@ export default function SignUp() {
                   מספר רישיון תיווך <b aria-hidden>*</b>
                 </span>
                 <span className="au-lic">
-                  <input className="input ltr" data-f="license" inputMode="numeric" value={license} onChange={(e) => setLicense(e.target.value.replace(/[^\d\s-]/g, ''))} autoComplete="off" required {...bad('license')} />
-                  {lic.state === 'checking' && <LoaderCircle className="au-lic-spin" aria-hidden />}
-                  {locked && <BadgeCheck className="au-lic-ok" aria-hidden />}
+                  <input className="input ltr" data-f="license" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" value={license} onChange={(e) => setLicense(e.target.value.replace(/[^\d\s-]/g, ''))} onPaste={pasteLicense} autoComplete="off" required {...bad('license')} />
+                  {view === 'checking' && <LoaderCircle className="au-lic-spin" aria-hidden />}
+                  {view === 'verified' && <BadgeCheck className="au-lic-ok" aria-hidden />}
                 </span>
-                {err('license') ??
-                  (lic.state === 'not_found' || lic.state === 'unavailable' ? (
-                    <small className="au-lic-note" data-license="manual" role="status">
-                      <Info aria-hidden />
-                      {lic.state === 'not_found'
-                        ? 'לא מצאנו את המספר במאגר רשם המתווכים. אפשר להמשיך, והצוות יבדוק את הבקשה ידנית.'
-                        : 'המאגר של רשם המתווכים לא זמין כרגע. אפשר להמשיך, והצוות יבדוק את הבקשה ידנית.'}
-                    </small>
-                  ) : (
-                    <small>השם המלא יתמלא לבד מתוך רשם המתווכים.</small>
-                  ))}
+                {err('license') ?? (
+                  // a press on the words under the field is not a press on the field: the keyboard does not jump up
+                  <span className="au-lic-state" data-lic-state={view} onClick={(e) => e.preventDefault()}>
+                    {view === 'checking' ? (
+                      <span key="busy" className="au-lic-busy" data-license="checking" role="status">
+                        <LoaderCircle className="au-lic-spin" aria-hidden />
+                        בודקים מול רשם המתווכים
+                      </span>
+                    ) : view === 'verified' ? (
+                      <span key="found" className="au-lic-found" data-license="found" role="status">
+                        <BadgeCheck aria-hidden />
+                        <span>
+                          <b>נמצא ברשם</b>
+                          <bdi data-found-name>{lic.name}</bdi>
+                        </span>
+                      </span>
+                    ) : view === 'not_found' || view === 'unavailable' ? (
+                      <span key="note" className="au-lic-note" data-license="manual" data-why={view} role="status">
+                        <Info aria-hidden />
+                        <span className="au-lic-words">
+                          <b>{view === 'not_found' ? 'לא מצאנו את המספר ברשם המתווכים.' : 'רשם המתווכים לא עונה כרגע.'}</b>
+                          <span>אפשר להמשיך, והצוות יבדוק ידנית.</span>
+                        </span>
+                        <button type="button" className="au-lic-again" data-act="recheck" onClick={recheck}>
+                          <RotateCw aria-hidden />
+                          בדיקה מחדש
+                        </button>
+                      </span>
+                    ) : (
+                      <small data-license="hint">השם המלא יתמלא לבד מתוך רשם המתווכים.</small>
+                    )}
+                  </span>
+                )}
               </label>
               <label className="au-field">
                 <span>
@@ -233,6 +287,19 @@ export default function SignUp() {
                       אומת מול רשם המתווכים. מקור: משרד המשפטים, data.gov.il
                     </small>
                   ) : null)}
+                {locked && (
+                  <span className="au-lic-whose" onClick={(e) => e.preventDefault()}>
+                    <button type="button" className="au-lic-ask" data-act="not-my-name" aria-expanded={nameHelp} aria-controls="su-name-help" onClick={() => setNameHelp((v) => !v)}>
+                      זה לא השם שלי?
+                    </button>
+                    {nameHelp && (
+                      <span id="su-name-help" className="au-lic-help" data-name-help role="note">
+                        <span>השם מגיע אוטומטית מרשם המתווכים, לפי מספר הרישיון.</span>
+                        <span>אפשר להמשיך בהרשמה, ולעדכן את הצוות אם האיות שונה.</span>
+                      </span>
+                    )}
+                  </span>
+                )}
               </label>
               <label className="au-field">
                 <span>
