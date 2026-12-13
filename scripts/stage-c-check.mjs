@@ -121,7 +121,7 @@ for (const [label, vp, phone] of [
   // 4. growth
   await go('/app/office/growth')
   st = await page.evaluate(() => ({ goals: document.querySelectorAll('.of-goals li').length, cal: document.querySelectorAll('.of-cal li').length, mentor: document.querySelector('.of-mentor')?.textContent ?? '', tasks: document.querySelectorAll('.of-tasks input').length, done: document.querySelectorAll('.of-tasks input:checked').length }))
-  check(`${tag}: growth: three goals, a calendar of sessions, and a mentor with no invented name`, st.goals === 3 && st.cal === 3 && st.mentor.includes('שם ימולא בהמשך') && st.tasks === 3 && st.done === 1, JSON.stringify(st))
+  check(`${tag}: growth: three goals, a calendar of sessions, and a mentor with no invented name`, st.goals === 3 && st.cal === 3 && st.mentor.includes('המנטור שלך') && st.mentor.includes('ייקבע כשתצטרפו') && !st.mentor.includes('ימולא') && st.tasks === 3 && st.done === 1, JSON.stringify(st))
   await page.evaluate(() => document.querySelectorAll('.of-tasks input')[1].click())
   await wait(300)
   check(`${tag}: growth: a task can be ticked, no overflow`, (await page.evaluate(() => document.querySelectorAll('.of-tasks input:checked').length)) === 2 && (await overflow(page)) <= 1)
@@ -130,7 +130,7 @@ for (const [label, vp, phone] of [
   // 5. the deal
   await go('/app/office/deal')
   st = await page.evaluate(() => ({ steps: document.querySelectorAll('.of-line li').length, done: document.querySelectorAll('.of-line li.is-done').length, now: document.querySelectorAll('.of-line li.is-now').length, docs: document.querySelectorAll('.of-docs li').length, who: document.querySelector('.of-deal-who')?.textContent ?? '' }))
-  check(`${tag}: deal: a line of six steps (two done, one in work), the documents, and the office's deal manager`, st.steps === 6 && st.done === 2 && st.now === 1 && st.docs === 4 && st.who.includes('מנהלת העסקה, מצוות המשרד') && st.who.includes('שם ימולא בהמשך'), JSON.stringify(st))
+  check(`${tag}: deal: a line of six steps (two done, one in work), the documents, and the office's deal manager`, st.steps === 6 && st.done === 2 && st.now === 1 && st.docs === 4 && st.who.includes('מנהלת העסקה, מצוות המשרד') && st.who.includes('תוצג כאן') && !st.who.includes('ימולא'), JSON.stringify(st))
   check(`${tag}: deal: it says contracts need a lawyer and the demo signature has no legal force`, (await txt(page)).includes('החוזים דורשים אישור עורך דין. לחתימה בדמו אין תוקף משפטי'))
   await shot('9-deal')
   await clickText(page, '.of-sign .btn', 'לנסות חתימה דיגיטלית')

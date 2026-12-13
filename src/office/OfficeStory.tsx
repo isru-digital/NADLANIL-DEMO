@@ -326,6 +326,30 @@ export default function OfficeStory({ standalone = false }: { standalone?: boole
           </Link>
         </header>
       )}
+      {/* prompt 44: a short row of anchors on the long page, with the names of its own areas only */}
+      {standalone && (
+        <nav className="os-anchors" aria-label="אזורי העמוד" data-anchors>
+          <div>
+            {(
+              [
+                ['who', 'מי אנחנו'],
+                ['feel', 'איך זה מרגיש'],
+                ['env', 'המעטפת'],
+                ...(SHOW_PRICES ? [] : [['ask', 'לקבלת מידע']]),
+              ] as [string, string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                data-to={id}
+                onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
 
       {/* ------------------------------------------------------------ hero: the city at night, and the commission */}
       <section className="os-hero">
@@ -416,7 +440,7 @@ export default function OfficeStory({ standalone = false }: { standalone?: boole
       </section>
 
       {/* ------------------------------------------------------------ how it feels */}
-      <section className="os-feel">
+      <section className="os-feel" id="feel">
         <Reveal className="os-head">
           <span className="os-tag">איך זה מרגיש</span>
           <h2>ככה נראית עבודה עם גב</h2>
@@ -436,7 +460,7 @@ export default function OfficeStory({ standalone = false }: { standalone?: boole
       </section>
 
       {/* ------------------------------------------------------------ the envelope around the broker */}
-      <section className="os-env" aria-labelledby="os-env-h">
+      <section className="os-env" id="env" aria-labelledby="os-env-h">
         <Reveal className="os-head">
           <span className="os-tag">המעטפת</span>
           <h2 id="os-env-h">כל מה שמסביבכם, כדי שתתעסקו רק בעסקאות</h2>
@@ -473,7 +497,7 @@ export default function OfficeStory({ standalone = false }: { standalone?: boole
 
       {/* ------------------------------------------------------------ the ask for details: the price list was here */}
       {!SHOW_PRICES && (
-        <section className="jo-ask os-ask" data-section="ask">
+        <section className="jo-ask os-ask" id="ask" data-section="ask">
           <Reveal className="jo-ask-card">
             <span className="jo-ask-fee">
               <BadgeCheck aria-hidden /> {FEE}

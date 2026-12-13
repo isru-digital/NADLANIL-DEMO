@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, BadgeCheck, Coins, UserRound, Users } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Coins, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { PLATFORM_NAME } from '../config'
+import { PLATFORM_NAME, asset } from '../config'
 import { COMMUNITY_NAME } from '../config/community'
+import { initials } from '../config/initials'
+import { TEAM } from '../config/team'
 import { BackButton, DemoTag, EASE, Logo, Reveal } from '../components/ui'
 import '../styles/join-green.css'
 import '../styles/about.css'
@@ -18,6 +20,16 @@ const layers: { icon: LucideIcon; tag: string; title: string; text: string }[] =
   { icon: Coins, tag: 'לפי שימוש', title: 'כלים מתקדמים', text: 'למי שרוצה יותר בלי להצטרף למשרד: כלים מתקדמים שפותחים רק כשצריך אותם.' },
   { icon: BadgeCheck, tag: 'המסלול המלא', title: 'המשרד', text: 'שם ומותג של משרד ארצי, דף אישי, דף נחיתה ופולדר ללקוח, צוות שמלווה, וכל הכלים המתקדמים כלולים. והעמלה כולה שלכם.' },
 ]
+
+/** The short row of anchors under the top of the page (prompt 44): only the names of areas that are on the page. */
+const anchors: [id: string, label: string][] = [
+  ['who', 'מי אנחנו'],
+  ['what', 'מה אנחנו עושים'],
+  ['road', 'מאיפה באנו ולאן הולכים'],
+  ...(TEAM.length > 0 ? ([['team', 'הצוות']] as [string, string][]) : []),
+  ['join', 'הצטרפות'],
+]
+const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
 
 export default function About() {
   return (
@@ -36,6 +48,16 @@ export default function About() {
           <DemoTag />
         </div>
       </header>
+
+      <nav className="ab-anchors" aria-label="אזורי העמוד" data-anchors>
+        <div>
+          {anchors.map(([id, label]) => (
+            <button key={id} type="button" onClick={() => goTo(id)} data-to={id}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
 
       <section className="jo-hero ab-hero">
         <i className="jo-grid" aria-hidden />
@@ -121,28 +143,28 @@ export default function About() {
         </div>
       </section>
 
-      <section className="jo-section is-tint" id="team">
-        <div className="jo-in">
-          <Reveal className="jo-head">
-            <span className="jo-tag">הצוות</span>
-            <h2>האנשים שמאחורי {PLATFORM_NAME}</h2>
-            <p>השמות ימולאו בהמשך.</p>
-          </Reveal>
-          <div className="ab-team">
-            {[0, 1, 2].map((i) => (
-              <Reveal key={i} delay={i * 0.06} className="ab-person">
-                <span>
-                  <UserRound />
-                </span>
-                <b>שם ימולא בהמשך</b>
-                <small>תפקיד ימולא בהמשך</small>
-              </Reveal>
-            ))}
+      {/* the team (prompt 44): the people come from src/config/team.ts. While that list is empty the whole area is not shown */}
+      {TEAM.length > 0 && (
+        <section className="jo-section is-tint" id="team" data-section="team">
+          <div className="jo-in">
+            <Reveal className="jo-head">
+              <span className="jo-tag">הצוות</span>
+              <h2>האנשים שמאחורי {PLATFORM_NAME}</h2>
+            </Reveal>
+            <ul className="ab-members" data-count={TEAM.length}>
+              {TEAM.map((p, i) => (
+                <Reveal as="li" key={p.name} delay={i * 0.06} className="ab-member">
+                  <img src={p.photo ? asset(p.photo) : initials(p.name)} alt="" width={96} height={96} loading="lazy" data-photo={p.photo ? 'photo' : 'initials'} />
+                  <b>{p.name}</b>
+                  <small>{p.role}</small>
+                </Reveal>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="jo-final">
+      <section className="jo-final" id="join">
         <i className="jo-grid" aria-hidden />
         <div className="jo-in jo-final-in">
           <h2>בואו להיות מתווכים חופשיים</h2>

@@ -161,9 +161,9 @@ for (const [label, vp, phone] of [
     overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   }))
   t = await pageText(page)
-  check(`${tag}: about: the page exists with its four headings`, st.path.endsWith('/about') && ['מי אנחנו', 'מה אנחנו עושים', 'מאיפה באנו ולאן הולכים', 'הצוות'].every((h) => st.tags.includes(h)), JSON.stringify(st.tags))
+  check(`${tag}: about: the page exists with its three headings, and no team area while the team list is empty (prompt 44)`, st.path.endsWith('/about') && ['מי אנחנו', 'מה אנחנו עושים', 'מאיפה באנו ולאן הולכים'].every((h) => st.tags.includes(h)) && !st.tags.includes('הצוות'), JSON.stringify(st.tags))
   check(`${tag}: about: the name alone, and 0% / 100%`, st.h1.includes('NadlanUP') && !st.h1.includes(SUB) && st.split.includes('0%') && st.split.includes('100%') && !st.sub, st.h1)
-  check(`${tag}: about: no invented facts: no years, no counts, no prices, team names "ימולאו בהמשך"`, st.team.includes('השמות ימולאו בהמשך') && !/\d{2,}(?!%)/.test(t.replace(/100%/g, '')) && !t.includes('₪') && !/[\u2013\u2014]/.test(t), '')
+  check(`${tag}: about: no invented facts: no years, no counts, no prices, no empty team cards (prompt 44)`, st.team === '' && !t.includes('ימולא') && !/\d{2,}(?!%)/.test(t.replace(/100%/g, '')) && !t.includes('₪') && !/[\u2013\u2014]/.test(t), '')
   check(`${tag}: about: no sideways overflow`, st.overflowX <= 1, `${st.overflowX}px`)
   await page.screenshot({ path: `${out}/a-${label}-7-about.png` })
   for (const [id, n] of [['what', 8], ['road', 9], ['team', 10]]) {

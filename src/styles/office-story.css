@@ -1100,3 +1100,64 @@
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------- prompt 44: the short row of anchors on the long page */
+.os-anchors {
+  /* a grid item grows to its content: this keeps the row inside the page, and the row scrolls in itself */
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  align-self: start;
+  /* the page is a grid with a wide gap: the row sits close under the top, and the first area close under the row */
+  margin-block: calc(46px - clamp(56px, 8vw, 104px)) 0;
+  margin-inline: calc(-1 * clamp(16px, 3.4vw, 48px));
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.os-anchors + .os-hero {
+  margin-block-start: calc(20px - clamp(56px, 8vw, 104px));
+}
+.os-anchors > div {
+  display: flex;
+  gap: 6px;
+  padding: 6px clamp(16px, 3.4vw, 48px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.os-anchors > div::-webkit-scrollbar {
+  display: none;
+}
+.os-anchors button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s var(--os-ease), color 0.2s var(--os-ease);
+}
+.os-anchors button:last-child {
+  color: var(--gold-soft);
+}
+.os-anchors button:hover {
+  background: rgb(var(--g) / 0.12);
+}
+.os-anchors button:active {
+  background: rgb(var(--g) / 0.2);
+}
+.os-anchors button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.os.is-standalone [id] {
+  scroll-margin-top: 66px;
+}

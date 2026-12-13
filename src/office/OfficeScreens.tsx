@@ -6,6 +6,7 @@ import { CURRENT_BROKER_ID, PLATFORM_NAME, asset } from '../config'
 import { brokerById, brokers, crmItems, formatPriceShort } from '../data/demo'
 import { useStore } from '../store'
 import { useDayNight } from '../config/dayNight'
+import { DEAL_MANAGER_NAME, MENTOR_NAME } from '../config/team'
 import { Avatar, EASE, Modal } from '../components/ui'
 import AreasMap from '../agent/AreasMap'
 import { OFFICE_BROKER_IDS, benefits, chatScript, dealDocs, dealSteps, goals, leadAreas, leads, report, sampleFlat, sessions, weekTasks } from './officeData'
@@ -454,7 +455,8 @@ export function GrowthScreen() {
             </span>
             <div>
               <small>המנטור שלך</small>
-              <b>שם ימולא בהמשך</b>
+              {/* prompt 44: no name is claimed until a real one is filled in src/config/team.ts */}
+              <b data-who={MENTOR_NAME ? 'name' : 'none'}>{MENTOR_NAME || 'ייקבע כשתצטרפו'}</b>
             </div>
           </div>
           <h2>יומן הליווי</h2>
@@ -502,7 +504,7 @@ export function DealScreen() {
           </span>
           <div>
             <small>מנהלת העסקה, מצוות המשרד</small>
-            <b>שם ימולא בהמשך</b>
+            <b data-who={DEAL_MANAGER_NAME ? 'name' : 'none'}>{DEAL_MANAGER_NAME || 'תוצג כאן'}</b>
           </div>
         </div>
       </section>
