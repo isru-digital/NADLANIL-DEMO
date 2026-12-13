@@ -16,6 +16,7 @@ import LearnScreen, { OnboardingCard, OnboardingScreen } from './learn/Learn'
 import ContentScreen from './learn/Content'
 import ReportScreen from './report/Report'
 import AlertsScreen from './alerts/Alerts'
+import ZoneProfileScreen from './profile/ZoneProfile'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -69,7 +70,7 @@ function AgentHome() {
       {/* prompt 23: the three steps of a new agent. Once all are finished it is one quiet line */}
       <OnboardingCard compact />
       <WeekCard />
-      <h2 className="zn-h2">מה נבנה כאן</h2>
+      <h2 className="zn-h2">הכול במקום אחד</h2>
       <ul className="zn-tiles">
         {HOME_TILES.map((id) => {
           const s = screenById(id)!
@@ -126,5 +127,7 @@ export function ZoneScreen() {
   if (screen.id === 'report') return <ReportScreen />
   // prompt 45: the alerts, for both roles: the agent's own list by day, and what a manager can be told from the data
   if (screen.id === 'alerts') return <AlertsScreen />
+  // prompt 46: the agent's own details, read from the profile of the personal page
+  if (screen.id === 'profile') return <ZoneProfileScreen />
   return <Soon screen={screen} />
 }

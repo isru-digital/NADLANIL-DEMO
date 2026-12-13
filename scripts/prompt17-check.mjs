@@ -231,7 +231,11 @@ for (const dev of [
     // "התראות" is built since prompt 45: its address opens the alerts themselves, not a "בקרוב" page
     await go('/app/zone/alerts')
     check(`${t}: /app/zone/alerts opens "התראות" (built in prompt 45), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-alerts-screen="agent"] h1')?.textContent.trim() === 'התראות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    const agentScreens = [['profile', 'הפרופיל שלי']]
+    // "הפרופיל שלי" is built since prompt 46: its address opens the profile itself, not a "בקרוב" page
+    await go('/app/zone/profile')
+    check(`${t}: /app/zone/profile opens "הפרופיל שלי" (built in prompt 46), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-profile-screen] h1')?.textContent.trim() === 'הפרופיל שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
+    // the agent has no "בקרוב" page any more: the list is kept for a day one is added
+    const agentScreens = []
     // no screen of the menu is a "בקרוב" page any more: the loop is kept for a day one is added
     for (const [id, title] of agentScreens.slice(0, 0)) {
       // through the menu itself
@@ -253,21 +257,7 @@ for (const dev of [
     // "הפעילות שלי" is built since prompt 19: its address opens the list itself, not a "בקרוב" page
     await go('/app/zone/activity')
     check(`${t}: /app/zone/activity opens "הפעילות שלי" (built in prompt 19), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-activity-screen] h1')?.textContent.trim() === 'הפעילות שלי' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    // the alerts are built since prompt 45, so the "בקרוב" page that is looked at here is the profile's
-    await go('/app/zone/profile')
-    for (const [name, sel, need] of [
-      ['the title', '[data-soon] h1', 3],
-      ['the line', '[data-soon] .zn-soon-line', 4.5],
-      ['"בקרוב"', '[data-soon] [data-chip="soon"]', 4.5],
-      ['a point', '[data-soon] .zn-soon-list li', 4.5],
-    ]) {
-      const c = await contrastOf(page, sel)
-      check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
-    }
-    await shot('3-soon-alerts')
-    await page.$eval('[data-act="soon-home"]', (a) => a.click())
-    await wait(450)
-    check(`${t}: "חזרה לבית" on a "בקרוב" page leads home`, (await path()) === '/app/zone')
+    // since prompt 46 the agent has no "בקרוב" page: the look of one is checked on the manager's "הגדרות", further down
     await go('/app/zone/no-such-screen')
     check(`${t}: an address of no screen leads home, not to an empty page`, (await path()) === '/app/zone' && (await page.evaluate(() => !!document.querySelector('[data-zone-home]'))))
 
@@ -332,6 +322,19 @@ for (const dev of [
       await go('/app/zone/' + id)
       const s = await soon()
       check(`${t}: manager, /app/zone/${id}: "${title}", "בקרוב", and what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.points === 3 && s.back === 'חזרה לצוות' && s.cut === 0 && (await sideways()) <= 0, s)
+      for (const [name, sel, need] of [
+        ['the title', '[data-soon] h1', 3],
+        ['the line', '[data-soon] .zn-soon-line', 4.5],
+        ['"בקרוב"', '[data-soon] [data-chip="soon"]', 4.5],
+        ['a point', '[data-soon] .zn-soon-list li', 4.5],
+      ]) {
+        const c = await contrastOf(page, sel)
+        check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
+      }
+      await shot('3-soon-alerts')
+      await page.$eval('[data-act="soon-home"]', (a) => a.click())
+      await wait(450)
+      check(`${t}: "חזרה לצוות" on a "בקרוב" page leads to the manager's first screen`, (await path()) === '/app/zone/team')
     }
     // "התראות" is built since prompt 45: a manager gets the team's alerts, not a "בקרוב" page
     await go('/app/zone/alerts')

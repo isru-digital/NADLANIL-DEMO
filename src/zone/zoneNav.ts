@@ -158,6 +158,8 @@ export const SCREENS: ZoneScreenDef[] = [
     id: 'profile',
     title: 'הפרופיל שלי',
     icon: UserRound,
+    // built in prompt 46: the picture, the name, the areas and the specialties, from the profile of the personal page
+    built: true,
     line: 'הפרטים שלכם באזור הסוכן.',
     points: ['שם, תמונה ואזורי פעילות', 'העדפות להתראות', 'מה המשרד רואה עליכם'],
   },
