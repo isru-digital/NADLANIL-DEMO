@@ -393,3 +393,355 @@ html[data-mode='night'] .lds-face {
 .jo-actions {
   width: 100%;
 }
+
+/* ---------------------------------------------------------------- 12.12.2026 (prompt 41): a lead at a glance, a search,
+   and a sheet with the finish of a real form. No red on a status: green for new, amber for handling, slate for closed. */
+.lds-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 0 10px;
+}
+.lds-search > svg {
+  position: absolute;
+  inset-inline-start: 15px;
+  width: 19px;
+  height: 19px;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+.lds-search input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 46px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 16.5px;
+  appearance: none;
+}
+.lds-search input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+.lds-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.lds-search input:focus-visible {
+  outline: 3px solid rgba(12, 127, 82, 0.45);
+  outline-offset: 1px;
+  border-color: #0c7f52;
+}
+.lds-search button {
+  position: absolute;
+  inset-inline-end: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.lds-search button svg {
+  width: 18px;
+  height: 18px;
+}
+.lds-sort {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.lds-sort svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.lds-sort b {
+  color: var(--text);
+}
+.lds-chip {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+/* the card: a large name, the city and "לפני X" on one line under it */
+.lds-card {
+  gap: 12px;
+  border-inline-start: 4px solid var(--lds-tone, var(--line));
+}
+.lds-card[data-status='new'] {
+  --lds-tone: #0c7f52;
+}
+.lds-card[data-status='working'] {
+  --lds-tone: #c98a12;
+}
+.lds-card[data-status='closed'] {
+  --lds-tone: #8a97a8;
+}
+.lds-head {
+  align-items: flex-start;
+}
+.lds-who {
+  gap: 3px;
+}
+.lds-who b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+.lds-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 7px;
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.lds-meta i {
+  font-style: normal;
+  color: var(--text-faint);
+}
+.lds-meta [data-lead-city] {
+  overflow-wrap: anywhere;
+}
+.lds-ago {
+  min-height: 32px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lds-ago:focus-visible,
+.lds-copy:focus-visible,
+.lds-call:focus-visible,
+.lds-status button:focus-visible,
+.lds-chip:focus-visible {
+  outline: 3px solid rgba(12, 127, 82, 0.55);
+  outline-offset: 2px;
+}
+.lds-date {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.lds-date[hidden] {
+  display: none;
+}
+
+/* calling is the main thing on the card; copying sits beside it, smaller */
+.lds-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lds-call {
+  flex: 1 1 200px;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.lds-call svg {
+  width: 18px;
+  height: 18px;
+}
+.lds-call bdi {
+  font-weight: 800;
+}
+.lds-copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+.lds-copy svg {
+  width: 16px;
+  height: 16px;
+}
+.lds-copy[data-copied='yes'] {
+  border-color: #0c7f52;
+  color: #0a6b45;
+}
+html[data-mode='night'] .lds-copy[data-copied='yes'] {
+  border-color: #6fe0ad;
+  color: #8ce9bf;
+}
+
+/* the status: a soft colour for each, and never red */
+.lds-status button {
+  min-height: 44px;
+  touch-action: manipulation;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.lds-status button[aria-pressed='true'][data-v='new'] {
+  background: #dff3ea;
+  color: #075a39;
+}
+.lds-status button[aria-pressed='true'][data-v='working'] {
+  background: #fbecc8;
+  color: #6b4300;
+}
+.lds-status button[aria-pressed='true'][data-v='closed'] {
+  background: #e3e8ef;
+  color: #2f3b4c;
+}
+html[data-mode='night'] .lds-status button[aria-pressed='true'][data-v='new'] {
+  background: rgba(111, 224, 173, 0.2);
+  color: #9ff0cb;
+}
+html[data-mode='night'] .lds-status button[aria-pressed='true'][data-v='working'] {
+  background: rgba(251, 191, 90, 0.2);
+  color: #ffd98f;
+}
+html[data-mode='night'] .lds-status button[aria-pressed='true'][data-v='closed'] {
+  background: rgba(170, 186, 208, 0.2);
+  color: #d6e0ee;
+}
+
+/* a search that found nothing */
+.lds-empty {
+  color: var(--text-dim);
+}
+div.lds-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+div.lds-empty p {
+  margin: 0;
+  max-width: 34ch;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+div.lds-empty .btn {
+  min-height: 46px;
+}
+div.lds-empty .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the sheet: what happens now */
+.ld-next {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  margin: 2px 0 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(12, 127, 82, 0.08);
+  list-style: none;
+  counter-reset: ld-next;
+  text-align: start;
+}
+html[data-mode='night'] .ld-next {
+  background: rgba(111, 224, 173, 0.1);
+}
+.ld-next li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--text);
+  counter-increment: ld-next;
+}
+.ld-next li::before {
+  content: counter(ld-next);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0c7f52;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.ld-next bdi {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ld-done > p {
+  margin-bottom: 0;
+}
+.ld-go[disabled] {
+  cursor: progress;
+}
+html[data-mode='night'] .ld-field .input[aria-invalid='true'] {
+  border-color: #ffa39b;
+}
+html[data-mode='night'] .ld-fail {
+  background: rgba(255, 163, 155, 0.12);
+  color: #ffb4ad;
+}
+/* a phone has no room for both side by side: calling takes the row, copying is a quiet line right under it */
+@media (max-width: 480px) {
+  .lds-face {
+    width: 40px;
+    height: 40px;
+  }
+  .lds-acts {
+    gap: 2px;
+  }
+  .lds-call {
+    flex-basis: 100%;
+  }
+  .lds-copy {
+    flex: 0 0 auto;
+    min-height: 44px;
+    margin-inline: auto;
+    padding: 0 14px;
+    border-color: transparent;
+    background: none;
+  }
+  .lds-copy[data-copied='yes'] {
+    border-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lds-copy,
+  .lds-status button {
+    transition: none;
+  }
+}
+/* on a wide screen the button to call keeps the size of a button, and copying sits right beside it */
+@media (min-width: 481px) {
+  .lds-call {
+    flex: 0 1 340px;
+  }
+}
