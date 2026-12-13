@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { animate, motion } from 'framer-motion'
-import { ArrowLeft, BadgeCheck, Building2, Calculator, Check, Gem, LoaderCircle, Lock, Plus, ShieldCheck, Sparkles, Users, Wallet, X } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Building2, Calculator, Check, Gem, LoaderCircle, Lock, Megaphone, Plus, Scale, ShieldCheck, Sparkles, Users, Wallet, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { BackButton, DemoTag, EASE, Logo, Modal, Reveal } from '../components/ui'
@@ -282,13 +282,37 @@ export default function JoinOffice() {
             <h2>
               <bdi dir="ltr">NADLANUP</bdi> | רשת תיווך נדל"ן ארצית
             </h2>
-            <p>NADLANUP היא רשת תיווך נדל"ן ארצית הפועלת באמצעות סוכני נדל"ן בעלי רישיון תיווך בתוקף, המצטרפים למשרד במסגרת הסכם התקשרות והשתייכות מקצועית.</p>
-            <p>הרשת מעניקה לסוכניה מעטפת מקצועית ועסקית הכוללת מערכות טכנולוגיות, הכשרות, קהילה מקצועית, תמיכה שוטפת, שירותי שיווק ופרסום משרדיים וכלים לפיתוח פעילות התיווך.</p>
-            <p>סוכני הרשת פועלים במסגרת נהלי המשרד, תוך שמירה על עצמאותם העסקית בהתאם להסכם ההתקשרות, להוראות הדין ולהסדרי המשרד עם ספקיו.</p>
-            <p>שירותי הפרסום הניתנים לסוכני המשרד מופעלים במסגרת פעילות המשרד, בכפוף לתנאי ההתקשרות עם ספקי הפרסום ולאישורים הנדרשים מהם.</p>
+            {/* prompt 43: the same four paragraphs, word for word, each in its own short card with a small icon */}
+            <ul className="jo-about-cards">
+              <li>
+                <span className="jo-about-ico" aria-hidden>
+                  <BadgeCheck />
+                </span>
+                <p>NADLANUP היא רשת תיווך נדל"ן ארצית הפועלת באמצעות סוכני נדל"ן בעלי רישיון תיווך בתוקף, המצטרפים למשרד במסגרת הסכם התקשרות והשתייכות מקצועית.</p>
+              </li>
+              <li>
+                <span className="jo-about-ico" aria-hidden>
+                  <Sparkles />
+                </span>
+                <p>הרשת מעניקה לסוכניה מעטפת מקצועית ועסקית הכוללת מערכות טכנולוגיות, הכשרות, קהילה מקצועית, תמיכה שוטפת, שירותי שיווק ופרסום משרדיים וכלים לפיתוח פעילות התיווך.</p>
+              </li>
+              <li>
+                <span className="jo-about-ico" aria-hidden>
+                  <Scale />
+                </span>
+                <p>סוכני הרשת פועלים במסגרת נהלי המשרד, תוך שמירה על עצמאותם העסקית בהתאם להסכם ההתקשרות, להוראות הדין ולהסדרי המשרד עם ספקיו.</p>
+              </li>
+              <li>
+                <span className="jo-about-ico" aria-hidden>
+                  <Megaphone />
+                </span>
+                <p>שירותי הפרסום הניתנים לסוכני המשרד מופעלים במסגרת פעילות המשרד, בכפוף לתנאי ההתקשרות עם ספקי הפרסום ולאישורים הנדרשים מהם.</p>
+              </li>
+            </ul>
           </Reveal>
-          {/* the table "מילון מונחים" comes from Itzik later: its place is kept, and nothing is made up for it */}
-          <div className="jo-glossary" data-glossary="placeholder">
+          {/* the table "מילון מונחים" comes from Itzik later: its place is kept in the code, and nothing is made up for it.
+              Prompt 43: an empty area is not shown to a visitor, so it is hidden until it has real content */}
+          <div className="jo-glossary" data-glossary="placeholder" hidden>
             <h3>מילון מונחים</h3>
             <p>יתווסף בהמשך.</p>
           </div>

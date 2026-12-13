@@ -1392,3 +1392,106 @@
     transform-origin: center;
   }
 }
+
+/* ---------------------------------------------------------------- prompt 43: a readable office page on a phone */
+/* the comparison: big calm marks (no red), and the office column stands out */
+.jo-row > span {
+  line-height: 1.4;
+  color: var(--text);
+}
+.jo-row i svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  stroke-width: 3;
+}
+.jo-row i.is-yes svg {
+  background: #dcf1e6;
+  color: #0a6b45;
+}
+.jo-row i.is-office.is-yes svg {
+  background: #0a7a4f;
+  color: #fff;
+}
+.jo-row i.is-no svg {
+  background: #eaeeec;
+  color: #66746d;
+  opacity: 1;
+}
+.jo-row b.is-office,
+.jo-row i.is-office {
+  background: rgb(var(--g) / 0.13);
+  box-shadow: inset -1px 0 0 rgb(var(--g) / 0.3), inset 1px 0 0 rgb(var(--g) / 0.3);
+}
+.jo-row.is-head b.is-office {
+  box-shadow: none;
+}
+html[data-mode='night'] .jo-row i.is-yes svg {
+  background: rgba(111, 224, 173, 0.16);
+  color: #8ce9bf;
+}
+html[data-mode='night'] .jo-row i.is-office.is-yes svg {
+  background: #14804f;
+  color: #fff;
+}
+html[data-mode='night'] .jo-row i.is-no svg {
+  background: rgba(255, 255, 255, 0.08);
+  color: #a3b3ab;
+}
+@media (max-width: 760px) {
+  /* more room for the words: the two columns of marks are narrow, and the office column runs to the edge */
+  .jo-row {
+    grid-template-columns: minmax(0, 1fr) 54px 92px;
+    gap: 6px;
+    min-height: 64px;
+    padding: 14px 0;
+    padding-inline-start: 14px;
+    font-size: 15.5px;
+  }
+  .jo-row b.is-office,
+  .jo-row i.is-office {
+    margin-block: -14px;
+    padding: 14px 6px;
+  }
+  .jo-row.is-head b.is-office {
+    margin-block: -18px;
+  }
+  .jo-row.is-price b.is-office {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* one clear bar at the bottom: solid, and nothing floats on it */
+  .jo .jo-sticky {
+    min-height: 72px;
+    background: var(--card);
+    border-top: 1px solid var(--line-strong);
+  }
+  html[data-theme='green'][data-mode='night'] .jo .jo-sticky {
+    background: #0b1d16;
+  }
+  /* the light and dark switch was under the bar: on this page it is a small pair of icons above it */
+  body:has(.jo-sticky) .dn {
+    inset-block-end: calc(72px + 10px + env(safe-area-inset-bottom));
+    padding: 3px;
+  }
+  body:has(.jo-sticky) .dn button {
+    justify-content: center;
+    gap: 0;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    font-size: 0;
+  }
+  body:has(.jo-sticky) .dn button svg {
+    width: 19px;
+    height: 19px;
+  }
+  /* a short message rises above the bar and not on it */
+  body:has(.jo-sticky) .toast-wrap {
+    inset-block-end: calc(72px + 14px + env(safe-area-inset-bottom));
+  }
+  .jo-final {
+    padding-bottom: 156px;
+  }
+}
