@@ -6,7 +6,7 @@ import { brokerById } from '../../data/demo'
 import { Avatar } from '../../components/ui'
 import { useCalendar, useZone, useZoneIsDemo } from '../data/store'
 import { Num } from '../activity/Activity'
-import { addDays, demoMeetings, isDayKey, nowOf, sortMeetings, weekStart } from './calendarMath'
+import { addDays, dayName, demoMeetings, formatDay, isDayKey, nowOf, sortMeetings, weekDays, weekStart } from './calendarMath'
 import type { Meeting } from './calendarMath'
 import { MeetingEditor, MeetingItem, RemoveMeeting, WeekNav, useNow } from './Calendar'
 
@@ -15,6 +15,9 @@ import { MeetingEditor, MeetingItem, RemoveMeeting, WeekNav, useNow } from './Ca
  * by agent. A manager is shown the kind of a meeting, its day, its hours and its place or neighbourhood, and never
  * the note the agent wrote: the list this screen works with does not hold the notes at all (see `forManager`).
  * A manager can set "פגישה עם המשרד" for an agent, and it shows in that agent's own calendar.
+ *
+ * Prompt 49: chips above the list show one agent or everybody, and inside an agent's card the meetings sit under the
+ * day they are on. The days with no meeting are folded into one short line.
  *
  * IMPORTANT, for the real server: as everywhere in the zone, this is the interface only. A real server must hand a
  * manager the meetings WITHOUT the notes, and must check by itself who may write into whose calendar (see roles.ts).
@@ -60,7 +63,12 @@ export default function TeamCalendarScreen() {
   const [status, setStatus] = useState<string | null>(null)
   const close = useCallback(() => setOpen(false), [])
   const closeRemove = useCallback(() => setRemoving(null), [])
-  const total = rows.reduce((n, r) => n + r.meetings.length, 0)
+  // the chip that was picked: one agent, or everybody. An agent that is no longer in the team falls back to everybody
+  const [who, setWho] = useState('all')
+  const shown = who !== 'all' && rows.some((r) => r.id === who) ? rows.filter((r) => r.id === who) : rows
+  const picked = shown.length === rows.length ? 'all' : who
+  const week = weekDays(day)
+  const total = shown.reduce((n, r) => n + r.meetings.length, 0)
   // a new meeting opens on today when this week is shown, and on that week's Sunday otherwise
   const startDay = weekStart(day) === weekStart(today) ? today : weekStart(day)
   const kept = useMemo(() => new Set(meetings.map((m) => m.id)), [meetings])
@@ -96,8 +104,19 @@ export default function TeamCalendarScreen() {
         </p>
       </section>
 
-      <ul className="cl-agents">
+      <div className="cl-filter" role="group" aria-label="סינון לפי סוכן" data-cal-filter={picked}>
+        <button type="button" className="cl-fchip" aria-pressed={picked === 'all'} data-filter="all" onClick={() => setWho('all')}>
+          הכול
+        </button>
         {rows.map((r) => (
+          <button key={r.id} type="button" className="cl-fchip" aria-pressed={picked === r.id} data-filter={r.id} onClick={() => setWho(r.id)}>
+            {r.name}
+          </button>
+        ))}
+      </div>
+
+      <ul className="cl-agents">
+        {shown.map((r) => (
           <li key={r.id} className="cl-agent" data-cal-agent={r.id} data-count={r.meetings.length}>
             <header className="cl-agent-head">
               <Avatar src={r.avatar} name={r.name} size={48} />
@@ -116,12 +135,34 @@ export default function TeamCalendarScreen() {
                 אין פגישות ביומן בשבוע הזה.
               </p>
             ) : (
-              <ul className="cl-items">
-                {r.meetings.map((m) => (
-                  // only a meeting the office itself set, and that is really kept, can be removed from here
-                  <MeetingItem key={m.id} m={m} now={now} viewer="manager" withDay actions={m.byManager && kept.has(m.id) ? { onRemove: setRemoving } : {}} />
-                ))}
-              </ul>
+              <>
+                {week
+                  .filter((d) => r.meetings.some((m) => m.date === d))
+                  .map((d) => (
+                    <section key={d} className="cl-dayg" data-cal-day={d}>
+                      <h3>
+                        {dayName(d)} <Num>{formatDay(d, false)}</Num>
+                      </h3>
+                      <ul className="cl-items">
+                        {r.meetings
+                          .filter((m) => m.date === d)
+                          .map((m) => (
+                            // only a meeting the office itself set, and that is really kept, can be removed from here
+                            <MeetingItem key={m.id} m={m} now={now} viewer="manager" withDay dayQuiet actions={m.byManager && kept.has(m.id) ? { onRemove: setRemoving } : {}} />
+                          ))}
+                      </ul>
+                    </section>
+                  ))}
+                {week.some((d) => !r.meetings.some((m) => m.date === d)) && (
+                  <p className="cl-dayg-none" data-empty-days={week.filter((d) => !r.meetings.some((m) => m.date === d)).length}>
+                    בלי פגישות:{' '}
+                    {week
+                      .filter((d) => !r.meetings.some((m) => m.date === d))
+                      .map((d) => dayName(d))
+                      .join(', ')}
+                  </p>
+                )}
+              </>
             )}
             <button type="button" className="btn btn-ghost cl-office" data-act="office-new" onClick={() => (setStatus(null), setSetting(r), setOpen(true))}>
               <CalendarPlus aria-hidden /> קביעת פגישה עם המשרד

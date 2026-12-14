@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, FlaskConical, KeyRound, MapPin, Pencil, Repeat as RepeatIcon, Trash2 } from 'lucide-react'
+import { ArrowLeft, Building2, CalendarCheck, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, ClipboardCheck, Download, FlaskConical, KeyRound, MapPin, Navigation, Pencil, Repeat as RepeatIcon, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { Modal } from '../../components/ui'
@@ -19,6 +19,7 @@ import {
   dayLetter,
   dayName,
   dayOfMonth,
+  diffDays,
   draftErrors,
   formatDay,
   icsFileName,
@@ -26,6 +27,7 @@ import {
   isNow,
   isPast,
   meetingsOn,
+  minutesOf,
   nextMeeting,
   noRepeat,
   nowOf,
@@ -105,6 +107,69 @@ export function WhenText({ m, now }: { m: Meeting; now: Now }) {
         </>
       )}{' '}
       ב-<Num>{w.time}</Num>
+    </>
+  )
+}
+
+/**
+ * Prompt 49: the way to a meeting's place. A plain link to a search of the place in Waze (on a phone it opens the
+ * app when it is installed, and the site otherwise). It opens only when it is tapped, in a new tab. Nothing is sent from here and no
+ * location is asked for or kept: the link holds the words of the place and nothing else.
+ */
+export const mapsUrl = (place: string) => `https://waze.com/ul?q=${encodeURIComponent(place)}`
+
+export function NavLink({ place }: { place: string }) {
+  return (
+    <a className="cl-go" href={mapsUrl(place)} target="_blank" rel="noopener noreferrer" data-nav aria-label={`ניווט אל ${place}, נפתח ב-Waze`}>
+      <Navigation aria-hidden /> ניווט
+    </a>
+  )
+}
+
+/** Prompt 49: how long is left until a meeting, in minutes, in hours or in days. It follows the clock of `useNow`. */
+export function InText({ m, now }: { m: Meeting; now: Now }) {
+  const left = diffDays(now.day, m.date) * 1440 + minutesOf(m.start) - now.minutes
+  if (left <= 0) return <>מתקיימת עכשיו</>
+  if (left < 60)
+    return left === 1 ? (
+      <>בעוד דקה</>
+    ) : (
+      <>
+        בעוד <Num>{left}</Num> דקות
+      </>
+    )
+  const hours = Math.floor(left / 60)
+  const rest = left % 60
+  if (hours < 48)
+    return (
+      <>
+        {hours === 1 ? (
+          'בעוד שעה'
+        ) : hours === 2 ? (
+          'בעוד שעתיים'
+        ) : (
+          <>
+            בעוד <Num>{hours}</Num> שעות
+          </>
+        )}
+        {hours < 24 &&
+          rest > 0 &&
+          (rest === 1 ? (
+            ' ודקה'
+          ) : (
+            <>
+              {' ו-'}
+              <Num>{rest}</Num> דקות
+            </>
+          ))}
+      </>
+    )
+  const days = Math.floor(left / 1440)
+  return days === 2 ? (
+    <>בעוד יומיים</>
+  ) : (
+    <>
+      בעוד <Num>{days}</Num> ימים
     </>
   )
 }
@@ -214,7 +279,7 @@ export type ItemActions = { onEdit?: (m: Meeting) => void; onRemove?: (m: Meetin
  * One meeting. `viewer` decides what is shown: the agent sees their own note; a manager is shown the kind, the day,
  * the hours and the place, and never the note (the manager's list does not even hold it, see TeamCalendar.tsx).
  */
-export function MeetingItem({ m, now, viewer, logged = false, withDay = false, actions = {} }: { m: Meeting; now: Now; viewer: 'agent' | 'manager'; logged?: boolean; withDay?: boolean; actions?: ItemActions }) {
+export function MeetingItem({ m, now, viewer, logged = false, withDay = false, dayQuiet = false, actions = {} }: { m: Meeting; now: Now; viewer: 'agent' | 'manager'; logged?: boolean; withDay?: boolean; dayQuiet?: boolean; actions?: ItemActions }) {
   const def = MT[m.type]
   const past = isPast(m, now)
   const canLog = viewer === 'agent' && past && ACTIVITY_OF[m.type] !== null
@@ -227,19 +292,23 @@ export function MeetingItem({ m, now, viewer, logged = false, withDay = false, a
         <strong data-meet-type>{def.label}</strong>
         <p className="cl-item-when" data-meet-time>
           {withDay && (
-            <>
+            // under a heading of the day ("יומן צוות", prompt 49) the day is kept for a screen reader only
+            <span className={dayQuiet ? 'cl-sr' : undefined}>
               <span data-meet-day>
                 {dayName(m.date)} <Num>{formatDay(m.date, false)}</Num>
               </span>
               {', '}
-            </>
+            </span>
           )}
           <Hours m={m} />
         </p>
         {m.place && (
-          <p className="cl-item-place" data-meet-place>
-            <MapPin aria-hidden /> {m.place}
-          </p>
+          <div className="cl-place-row">
+            <p className="cl-item-place" data-meet-place>
+              <MapPin aria-hidden /> {m.place}
+            </p>
+            <NavLink place={m.place} />
+          </div>
         )}
         {viewer === 'agent' && m.note && (
           <p className="cl-item-note" data-meet-note>
@@ -646,6 +715,9 @@ export default function CalendarScreen() {
               <p className="cl-next-when" data-next-when>
                 <WhenText m={next} now={now} />
               </p>
+              <p className="cl-next-in" data-next-in aria-live="off">
+                <InText m={next} now={now} />
+              </p>
               <p className="cl-next-what" data-next-what>
                 <strong>{MT[next.type].label}</strong>
                 <span>
@@ -657,6 +729,12 @@ export default function CalendarScreen() {
                   </span>
                 )}
               </p>
+              <div className="cl-next-acts">
+                {next.place && <NavLink place={next.place} />}
+                <button type="button" className="cl-go" data-act="next-ics" onClick={() => ics(next)}>
+                  <Download aria-hidden /> הוספה ליומן שלי
+                </button>
+              </div>
               {next.date !== day && (
                 <button type="button" className="cl-link" data-act="next-go" onClick={() => setDay(next.date)}>
                   ליום של הפגישה <ArrowLeft aria-hidden />

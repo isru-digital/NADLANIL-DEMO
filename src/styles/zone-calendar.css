@@ -849,6 +849,112 @@ html[data-mode='night'] .cl-ltr {
   font-size: 15.5px;
 }
 
+/* ------------------------------------------------------------------ prompt 49: the way to a place, what is left, the team's chips */
+.cl-place-row,
+.cl-next-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.cl-next-acts {
+  gap: 8px;
+  margin-block-start: 6px;
+}
+.cl-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 99px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.cl-go:hover {
+  border-color: var(--gold);
+  background: var(--cl-tint);
+}
+.cl-go:active {
+  transform: scale(0.97);
+}
+.cl-go svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.3;
+}
+.cl-next-in {
+  /* a block and not a flex row: inside a flex row the space between the number and the word is lost */
+  display: inline-block;
+  padding: 5px 14px;
+  line-height: 1.4;
+  border-radius: 99px;
+  background: var(--cl-tint);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cl-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cl-fchip {
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 99px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.cl-fchip:hover {
+  border-color: var(--gold);
+}
+.cl-fchip[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--panel);
+}
+.cl-dayg {
+  display: grid;
+  gap: 4px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.cl-dayg h3 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.cl-dayg-none {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
 .cl :is(button, a):focus-visible,
 .cl-row:focus-visible,
 .cl-form :is(button, input):focus-visible {
@@ -937,7 +1043,12 @@ html[data-mode='night'] .cl-ltr {
   .cl-daybtn,
   .cl-nav-btn,
   .cl-type,
+  .cl-go,
+  .cl-fchip,
   .cl-row {
     transition: none;
+  }
+  .cl-go:active {
+    transform: none;
   }
 }
