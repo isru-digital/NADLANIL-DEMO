@@ -320,7 +320,7 @@ for (const dev of [
     await click('[data-act="month-now"]')
     check(`${t}: "חזרה לחודש הנוכחי" comes back to the running month, and the button goes`, (await report()).month === thisMonth && !(await has('[data-act="month-now"]')) && (await path()) === '/app/zone/report')
     await click('[data-act="how"]')
-    check(`${t}: clean demo: "איך חישבנו" opens, says the formula in words, and that no plan is not red`, (await page.$eval('[data-act="how"]', (b) => b.getAttribute('aria-expanded'))) === 'true' && /הצפוי עד היום = היעד החודשי, כפול מספר הימים שעברו בחודש/.test((await text('[data-report-how]')) ?? '') && (await text('[data-how="no-plan"]')) === 'עוד אין תוכנית, ולכן אין מול מה לחשב. זה לא נספר כאדום.')
+    check(`${t}: clean demo: "איך חישבנו" opens, says the formula in words, and that no plan is not red`, (await page.$eval('[data-act="how"]', (b) => b.getAttribute('aria-expanded'))) === 'true' && /הצפוי עד היום = היעד החודשי, כפול מספר הימים שעברו בחודש/.test((await text('[data-report-how]')) ?? '') && (await text('[data-how="no-plan"]')) === 'עוד אין תוכנית, ולכן אין מול מה לחשב. זה לא נספר ככתום.')
     await page.reload({ waitUntil: 'networkidle0' })
     await wait(400)
     const after = await stored()
@@ -393,7 +393,7 @@ for (const dev of [
         const how = await page.evaluate(() => ({ formula: document.querySelector('[data-how="formula"]')?.textContent.replace(/\s+/g, ' ').trim(), goal: document.querySelector('[data-how="goal"]')?.textContent.replace(/\s+/g, ' ').trim(), rows: [...document.querySelectorAll('[data-how-row]')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()), avg: document.querySelector('[data-how="average"]')?.textContent.replace(/\s+/g, ' ').trim(), scale: document.querySelector('[data-how="scale"]')?.textContent.replace(/\s+/g, ' ').trim() }))
         check(`${t}: "איך חישבנו" says the formula in words, with the days of this month`, how.formula === 'הצפוי עד היום = היעד החודשי, כפול מספר הימים שעברו בחודש (10 מתוך 31, מה-1 ועד היום), חלקי 31.' && /היעד השנתי שבתוכנית, חלקי 12/.test(how.goal), how.formula)
         check(`${t}: "איך חישבנו" shows the agent's own numbers for each kind`, eq(how.rows, ['פגישותיעד חודשי 7.1, צפוי עד היום 2.3, נרשמו 1: 44%', 'הצגות נכסיעד חודשי 28.3, צפוי עד היום 9.1, נרשמו 0: 0%', 'עסקאות שנסגרויעד חודשי 1.4, צפוי עד היום 0.5, נרשמו 0: 0%', 'גיוסיםיעד חודשי 0.3, צפוי עד היום 0.1, נרשמו 0: 0%']), how.rows)
-        check(`${t}: "איך חישבנו" shows the average and the scale of the colours`, how.avg === 'הממוצע של 4 סוגים: (44 + 0 + 0 + 0) / 4 = 11%' && how.scale === 'ירוק מ-80%, צהוב מ-50% עד 79%, אדום מתחת ל-50%.', how)
+        check(`${t}: "איך חישבנו" shows the average and the scale of the colours`, how.avg === 'הממוצע של 4 סוגים: (44 + 0 + 0 + 0) / 4 = 11%' && how.scale === 'ירוק מ-80%, צהוב מ-50% עד 79%, כתום מתחת ל-50%.', how)
         check(`${t}: the screen with "איך חישבנו" open does not scroll sideways`, (await sideways()) <= 0)
         await shot('5-check-red-how', '.rp-how-wrap')
       }
@@ -514,7 +514,8 @@ check('code: nothing in the report reads a clock in UTC, and the rules read no c
 check('code: the monthly goal is the one the plan holds (a year / 12), and is not worked out a second way', /computePlan\(plan\.inputs\)/.test(screen) && /\.month\b/.test(screen) && !/\/ ?12\b/.test(code(screen).replace(/<Num>12<\/Num>/g, '')) && !/\/ ?12\b/.test(code(math).replace(/y \* 12|n \/ 12|n % 12/g, '')))
 check('code: the report does not use the example counts of the team screen, and invents no records', [screen, math].every((s) => !/demoCounts|demoEntries|DEMO_PACE|teamMath|useTeam/.test(code(s))))
 check('code: no note, no client, no phone, no money, no income goal and no average commission in the screen', !/\.note\b|annualIncome|avgCommission|₪|phone|client|crm/i.test(code(screen)))
-check('code: nothing is exported or sent: no file, no PDF, no mail, no WhatsApp, no print', [screen, math].every((s) => !/mailto:|wa\.me|whatsapp|\bpdf\b|download|window\.print|Blob\(|navigator\.share|clipboard/i.test(code(s))))
+// פרומפט 48: בדוח יש עכשיו כפתור הדפסה אחד (window.print). רק הוא והכיתוב שלו מותרים, כל השאר נשאר אסור.
+check('code: nothing is exported or sent: no file, no PDF, no mail, no WhatsApp, no print other than the one print button of prompt 48', [screen, math].every((s) => !/mailto:|wa\.me|whatsapp|\bpdf\b|download|window\.print|Blob\(|navigator\.share|clipboard/i.test(code(s).replace('window.print()', '').replace('הדפסה או שמירה כ-PDF', ''))))
 check('code: the rules import nothing, so they run as they are', !/^import /m.test(math))
 check('code: "דוח חודשי" is the agent\'s screen, built, and still a tile of the home', /id: 'report',\s*title: 'דוח חודשי',\s*icon: FileBarChart,\s*role: 'agent',[\s\S]{0,160}built: true/.test(nav) && /export const HOME_TILES = \['plan', 'activity', 'calendar', 'listings', 'learn', 'report', 'alerts'\]/.test(nav))
 check('code: the "בקרוב" page itself is still there for the screens that are not built', /export function Soon\(/.test(screens) && /return <Soon screen=\{screen\} \/>/.test(screens) && /if \(screen\.id === 'report'\) return <ReportScreen \/>/.test(screens))

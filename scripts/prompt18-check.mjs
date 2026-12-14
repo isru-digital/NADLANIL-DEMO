@@ -128,6 +128,9 @@ for (const dev of [
     const keysBefore = await keys()
     await page.evaluate((sel) => [...document.querySelectorAll(sel + ' a')].find((a) => a.textContent.trim() === 'התוכנית שלי').click(), phone ? '[data-nav="bottom"]' : '[data-nav="side"]')
     await wait(600)
+    // prompt 48: a short opening comes before question 1, and "מתחילים" opens the wizard
+    await page.$eval('[data-act="plan-start"]', (b) => b.click())
+    await wait(400)
 
     // =============================================================== 1. the wizard, step 1: the yearly income goal
     const w1 = await page.evaluate(() => {

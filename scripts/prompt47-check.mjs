@@ -143,6 +143,8 @@ for (const dev of [
   // =============================================================== 0. before any setting: the wizard is empty, the bell shows all
   await setZone({ version: 7, demo: true, savedAt: 1, data: { role: 'agent', agents: AGENTS, modules: { adQuota: { moves: [], alerts: ALERTS }, team: { plans: {}, messages: [MESSAGE] } } } })
   await go('/app/zone/plan')
+  // prompt 48: a short opening comes before question 1, and "מתחילים" opens the wizard
+  await click('[data-act="plan-start"]')
   check(`${t}: before any setting, the wizard of an agent with no plan starts empty`, (await fieldValue('[data-plan="wizard"] [data-field="annualIncome"] input')) === '')
   const bell0 = await bellKinds()
   check(`${t}: before any setting, the bell shows the three alerts and the message`, eq(bell0.kinds, ['grant', 'low', 'message', 'out']) && bell0.dot, bell0)
@@ -238,6 +240,8 @@ for (const dev of [
   // =============================================================== 4. what an agent gets
   await change((d) => (d.role = 'agent'))
   await go('/app/zone/plan')
+  // prompt 48: a short opening comes before question 1, and "מתחילים" opens the wizard
+  await click('[data-act="plan-start"]')
   const w1 = await fieldValue('[data-plan="wizard"] [data-field="annualIncome"] input')
   check(`${t}: the wizard of an agent with no plan starts with the yearly goal that was set`, digits(w1) === '480000', w1)
   await shot('3-wizard')
@@ -274,6 +278,8 @@ for (const dev of [
   const bell2 = await bellKinds()
   check(`${t}: with all four off the bell is empty and has no dot`, bell2.kinds.length === 0 && bell2.empty && !bell2.dot, bell2)
   await go('/app/zone/plan')
+  // prompt 48: a short opening comes before question 1, and "מתחילים" opens the wizard
+  await click('[data-act="plan-start"]')
   check(`${t}: with the default removed the wizard starts empty again`, (await fieldValue('[data-plan="wizard"] [data-field="annualIncome"] input')) === '')
   const end = await zone()
   check(`${t}: nothing else of the zone changed on the way: the alerts and the message are whole and unread`, eq(end.data.modules.adQuota.alerts, ALERTS) && eq(end.data.modules.team.messages, [MESSAGE]))

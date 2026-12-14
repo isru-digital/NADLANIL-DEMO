@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Calculator, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, HeartHandshake, Hourglass, Target, TrendingUp } from 'lucide-react'
+import { ArrowLeft, Calculator, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, HeartHandshake, Hourglass, Printer, Target, TrendingUp } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { useActivity, usePlan } from '../data/store'
@@ -19,7 +19,7 @@ import '../../styles/zone-report.css'
  * The screen reads, and keeps nothing: the plan and the records of "הפעילות שלי" come through the zone's one data
  * layer (zone/data/store.ts), and every number is worked out on the spot (report/reportMath.ts). It shows numbers
  * only: never a record's note, a client's name or phone, a sum of money, the income goal or the average commission.
- * Nothing is exported or sent from here.
+ * Nothing is sent from here. Prompt 48: the report can be printed (or saved as a PDF) by the browser itself.
  *
  * It is the agent's own screen. A manager is not shown it (see ZoneScreens.tsx and zoneNav.ts).
  * IMPORTANT, for the real server: as everywhere in the zone, the permissions in this demo are in the interface only.
@@ -127,7 +127,7 @@ function HowPanel({ status, id, label }: { status: MonthStatus; id: string; labe
         </p>
       )}
       {status.light === 'no-plan' ? (
-        <p data-how="no-plan">עוד אין תוכנית, ולכן אין מול מה לחשב. זה לא נספר כאדום.</p>
+        <p data-how="no-plan">עוד אין תוכנית, ולכן אין מול מה לחשב. זה לא נספר ככתום.</p>
       ) : (
         <>
           <ul className="rp-how-rows">
@@ -161,7 +161,7 @@ function HowPanel({ status, id, label }: { status: MonthStatus; id: string; labe
             </p>
           ) : (
             <p className="rp-how-note" data-how="scale">
-              ירוק מ-<Num>{GREEN_FROM}%</Num>, צהוב מ-<Num>{YELLOW_FROM}%</Num> עד <Num>{GREEN_FROM - 1}%</Num>, אדום מתחת ל-<Num>{YELLOW_FROM}%</Num>.
+              ירוק מ-<Num>{GREEN_FROM}%</Num>, צהוב מ-<Num>{YELLOW_FROM}%</Num> עד <Num>{GREEN_FROM - 1}%</Num>, כתום מתחת ל-<Num>{YELLOW_FROM}%</Num>.
             </p>
           )}
         </>
@@ -203,6 +203,10 @@ export default function ReportScreen() {
       <header className="rp-head">
         <h1>דוח חודשי</h1>
         <p>מה נרשם בחודש, מול היעד החודשי שבתוכנית.</p>
+        {/* prompt 48: printing is the browser's own (it also saves a PDF). Nothing is sent, and no server is asked */}
+        <button type="button" className="rp-print" data-act="print" onClick={() => window.print()}>
+          <Printer aria-hidden /> הדפסה או שמירה כ-PDF
+        </button>
       </header>
 
       <nav className="rp-month" aria-label="בחירת חודש">

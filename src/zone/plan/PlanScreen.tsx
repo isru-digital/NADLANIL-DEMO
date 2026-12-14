@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Calculator, CalendarCheck, Check, ChevronDown, Eye, Handshake, Info, KeyRound, Minus, Pencil, Plus, RotateCcw, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Calculator, CalendarCheck, Check, ChevronDown, Eye, Handshake, Info, KeyRound, ListChecks, Minus, Pencil, Plus, RotateCcw, Sparkles, UserPlus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { brokerById } from '../../data/demo'
@@ -165,6 +165,50 @@ function NumberField({
 function withField(plan: PlanData, field: PlanField, value: number | null): PlanData {
   const example = field === 'meetingsPerDeal' || field === 'showingsPerMeeting' ? { ...plan.example, [field]: false } : plan.example
   return { ...plan, inputs: { ...plan.inputs, [field]: value }, example }
+}
+
+// ------------------------------------------------------------------------------------------------ the opening
+/**
+ * Prompt 48: a short opening before question 1, for an agent who has no plan yet. It says what is about to happen
+ * and what comes out of it. It keeps nothing: the plan is written only when the agent answers.
+ */
+const INTRO_GETS = ['יעד לכל שבוע: פגישות, הצגות נכס, עסקאות וגיוסים', 'אותם יעדים גם לחודש ולשנה, עם הסבר איך חישבנו', 'כל מספר אפשר לשנות אחר כך, בכל רגע']
+
+function Intro({ onStart }: { onStart: () => void }) {
+  const head = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    head.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <section className="pl-intro" data-plan="intro">
+      <span className="pl-intro-ico" aria-hidden>
+        <Sparkles />
+      </span>
+      <h1 ref={head} tabIndex={-1} className="pl-intro-h">
+        בונים תוכנית לשנה, ב-<Num>4</Num> צעדים
+      </h1>
+      <p className="pl-intro-lead">ארבע שאלות קצרות על היעד ועל הקצב שלך, והתוכנית מוכנה.</p>
+      <div className="pl-intro-gets">
+        <h2>
+          <ListChecks aria-hidden /> מה מקבלים בסוף
+        </h2>
+        <ul>
+          {INTRO_GETS.map((g) => (
+            <li key={g}>
+              <Check aria-hidden />
+              <span>{g}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <button type="button" className="btn btn-gold btn-lg pl-intro-go" onClick={onStart} data-act="plan-start">
+        מתחילים <ArrowLeft aria-hidden />
+      </button>
+      <p className="pl-note" data-plan-note>
+        {NOT_A_PROMISE}
+      </p>
+    </section>
+  )
 }
 
 // ------------------------------------------------------------------------------------------------ the wizard
@@ -438,16 +482,32 @@ function EditRow({ plan, field }: { plan: PlanData; field: PlanField }) {
   )
 }
 
-function Goals({ plan, readOnly }: { plan: PlanData; readOnly: boolean }) {
+function Goals({ plan, readOnly, onReset }: { plan: PlanData; readOnly: boolean; onReset: () => void }) {
   const [confirm, setConfirm] = useState(false)
   const result = computePlan(plan.inputs)
   return (
     <div className="pl-goals" data-plan="result">
-      <header className="pl-head">
+      {/* prompt 48: the yearly goal and the goals of a week, big, at the top. The numbers are the ones already computed */}
+      <header className="pl-head pl-hero" data-plan-hero>
         <h1>התוכנית שלי</h1>
         <p>
           יעד שנתי של <Num>{shekel(plan.inputs.annualIncome)}</Num>, מפורק ליעדים של שבוע, חודש ושנה.
         </p>
+        <div className="pl-hero-year" data-hero-year>
+          <span>היעד לשנה</span>
+          <Num className="pl-hero-big">{shekel(plan.inputs.annualIncome)}</Num>
+        </div>
+        <div className="pl-hero-week">
+          <h2>היעד לשבוע</h2>
+          <ul>
+            {CARDS.map((c) => (
+              <li key={c.id} data-hero-week={c.id}>
+                <Num className="pl-hero-num">{show(result[c.id].week)}</Num>
+                <span>{c.unit}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
 
       <ul className="pl-cards">
@@ -494,6 +554,8 @@ function Goals({ plan, readOnly }: { plan: PlanData; readOnly: boolean }) {
               onClick={() => {
                 setConfirm(false)
                 zoneActions.resetPlan()
+                // whoever starts over knows the wizard: it opens at question 1, without the opening
+                onReset()
                 window.scrollTo({ top: 0 })
               }}
             >
@@ -527,6 +589,10 @@ export default function PlanScreen() {
   const other = isManager ? agents.find((a) => a.id === params.get('agent') && a.id !== CURRENT_BROKER_ID) : undefined
   const plan = other ? (team.plans[other.id] ?? NO_PLAN) : own
   const me = other ?? brokerById(CURRENT_BROKER_ID)
+  // prompt 48: the opening is shown only while nothing of a plan is kept (not even a first answer), and only until
+  // "מתחילים". The starting numbers a manager set (prompt 47) wait behind it, as they were
+  const kept = useZone((d) => d.modules.plan !== undefined)
+  const [begun, setBegun] = useState(false)
 
   return (
     <div className="pl" data-plan-screen data-view={isManager ? 'manager' : 'agent'}>
@@ -547,7 +613,9 @@ export default function PlanScreen() {
           </Link>
         </section>
       ) : plan.done ? (
-        <Goals plan={plan} readOnly={isManager} />
+        <Goals plan={plan} readOnly={isManager} onReset={() => setBegun(true)} />
+      ) : !kept && !begun ? (
+        <Intro onStart={() => setBegun(true)} />
       ) : (
         <Wizard plan={plan} />
       )}

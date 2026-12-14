@@ -9,9 +9,9 @@
   --rp-yellow: #c99700;
   --rp-yellow-bg: #fdf0c4;
   --rp-yellow-ink: #5f4500;
-  --rp-red: #d9534f;
-  --rp-red-bg: #fde2df;
-  --rp-red-ink: #8c1d18;
+  --rp-low: #cf6a1f;
+  --rp-low-bg: #fde8d4;
+  --rp-low-ink: #7a3a0c;
   --rp-grey: #7b8794;
   --rp-grey-bg: #e9ecef;
   --rp-grey-ink: #353c44;
@@ -29,9 +29,9 @@ html[data-mode='night'] .rp {
   --rp-yellow: #e6b93c;
   --rp-yellow-bg: rgb(214 170 40 / 0.2);
   --rp-yellow-ink: #ffe59a;
-  --rp-red: #f08a80;
-  --rp-red-bg: rgb(230 90 80 / 0.22);
-  --rp-red-ink: #ffc9c2;
+  --rp-low: #f2a05c;
+  --rp-low-bg: rgb(235 140 60 / 0.22);
+  --rp-low-ink: #ffd9b8;
   --rp-grey: #9aa5b1;
   --rp-grey-bg: rgb(255 255 255 / 0.12);
   --rp-grey-ink: #e6e9ec;
@@ -186,7 +186,7 @@ html[data-mode='night'] .rp {
   --rp-c: var(--rp-yellow);
 }
 .rp-ring[data-light='red'] {
-  --rp-c: var(--rp-red);
+  --rp-c: var(--rp-low);
 }
 .rp-ring > svg {
   width: 100%;
@@ -259,8 +259,8 @@ html[data-mode='night'] .rp {
   color: var(--rp-yellow-ink);
 }
 .rp-pill[data-light='red'] {
-  background: var(--rp-red-bg);
-  color: var(--rp-red-ink);
+  background: var(--rp-low-bg);
+  color: var(--rp-low-ink);
 }
 .rp-sum-what {
   font-size: 15px;
@@ -377,7 +377,7 @@ html[data-mode='night'] .rp {
   --rp-c: var(--rp-yellow);
 }
 .rp-bar[data-light='red'] {
-  --rp-c: var(--rp-red);
+  --rp-c: var(--rp-low);
 }
 .rp-bar i {
   display: block;
@@ -506,5 +506,141 @@ html[data-mode='night'] .rp {
   .rp-step,
   .rp-chev {
     transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ prompt 48: "behind" is a calm orange, and the report prints
+   The state is still called 'red' in reportMath.ts and in data-light (the sums and the limits did not change): only
+   its colour did, from an error red to a quiet orange (--rp-low). */
+.rp-head {
+  justify-items: start;
+}
+.rp-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-block-start: 8px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+.rp-print svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.2;
+  color: var(--gold-soft);
+}
+.rp-print:hover {
+  border-color: var(--gold);
+}
+.rp-print:active {
+  transform: scale(0.97);
+}
+.rp-print:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  .rp-print {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-print {
+    transition: none;
+  }
+}
+
+/* On paper: only the report. Everything that is not the report, and does not hold it, is left out: the menus, the
+   bars, the bell, the floating buttons. The colours are the day's, also when the screen is in night mode. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html:has(.rp),
+  html:has(.rp) body {
+    background: #fff !important;
+  }
+  body:has(.rp) *:not(:has(.rp)):not(.rp):not(.rp *) {
+    display: none !important;
+  }
+  body:has(.rp) *:has(.rp) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+  .rp,
+  html[data-mode='night'] .rp {
+    --text: #10231b;
+    --text-dim: #45564d;
+    --panel: #fff;
+    --line: #d5dfd9;
+    --line-strong: #b4c3bb;
+    --rp-green: #1f9d55;
+    --rp-green-bg: #dff3e4;
+    --rp-green-ink: #14532d;
+    --rp-yellow: #c99700;
+    --rp-yellow-bg: #fdf0c4;
+    --rp-yellow-ink: #5f4500;
+    --rp-low: #cf6a1f;
+    --rp-low-bg: #fde8d4;
+    --rp-low-ink: #7a3a0c;
+    --rp-grey: #7b8794;
+    --rp-grey-bg: #e9ecef;
+    --rp-grey-ink: #353c44;
+    --rp-track: rgb(0 0 0 / 0.1);
+    --rp-tint: #eef5f1;
+    max-width: none;
+    padding: 0 !important;
+    color: #10231b;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rp * {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+  /* what only works on a screen stays off the paper */
+  .rp .rp-print,
+  .rp .rp-step,
+  .rp .rp-now,
+  .rp .rp-plan,
+  .rp .rp-foot,
+  .rp .rp-how-btn {
+    display: none !important;
+  }
+  .rp .rp-month {
+    grid-template-columns: 1fr;
+  }
+  .rp .rp-kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp .rp-sum,
+  .rp .rp-kind,
+  .rp .rp-how {
+    break-inside: avoid;
   }
 }

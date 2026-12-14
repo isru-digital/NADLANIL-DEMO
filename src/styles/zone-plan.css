@@ -636,3 +636,192 @@ html[data-mode='night'] .pl-error {
     justify-content: center;
   }
 }
+
+/* ------------------------------------------------------------------ prompt 48: the opening, and the goals at the top
+   The opening is one calm card before question 1. The top of a finished plan is a deep green card with the yearly
+   goal and the goals of a week in big figures. Its colours are its own, so it reads the same by day and by night. */
+.pl-intro {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 560px;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(22px, 4vw, 36px);
+  border-radius: 30px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  animation: pl-in 320ms var(--ease) both;
+}
+.pl-intro-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: rgb(var(--g) / 0.12);
+  color: var(--gold-soft);
+}
+.pl-intro-ico svg {
+  width: 28px;
+  height: 28px;
+}
+.pl-intro-h {
+  font-size: clamp(28px, 7.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--text);
+  outline: none;
+}
+.pl-intro-lead {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.pl-intro-gets {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgb(var(--g) / 0.08);
+}
+.pl-intro-gets h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-intro-gets h2 svg {
+  width: 19px;
+  height: 19px;
+  color: var(--gold-soft);
+}
+.pl-intro-gets ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-intro-gets li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.pl-intro-gets li svg {
+  width: 20px;
+  height: 20px;
+  margin-block-start: 3px;
+  stroke-width: 2.6;
+  color: var(--gold-soft);
+}
+.pl-intro-go {
+  width: 100%;
+  justify-content: center;
+}
+
+.pl-hero {
+  --hero-ink: #ffffff;
+  --hero-dim: #cfe6da;
+  display: grid;
+  gap: 18px;
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: 30px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background-color: #0f3a2b;
+  background-image: radial-gradient(120% 140% at 100% 0%, rgb(46 180 120 / 0.34), transparent 60%), linear-gradient(160deg, #134a36, #0b2c21);
+  box-shadow: 0 18px 40px -22px rgb(8 40 28 / 0.7);
+  animation: pl-in 320ms var(--ease) both;
+}
+.pl-hero h1 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--hero-dim);
+}
+.pl-hero > p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--hero-dim);
+}
+.pl-hero > p .pl-num {
+  color: var(--hero-ink);
+}
+.pl-hero-year {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.pl-hero-year span,
+.pl-hero-week h2 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--hero-dim);
+}
+.pl-hero-big {
+  font-size: clamp(44px, 13vw, 76px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--hero-ink);
+}
+.pl-hero-week {
+  display: grid;
+  gap: 10px;
+}
+.pl-hero-week ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-hero-week li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background-color: #1a4a39;
+  text-align: center;
+}
+.pl-hero-num {
+  font-size: clamp(26px, 6.4vw, 36px);
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--hero-ink);
+}
+.pl-hero-week li span {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--hero-dim);
+}
+@media (max-width: 720px) {
+  .pl-intro {
+    padding: 22px 16px;
+    border-radius: 26px;
+  }
+  .pl-hero {
+    border-radius: 26px;
+  }
+  .pl-hero-week ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-intro,
+  .pl-hero {
+    animation: none;
+  }
+}
