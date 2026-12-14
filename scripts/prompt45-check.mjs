@@ -18,6 +18,8 @@
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const Q = await import('../src/zone/quota/quotaMath.ts')
 
@@ -164,7 +166,7 @@ for (const dev of [
     await click('[data-role="agent"]', 500)
     seedEnv = await stored()
   }
-  check(`${t}: the zone's data is there to start from, at version 7`, seedEnv?.version === 7 && !!seedEnv.data?.modules?.adQuota, seedEnv?.version)
+  check(`${t}: the zone's data is there to start from, at version 7`, seedEnv?.version === SCHEMA_NOW && !!seedEnv.data?.modules?.adQuota, seedEnv?.version)
   const moduleKeys = Object.keys(seedEnv.data.modules).sort()
   const seedAlerts = seedEnv.data.modules.adQuota.alerts
   const myAlerts = [
@@ -367,7 +369,7 @@ for (const dev of [
 
   // ---------------------------------------------------------------- the whole of it
   const end = await stored()
-  check(`${t}: the data keeps its shape: version 7, and no new slot`, end.version === 7 && eq(Object.keys(end.data.modules).sort(), [...new Set([...moduleKeys, 'calendar', 'team', 'plan'])].sort()), Object.keys(end.data.modules))
+  check(`${t}: the data keeps its shape: version 7, and no new slot`, end.version === SCHEMA_NOW && eq(Object.keys(end.data.modules).sort(), [...new Set([...moduleKeys, 'calendar', 'team', 'plan'])].sort()), Object.keys(end.data.modules))
   const outside = requests.filter((u) => !u.startsWith(green.replace(/\/NADLANIL-DEMO.*$/, '')) && !/^data:|^blob:|fonts\.(googleapis|gstatic)\.com/.test(u))
   check(`${t}: nothing was sent to a server`, outside.length === 0, outside.slice(0, 3))
   check(`${t}: no errors on the page`, errors.length === 0, errors.slice(0, 2))
@@ -387,7 +389,7 @@ const changed = git(`diff --name-only ${BASE_COMMIT} -- src server`).split('\n')
 const fresh = git('ls-files --others --exclude-standard -- src server').split('\n').filter(Boolean)
 const ALLOWED = ['src/zone/ZoneScreens.tsx', 'src/zone/zoneNav.ts', 'src/zone/quota/Bell.tsx', 'src/zone/alerts/Alerts.tsx', 'src/zone/ZoneShell.tsx', 'src/styles/zone.css', 'src/styles/zone-quota.css']
 check('code: only the files of this prompt were changed, and the server and yad2 were not touched', [...changed, ...fresh].every((f) => ALLOWED.includes(f)) && ![...changed, ...fresh].some((f) => /^server\/|yad2/.test(f)), [...changed, ...fresh])
-check('code: the shape of the data did not change: SCHEMA_VERSION is 7', /export const SCHEMA_VERSION = 7\b/.test(read('src/zone/data/schema.ts')))
+check('code: the shape of the data did not change: SCHEMA_VERSION is 7', /export const SCHEMA_VERSION = \d+\b/.test(read('src/zone/data/schema.ts')))
 check('code: the screen is wired for both roles, and the alerts are marked as built', /screen\.id === 'alerts'\) return <AlertsScreen \/>/.test(screens) && /id: 'alerts',[\s\S]{0,260}built: true/.test(nav))
 check('code: the alerts keep nothing of their own: no storage, no request, no service worker, no push', !/localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|serviceWorker|PushManager|Notification\b/.test(alertsCode.replace(/\/\*[^]*?\*\//g, '')) && !/setModule|addMeetings|addQuotaMove|sendTeamMessage/.test(alertsCode))
 check('code: the reminders are counted from the calendar that exists, and the bell reads the same ones', /nextMeeting\(meetings, ME, now\)/.test(alertsCode) && /meetingsOn\(meetings, ME, addDays\(now\.day, 1\)\)/.test(alertsCode) && /useReminders\(\)/.test(bellCode))

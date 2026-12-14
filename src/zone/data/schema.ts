@@ -5,9 +5,9 @@
  * `migrations` that turns the shape before it into the new one. Whatever a browser already holds is then carried
  * forward step by step, and nothing a person entered is lost.
  */
-export const SCHEMA_VERSION = 7
+export const SCHEMA_VERSION = 8
 
-import { normalizePlan } from '../plan/planMath'
+import { LIMITS, normalizePlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
 import { normalizeActivity } from '../activity/activityMath'
 import type { ActivityData } from '../activity/activityMath'
@@ -25,7 +25,7 @@ import { CURRENT_BROKER_ID } from '../../config'
 export type Role = 'agent' | 'manager'
 
 /** The modules that will be built one at a time. Each one gets its own slot in the data, empty until it is built. */
-export const MODULE_IDS = ['plan', 'activity', 'dashboard', 'team', 'calendar', 'adQuota', 'alerts', 'learning', 'onboarding', 'report', 'sources'] as const
+export const MODULE_IDS = ['plan', 'activity', 'dashboard', 'team', 'calendar', 'adQuota', 'alerts', 'learning', 'onboarding', 'report', 'sources', 'settings'] as const
 export type ModuleId = (typeof MODULE_IDS)[number]
 
 /** An agent of the office as the zone knows them. `demo: true` marks an invented example, never a real person. */
@@ -47,13 +47,52 @@ export type TeamData = {
   messages: TeamMessage[]
 }
 
+/**
+ * "הגדרות" (version 8, prompt 47): what a manager set for the office, kept in this browser like the rest of the demo.
+ *   planDefaults: the numbers the wizard of "התוכנית שלי" starts with, for an agent who has no plan yet. A field that
+ *   is null has no default: the wizard starts empty there, as it always did.
+ *   bell: which kinds of alerts the bell shows. A kind that is off is not written off: it only stays out of the bell.
+ * Who is a manager and who is an agent is NOT here: that needs a real server (see roles.ts).
+ */
+export const PLAN_DEFAULT_FIELDS = ['annualIncome', 'avgCommission', 'recruitsPerYear'] as const
+export type PlanDefaultField = (typeof PLAN_DEFAULT_FIELDS)[number]
+export const BELL_KINDS = ['low', 'out', 'grant', 'message'] as const
+export type BellKind = (typeof BELL_KINDS)[number]
+export type ZoneSettings = {
+  demo: boolean
+  planDefaults: Record<PlanDefaultField, number | null>
+  bell: Record<BellKind, boolean>
+  updatedAt: number
+}
+export const defaultSettings = (): ZoneSettings => ({
+  demo: true,
+  planDefaults: { annualIncome: null, avgCommission: null, recruitsPerYear: null },
+  bell: { low: true, out: true, grant: true, message: true },
+  updatedAt: 0,
+})
+
+/** Whatever stood in the settings' slot, as settings the screens can trust. What cannot be used falls back to the default. */
+export function normalizeSettings(raw: unknown): ZoneSettings {
+  const base = defaultSettings()
+  if (!raw || typeof raw !== 'object') return base
+  const r = raw as Record<string, any>
+  const planDefaults = { ...base.planDefaults }
+  for (const f of PLAN_DEFAULT_FIELDS) {
+    const v = r.planDefaults?.[f]
+    if (typeof v === 'number' && Number.isFinite(v) && Math.trunc(v) >= LIMITS[f].min && Math.trunc(v) <= LIMITS[f].max) planDefaults[f] = Math.trunc(v)
+  }
+  const bell = { ...base.bell }
+  for (const k of BELL_KINDS) if (r.bell?.[k] === false) bell[k] = false
+  return { demo: r.demo !== false, planDefaults, bell, updatedAt: typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) ? r.updatedAt : 0 }
+}
+
 export type ZoneData = {
   /** who is looking, in the demo (interface only, see roles.ts) */
   role: Role
   /** the office's people */
   agents: ZoneAgent[]
   /** one slot per module; a module defines its own shape when it is built (and raises SCHEMA_VERSION) */
-  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning'>, unknown>> & {
+  modules: Partial<Record<Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning' | 'settings'>, unknown>> & {
     /** "התוכנית שלי" (version 2): what the agent typed in the wizard. The goals are computed, never kept. */
     plan?: PlanData
     /** "הפעילות שלי" (version 3): one record for each thing the agent did. The sums of the week are computed, never kept. */
@@ -66,6 +105,8 @@ export type ZoneData = {
     adQuota?: QuotaData
     /** "למידה" and "קליטה למשרד" (version 7): the courses, what each agent marked as finished, and the profile step. The progress is computed, never kept. */
     learning?: LearningData
+    /** "הגדרות" (version 8): the plan's starting numbers and the bell's kinds. Not there until a manager changes something. */
+    settings?: ZoneSettings
   }
 }
 
@@ -151,6 +192,9 @@ export function seed(): ZoneData {
  *   6 -> 7 (prompt 23): the learning module got its shape: the courses, what each agent finished, and the profile
  *   step of a new agent. Whatever stood in its slot is read as that, or replaced by the example courses. The plan,
  *   the records, the messages, the meetings, the quotas and the alerts are carried over untouched.
+ *   7 -> 8 (prompt 47): the settings got their shape: the plan's starting numbers and the kinds of the bell. Whatever
+ *   stood in the slot is read as that; a browser that has no such slot keeps none, and the screens use the default.
+ *   Everything else is carried over untouched.
  */
 export const migrations: Record<number, (old: any) => any> = {
   1: (old) => {
@@ -183,6 +227,11 @@ export const migrations: Record<number, (old: any) => any> = {
     modules.learning = normalizeLearningData(modules.learning)
     return { ...old, modules }
   },
+  7: (old) => {
+    const modules = { ...(old?.modules ?? {}) }
+    if ('settings' in modules) modules.settings = normalizeSettings(modules.settings)
+    return { ...old, modules }
+  },
 }
 
 /** Brings whatever was read from storage up to the current version, or says it cannot be used (null). */
@@ -207,7 +256,7 @@ export function upgrade(raw: unknown): ZoneEnvelope | null {
     data: {
       role: data.role === 'manager' ? 'manager' : 'agent',
       agents: Array.isArray(data.agents) ? data.agents : base.agents,
-      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}), team: normalizeTeam(data.modules.team), calendar: normalizeCalendar(data.modules.calendar), adQuota: normalizeAdQuota(data.modules.adQuota), learning: normalizeLearningData(data.modules.learning) } : { team: seedTeam(), adQuota: seedAdQuota(), learning: seedLearningData() },
+      modules: data.modules && typeof data.modules === 'object' ? { ...data.modules, ...(data.modules.plan !== undefined ? { plan: normalizePlan(data.modules.plan) } : {}), ...(data.modules.activity !== undefined ? { activity: normalizeActivity(data.modules.activity) } : {}), team: normalizeTeam(data.modules.team), calendar: normalizeCalendar(data.modules.calendar), adQuota: normalizeAdQuota(data.modules.adQuota), learning: normalizeLearningData(data.modules.learning), ...(data.modules.settings !== undefined ? { settings: normalizeSettings(data.modules.settings) } : {}) } : { team: seedTeam(), adQuota: seedAdQuota(), learning: seedLearningData() },
     },
   }
 }

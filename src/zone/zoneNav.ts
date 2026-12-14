@@ -141,6 +141,8 @@ export const SCREENS: ZoneScreenDef[] = [
     title: 'הגדרות',
     icon: Settings,
     role: 'manager',
+    // built in prompt 47: the plan's starting numbers, the kinds of the bell, and the team for reading
+    built: true,
     line: 'ההגדרות של אזור הסוכן.',
     points: ['יעדי ברירת מחדל למשרד', 'מי מנהל ומי סוכן', 'אילו התראות נשלחות'],
   },

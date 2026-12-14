@@ -13,6 +13,8 @@
 // Usage: node scripts/prompt22-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync } from 'node:fs'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const Q = await import('../src/zone/quota/quotaMath.ts')
 
@@ -286,7 +288,7 @@ for (const dev of [
     await save()
     const m1 = await mine()
     const new1 = m1.moves.at(-1)
-    check(`${t}: the use is written: one ad, "יד 2", today, with the note, by the agent, marked as demo`, !(await formOpen()) && m1.moves.length === before + 1 && eq([new1.kind, new1.amount, new1.site, new1.date, new1.note, new1.by, new1.demo], ['use', 1, 'yad2', TODAY, 'דירת 4 חדרים, קומה 3', 'agent', true]) && (await stored()).version === 7, new1)
+    check(`${t}: the use is written: one ad, "יד 2", today, with the note, by the agent, marked as demo`, !(await formOpen()) && m1.moves.length === before + 1 && eq([new1.kind, new1.amount, new1.site, new1.date, new1.note, new1.by, new1.demo], ['use', 1, 'yad2', TODAY, 'דירת 4 חדרים, קומה 3', 'agent', true]) && (await stored()).version === SCHEMA_NOW, new1)
     const s1 = await sum('[data-quota-screen]')
     const top = await page.$eval('[data-quota-screen] [data-move]', (m) => [m.dataset.kind, m.dataset.date, m.querySelector('strong').textContent.trim(), m.querySelector('[data-move-note]')?.textContent.trim()])
     check(`${t}: the screen follows: used 5, left 5, the new line is first in the list, and a short line says it was written`, eq([s1.used, s1.left, s1.big], [5, 5, '5']) && eq(top, ['use', TODAY, 'שימוש, יד 2', 'דירת 4 חדרים, קומה 3']) && /נרשם שימוש במודעה\. נשארו 5 מודעות\./.test((await text('[data-quota-status]')) ?? ''), { s1, top })
@@ -457,7 +459,7 @@ for (const dev of [
     check(`${t}: data of version 5 opens with no error, and the quota starts from the example (6 left)`, (await sum('[data-quota-screen]'))?.left === 6 && errors.length === 0, errors.slice(0, 2))
     await useOnce()
     const env = await stored()
-    check(`${t}: it is carried to the version of today with the plan, the records, the messages and the meetings untouched, and whatever else was kept`, env?.version === 7 && eq(env.data.modules.plan.inputs, oldPlan.inputs) && env.data.modules.plan.done === true && eq(env.data.modules.activity.entries, oldEntries) && eq(env.data.modules.team.messages, oldMsgs) && eq(env.data.modules.calendar.meetings, oldMeetings) && env.data.modules.dashboard?.kept === 7 && env.demo === true && Q.balanceOf(env.data.modules.adQuota.moves, ME).left === 5, env?.version)
+    check(`${t}: it is carried to the version of today with the plan, the records, the messages and the meetings untouched, and whatever else was kept`, env?.version === SCHEMA_NOW && eq(env.data.modules.plan.inputs, oldPlan.inputs) && env.data.modules.plan.done === true && eq(env.data.modules.activity.entries, oldEntries) && eq(env.data.modules.team.messages, oldMsgs) && eq(env.data.modules.calendar.meetings, oldMeetings) && env.data.modules.dashboard?.kept === 7 && env.demo === true && Q.balanceOf(env.data.modules.adQuota.moves, ME).left === 5, env?.version)
     await go('/app/zone')
     await openBell()
     check(`${t}: the old message from the office is in the bell and on the home, as it was`, (await has('[data-note="msg-old-1"]')) && eq((await panel()).items.map((i) => i.kind).sort(), ['grant', 'message']))

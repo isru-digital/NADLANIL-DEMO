@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { SCHEMA_VERSION, seed, seedAdQuota, seedLearningData, seedTeam, upgrade } from './schema'
-import type { ModuleId, Role, TeamData, ZoneData, ZoneEnvelope } from './schema'
+import { SCHEMA_VERSION, defaultSettings, normalizeSettings, seed, seedAdQuota, seedLearningData, seedTeam, upgrade } from './schema'
+import type { BellKind, ModuleId, PlanDefaultField, Role, TeamData, ZoneData, ZoneEnvelope, ZoneSettings } from './schema'
 import { emptyPlan } from '../plan/planMath'
 import type { PlanData } from '../plan/planMath'
 import { cleanNote, dayKey, emptyActivity, hasPhone, isDayKey, newId } from '../activity/activityMath'
@@ -256,8 +256,19 @@ export const zoneActions = {
   setLessonDone: (lessonId: string, agentId: string, on: boolean) => zoneActions.changeLearning((d) => setLessonDone(d, agentId, lessonId, on)),
   /** "סיימתי" on the profile step of a new agent. */
   setProfileStepDone: (agentId: string) => zoneActions.changeLearning((d) => setProfileDone(d, agentId)),
-  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning'>, value: unknown) {
+  async setModule(id: Exclude<ModuleId, 'plan' | 'activity' | 'team' | 'calendar' | 'adQuota' | 'learning' | 'settings'>, value: unknown) {
     commit({ ...env.data, modules: { ...env.data.modules, [id]: value } })
+  },
+  /**
+   * "הגדרות" (prompt 47): a manager's change to the plan's starting numbers or to the kinds of the bell. Only what was
+   * handed over changes; a number out of its limits is dropped by normalizeSettings and the field goes back to empty.
+   *
+   * IMPORTANT, for the real server: as everywhere in the zone, nothing here checks who is asking (see roles.ts).
+   */
+  async setSettings(patch: { planDefaults?: Partial<Record<PlanDefaultField, number | null>>; bell?: Partial<Record<BellKind, boolean>> }) {
+    const now = env.data.modules.settings ?? defaultSettings()
+    const settings = normalizeSettings({ ...now, planDefaults: { ...now.planDefaults, ...patch.planDefaults }, bell: { ...now.bell, ...patch.bell }, demo: env.demo, updatedAt: Date.now() })
+    commit({ ...env.data, modules: { ...env.data.modules, settings } })
   },
   /** "איפוס הדמו": back to the example data. */
   async reset() {
@@ -270,7 +281,28 @@ export const zoneActions = {
 const NO_PLAN = emptyPlan()
 /** The agent's plan. Before anything was typed it is the empty plan (the same object each time). */
 export function usePlan(): PlanData {
-  return useZone((d) => d.modules.plan ?? NO_PLAN)
+  return useZone((d) => d.modules.plan ?? startingPlan(d.modules.settings))
+}
+
+/**
+ * The plan an agent with no plan starts from (prompt 47): the empty plan, with the numbers a manager set in "הגדרות"
+ * already in their fields. The same object is handed back for the same settings, so the screens do not redraw for nothing.
+ */
+let started: { of: ZoneSettings; plan: PlanData } | null = null
+function startingPlan(settings: ZoneSettings | undefined): PlanData {
+  if (!settings) return NO_PLAN
+  if (started?.of === settings) return started.plan
+  const d = settings.planDefaults
+  const any = d.annualIncome !== null || d.avgCommission !== null || d.recruitsPerYear !== null
+  const plan: PlanData = any ? { ...NO_PLAN, inputs: { ...NO_PLAN.inputs, ...(d.annualIncome !== null ? { annualIncome: d.annualIncome } : {}), ...(d.avgCommission !== null ? { avgCommission: d.avgCommission } : {}), ...(d.recruitsPerYear !== null ? { recruitsPerYear: d.recruitsPerYear } : {}) } } : NO_PLAN
+  started = { of: settings, plan }
+  return plan
+}
+
+const NO_SETTINGS: ZoneSettings = defaultSettings()
+/** "הגדרות": what a manager set. Before anything was changed it is the default (the same object each time). */
+export function useSettings(): ZoneSettings {
+  return useZone((d) => d.modules.settings ?? NO_SETTINGS)
 }
 
 const NO_ACTIVITY: ActivityData = emptyActivity()

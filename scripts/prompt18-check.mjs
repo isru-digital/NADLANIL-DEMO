@@ -9,6 +9,8 @@
 // Usage: node scripts/prompt18-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-18'
@@ -372,7 +374,7 @@ for (const dev of [
     const g5 = await goals()
     const env = await stored()
     check(`${t}: after a refresh the goals and the numbers are as they were left`, same(g5, g4) && (await page.$eval('[data-input="annualIncome"] .pl-row-val', (v) => v.textContent.trim())) === '₪500,000', g5.deals)
-    check(`${t}: the plan is kept inside the zone's own data (with its version number), marked as demo data`, env?.version === 7 && env.demo === true && env.data.modules.plan.demo === true && env.data.modules.plan.done === true && same(env.data.modules.plan.inputs, { annualIncome: 500000, avgCommission: 30000, meetingsPerDeal: 5, showingsPerMeeting: 4, recruitsPerYear: 4, workWeeks: 46 }), env?.data?.modules?.plan)
+    check(`${t}: the plan is kept inside the zone's own data (with its version number), marked as demo data`, env?.version === SCHEMA_NOW && env.demo === true && env.data.modules.plan.demo === true && env.data.modules.plan.done === true && same(env.data.modules.plan.inputs, { annualIncome: 500000, avgCommission: 30000, meetingsPerDeal: 5, showingsPerMeeting: 4, recruitsPerYear: 4, workWeeks: 46 }), env?.data?.modules?.plan)
     check(`${t}: only what was typed is kept, never the computed goals`, !/deals|meetings"|showings"|week|month/.test(JSON.stringify({ ...env.data.modules.plan, inputs: 0 })))
     const keysAfter = await keys()
     check(`${t}: no new place of keeping was added: the browser holds the same keys as before the plan (plus the zone's one key)`, keysAfter.filter((k) => !keysBefore.includes(k)).every((k) => k === 'nadlanup-zone'), keysAfter.filter((k) => !keysBefore.includes(k)))
@@ -434,7 +436,7 @@ for (const dev of [
     await wait(600)
     const after = await stored()
     check(`${t}: "כן" wipes the plan and opens the wizard from step 1, empty`, (await stepNow()) === '1' && (await val('annualIncome')) === '' && after.data.modules.plan === undefined, after.data.modules)
-    check(`${t}: only the plan was wiped: the rest of the zone's data is as it was`, after.version === 7 && after.data.role === 'agent' && after.data.agents.length === env.data.agents.length)
+    check(`${t}: only the plan was wiped: the rest of the zone's data is as it was`, after.version === SCHEMA_NOW && after.data.role === 'agent' && after.data.agents.length === env.data.agents.length)
     await fill('annualIncome', '100000')
     await next()
     await fill('avgCommission', '20000')

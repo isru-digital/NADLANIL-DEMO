@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Ban, Bell, CalendarClock, MessageSquareText, PackagePlus, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
-import { useQuota, useTeam, zoneActions } from '../data/store'
+import { useQuota, useSettings, useTeam, zoneActions } from '../data/store'
 import { ZONE } from '../zoneNav'
 import { DayLabel } from '../activity/Activity'
 import { dayKey } from '../activity/activityMath'
@@ -42,12 +42,14 @@ export function ZoneBell() {
   const panel = useRef<HTMLElement>(null)
   const today = dayKey()
   const reminders = useReminders()
+  // prompt 47: a kind a manager turned off in "הגדרות" stays out of the bell (it is not written off, only not shown here)
+  const show = useSettings().bell
 
   const items = useMemo<Item[]>(() => {
     const ads: Item[] = alertsOf(quota.alerts, CURRENT_BROKER_ID).map((a) => ({ id: a.id, kind: a.kind, title: alertText(a), text: '', date: a.date, createdAt: a.createdAt, read: a.readAt !== null }))
     const notes: Item[] = messagesTo(team.messages, CURRENT_BROKER_ID).map((m) => ({ id: m.id, kind: 'message', title: 'הודעה מהמשרד', text: m.text, date: m.date, createdAt: m.createdAt, read: m.readAt !== null }))
-    return [...ads, ...notes].sort((a, b) => b.createdAt - a.createdAt).slice(0, SHOWN)
-  }, [quota.alerts, team.messages])
+    return [...ads, ...notes].filter((i) => show[i.kind]).sort((a, b) => b.createdAt - a.createdAt).slice(0, SHOWN)
+  }, [quota.alerts, team.messages, show])
   const unread = items.filter((i) => !i.read).length
 
   // the list closes when the screen changes, on Escape, and on a tap anywhere outside it

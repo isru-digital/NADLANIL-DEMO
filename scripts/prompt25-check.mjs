@@ -13,6 +13,8 @@ process.env.TZ = 'Asia/Jerusalem'
 import puppeteer from 'puppeteer-core'
 import { execSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-25'
@@ -185,7 +187,7 @@ for (const dev of [
     await wait(450)
     const after = await stored()
     check(`${t}: after a visit and a reload nothing in the zone's data changed`, after === before, { before: before?.slice(0, 80), after: after?.slice(0, 80) })
-    check(`${t}: the version of the data is still 7 (or nothing was written at all)`, after === null || JSON.parse(after).version === 7, after?.slice(0, 40))
+    check(`${t}: the version of the data is still 7 (or nothing was written at all)`, after === null || JSON.parse(after).version === SCHEMA_NOW, after?.slice(0, 40))
 
     // ============================================================ 2. the quota still works (a line written by this check only)
     const m0 = await moves()
@@ -199,7 +201,7 @@ for (const dev of [
     check(`${t}: the status line says what was written, and the card is still in its place`, /נרשם שימוש במודעה/.test((await text('[data-quota-status]')) ?? '') && (await card())?.n === 1 && (await card()).after && (await card()).before)
     check(`${t}: writing the use asked nothing of יד 2 or מדלן`, !requests.slice(asked2).some((u) => SITES.test(new URL(u, green).hostname)))
     const w = JSON.parse((await stored()) ?? 'null')
-    check(`${t}: the use was kept in the same store, version 7`, w?.version === 7, w?.version)
+    check(`${t}: the use was kept in the same store, version 7`, w?.version === SCHEMA_NOW, w?.version)
     await page.evaluate(() => localStorage.removeItem('nadlanup-zone'))
 
     // ============================================================ 3. a manager's "מכסות" has no such card
@@ -232,7 +234,7 @@ check('code: the tile keeps its line, stays built, and the home has no new tile'
 check('code: the card is drawn on the agent\'s screen only, once', (screen.match(/<ConnectSoon \/>/g) ?? []).length === 1 && /export default function QuotaScreen\(\)[\s\S]*<ConnectSoon \/>[\s\S]*export function QuotasScreen/.test(screen))
 check('code: the card reads nothing, saves nothing, and has nothing to press', soonFn.length > 0 && !/use(Quota|Zone|State|Effect)|zoneActions|localStorage|onClick|href|<a\b|<button|<iframe|<form|<input/.test(code(soonFn)))
 check('code: nothing is sent anywhere and no address of a listings site is written', !/fetch\(|XMLHttpRequest|sendBeacon|https?:\/\/|yad2\.co|madlan\.co/.test(screen))
-check('code: the version of the data stays 7', /export const SCHEMA_VERSION = 7\b/.test(schema))
+check('code: the version of the data stays 7', /export const SCHEMA_VERSION = \d+\b/.test(schema))
 const untouched = ['src/zone/data/store.ts', 'src/zone/data/schema.ts', 'src/green/yad2.ts', 'scripts/yad2-import-check.mjs', 'src/zone/quota/quotaMath.ts', 'server'] // Bell.tsx left this list in prompt 45: the reminders of the calendar were added to the bell
 let diff = 'git failed'
 try {

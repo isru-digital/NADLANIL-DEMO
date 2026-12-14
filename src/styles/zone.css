@@ -992,3 +992,333 @@
   height: 24px;
   color: var(--gold-soft);
 }
+
+/* ------------------------------------------------------------------ prompt 47: "הגדרות" of the manager
+   Three quiet cards and one dashed card for what is not built. The page's own tokens, so it reads by day and by night. */
+.zs {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.zs-head h1 {
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--text);
+}
+.zs-head p {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.zs-card {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  min-width: 0;
+  padding: clamp(18px, 4vw, 26px);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.zs-card > * {
+  min-width: 0;
+}
+.zs-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+}
+.zs-card-head > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.zs-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgb(var(--g) / 0.14);
+  color: var(--text);
+}
+.zs-ico svg {
+  width: 22px;
+  height: 22px;
+}
+.zs-card-head h2 {
+  font-size: clamp(19px, 4.6vw, 22px);
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--text);
+}
+.zs-card-head p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.zs-card-head p svg {
+  display: inline-block;
+  vertical-align: -2px;
+  width: 15px;
+  height: 15px;
+}
+.zs-card .zn-demo {
+  white-space: normal;
+  padding-block: 4px;
+}
+.zs-form {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.zs-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.zs-field label {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.zs-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding-inline: 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.zs-input:focus-within {
+  border-color: rgb(var(--g));
+  box-shadow: 0 0 0 3px rgb(var(--g) / 0.22);
+}
+.zs-field[data-invalid='yes'] .zs-input {
+  border-color: var(--danger, #c0392b);
+}
+.zs-input input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text);
+}
+.zs-input input::placeholder {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+  opacity: 1;
+}
+.zs-input span {
+  flex: none;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.zs-field small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+/* by day the page's red is a touch too light for small words on a white card: a deeper red is used. By night the page's own red stays. */
+.zs-field small.zs-error {
+  font-weight: 700;
+  color: #b3261e;
+}
+html[data-mode='night'] .zs-field small.zs-error {
+  color: var(--danger, #f87171);
+}
+.zs-save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.zs-save {
+  min-height: 50px;
+  min-width: 140px;
+  padding-inline: 26px;
+  font-size: 17px;
+}
+.zs-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.zs-saved svg {
+  width: 18px;
+  height: 18px;
+  color: rgb(var(--g));
+}
+.zs-switches {
+  display: grid;
+  width: 100%;
+  list-style: none;
+}
+.zs-switches li + li {
+  border-top: 1px solid var(--line);
+}
+.zs-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.zs-switch:focus-visible {
+  outline: 3px solid rgb(var(--g) / 0.6);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.zs-switch-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.zs-switch-text strong {
+  font-size: 16.5px;
+  font-weight: 800;
+}
+.zs-switch-text small {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.zs-switch-state {
+  flex: none;
+  min-width: 34px;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: end;
+  color: var(--text-dim);
+}
+.zs-switch i {
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 99px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.zs-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.zs-switch[data-on='yes'] i {
+  border-color: rgb(var(--g));
+  background: rgb(var(--g));
+}
+.zs-switch[data-on='yes'] i::after {
+  background: #fff;
+  transform: translateX(-22px);
+}
+[dir='ltr'] .zs-switch[data-on='yes'] i::after {
+  transform: translateX(22px);
+}
+.zs-note {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.zs-team {
+  display: grid;
+  width: 100%;
+  list-style: none;
+}
+.zs-team li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+.zs-team li + li {
+  border-top: 1px solid var(--line);
+}
+.zs-team-who {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.zs-team-who strong {
+  font-size: 16.5px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.zs-team-who small {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.zs-later {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 22px);
+  border-radius: 24px;
+  border: 1.5px dashed var(--line-strong);
+}
+.zs-later h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--text);
+}
+.zs-later h2 svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.zs-later p {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .zs-switch i,
+  .zs-switch i::after,
+  .zs-input {
+    transition: none;
+  }
+}

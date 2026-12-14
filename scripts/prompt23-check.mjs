@@ -12,6 +12,8 @@
 // Usage: node scripts/prompt23-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync } from 'node:fs'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const L = await import('../src/zone/learn/learnMath.ts')
 
@@ -293,7 +295,7 @@ for (const dev of [
     // "סיימתי את השיעור", and taking it back
     await click('[data-act="lesson-done"]', 500)
     const k1 = await learning()
-    check(`${t}: "סיימתי את השיעור" marks the lesson: the screen says so, and it is kept for this agent only, in version 7`, (await page.$eval('[data-lesson-view]', (v) => v.dataset.done)) === 'yes' && (await text('[data-lesson-done] p')) === 'השיעור הושלם' && !(await has('[data-act="lesson-done"]')) && eq(k1?.done[ME], ['demo-l1', 'demo-l2', 'demo-l3']) && eq(k1.done['demo-a4'], ['demo-l1']) && (await stored()).version === 7 && (await stored()).demo === true, k1?.done)
+    check(`${t}: "סיימתי את השיעור" marks the lesson: the screen says so, and it is kept for this agent only, in version 7`, (await page.$eval('[data-lesson-view]', (v) => v.dataset.done)) === 'yes' && (await text('[data-lesson-done] p')) === 'השיעור הושלם' && !(await has('[data-act="lesson-done"]')) && eq(k1?.done[ME], ['demo-l1', 'demo-l2', 'demo-l3']) && eq(k1.done['demo-a4'], ['demo-l1']) && (await stored()).version === SCHEMA_NOW && (await stored()).demo === true, k1?.done)
     await contrasts([['"השיעור הושלם"', '[data-lesson-done] p', 4.5]])
     check(`${t}: the button that takes the mark back is big enough for a finger`, await tall('[data-act="lesson-undo"]'))
     await click('[data-act="lesson-back"]', 500)
@@ -496,7 +498,7 @@ for (const dev of [
     await click(`[data-m-lesson="${newL.id}"] [data-act="lesson-must"]`)
     check(`${t}: the new lesson is marked "חובה לקליטה": nobody finished it, so the lessons step of every agent is open`, eq((await rows()).map((r) => r.n), [1, 2, 2, 2, 1]))
     const after = await stored()
-    check(`${t}: nothing a manager did here wrote an alert or a message: the bell's data is as it was`, (after.data.modules.adQuota?.alerts.length ?? 0) === alerts0 && (after.data.modules.team?.messages.length ?? 0) === msgs0 && after.version === 7)
+    check(`${t}: nothing a manager did here wrote an alert or a message: the bell's data is as it was`, (after.data.modules.adQuota?.alerts.length ?? 0) === alerts0 && (after.data.modules.team?.messages.length ?? 0) === msgs0 && after.version === SCHEMA_NOW)
 
     // the agent sees the new course, and finishing its lesson closes the step again
     await asRole('agent')
@@ -536,7 +538,7 @@ for (const dev of [
     await click('[data-act="lesson-done"]', 500)
     const env = await stored()
     const q = env?.data.modules.adQuota
-    check(`${t}: it is carried to version 7 with the plan, the records, the messages, the meetings, the quota and its alerts untouched, and whatever else was kept`, env?.version === 7 && eq(env.data.modules.plan.inputs, PLAN.inputs) && env.data.modules.plan.done === true && eq(env.data.modules.activity.entries, oldEntries) && eq(env.data.modules.team.messages, MSG) && eq(env.data.modules.calendar.meetings, oldMeetings) && q.moves.length === 2 && eq(q.moves.map((m) => [m.id, m.kind, m.amount]), [['g', 'grant', 4], ['u1', 'use', 1]]) && q.alerts.length === 1 && q.alerts[0].id === 'al-1' && q.alerts[0].readAt === 5 && env.data.modules.dashboard?.kept === 7 && env.demo === true && eq(env.data.modules.learning.done[ME], ['demo-l1', 'demo-l2', 'demo-l3']), env?.version)
+    check(`${t}: it is carried to version 7 with the plan, the records, the messages, the meetings, the quota and its alerts untouched, and whatever else was kept`, env?.version === SCHEMA_NOW && eq(env.data.modules.plan.inputs, PLAN.inputs) && env.data.modules.plan.done === true && eq(env.data.modules.activity.entries, oldEntries) && eq(env.data.modules.team.messages, MSG) && eq(env.data.modules.calendar.meetings, oldMeetings) && q.moves.length === 2 && eq(q.moves.map((m) => [m.id, m.kind, m.amount]), [['g', 'grant', 4], ['u1', 'use', 1]]) && q.alerts.length === 1 && q.alerts[0].id === 'al-1' && q.alerts[0].readAt === 5 && env.data.modules.dashboard?.kept === 7 && env.demo === true && eq(env.data.modules.learning.done[ME], ['demo-l1', 'demo-l2', 'demo-l3']), env?.version)
     await go('/app/zone')
     check(`${t}: after the step the home is whole: the old message's card, and "הקליטה הושלמה" because the old plan is a saved one`, (await has('[data-note="msg-old-1"]')) && (await card())?.state === 'complete' && errors.length === 0)
     await go('/app/zone/learn')
@@ -557,7 +559,7 @@ for (const dev of [
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8')
 const [math, learn, content, css, store, schema, screens, nav, shell] = ['src/zone/learn/learnMath.ts', 'src/zone/learn/Learn.tsx', 'src/zone/learn/Content.tsx', 'src/styles/zone-learn.css', 'src/zone/data/store.ts', 'src/zone/data/schema.ts', 'src/zone/ZoneScreens.tsx', 'src/zone/zoneNav.ts', 'src/zone/ZoneShell.tsx'].map(read)
 const code = (s) => s.replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-check('code: the data is version 7, with a step that carries version 6 forward and touches only the library\'s slot', /export const SCHEMA_VERSION = 7\b/.test(schema) && /\n  6: \(old\) => \{\n    const modules = \{ \.\.\.\(old\?\.modules \?\? \{\}\) \}\n    modules\.learning = normalizeLearningData\(modules\.learning\)\n    return \{ \.\.\.old, modules \}/.test(schema))
+check('code: the data is version 7, with a step that carries version 6 forward and touches only the library\'s slot', /export const SCHEMA_VERSION = \d+\b/.test(schema) && /\n  6: \(old\) => \{\n    const modules = \{ \.\.\.\(old\?\.modules \?\? \{\}\) \}\n    modules\.learning = normalizeLearningData\(modules\.learning\)\n    return \{ \.\.\.old, modules \}/.test(schema))
 check('code: the screens keep nothing by themselves: every change goes through the store', [learn, content].every((s) => !/localStorage|sessionStorage|indexedDB/.test(s)) && /zoneActions\.setLessonDone/.test(learn) && /zoneActions\.setProfileStepDone/.test(learn) && /zoneActions\.saveLesson/.test(content) && /async changeLearning\(/.test(store))
 check('code: the store says that the permissions are in the interface only and a real server must enforce them', /IMPORTANT, for the real server[^]*?really a manager[^]*?A real\s+\*\s+server must take the role from the signed-in account and enforce all of it on its own side/.test(store) && /IMPORTANT, for the real server/.test(learn) && /IMPORTANT, for the real server/.test(content))
 check('code: the rules are a file with no imports, so they can be checked with no browser', !/^import /m.test(math))

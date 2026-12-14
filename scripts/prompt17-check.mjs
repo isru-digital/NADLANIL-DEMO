@@ -7,6 +7,8 @@
 // Usage: node scripts/prompt17-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
+// the version of the zone's data is read from the code, so this check does not break when the version is raised
+const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-17'
@@ -318,30 +320,15 @@ for (const dev of [
     // "ניהול תוכן" is built since prompt 23: its address opens the courses and the agents' steps, not a "בקרוב" page
     await go('/app/zone/content')
     check(`${t}: manager, /app/zone/content opens "ניהול תוכן" (built in prompt 23), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-content-screen] h1')?.textContent.trim() === 'ניהול תוכן' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
-    for (const [id, title] of [['settings', 'הגדרות']]) {
-      await go('/app/zone/' + id)
-      const s = await soon()
-      check(`${t}: manager, /app/zone/${id}: "${title}", "בקרוב", and what will be there`, s?.h1 === title && s.chip === 'בקרוב' && s.points === 3 && s.back === 'חזרה לצוות' && s.cut === 0 && (await sideways()) <= 0, s)
-      for (const [name, sel, need] of [
-        ['the title', '[data-soon] h1', 3],
-        ['the line', '[data-soon] .zn-soon-line', 4.5],
-        ['"בקרוב"', '[data-soon] [data-chip="soon"]', 4.5],
-        ['a point', '[data-soon] .zn-soon-list li', 4.5],
-      ]) {
-        const c = await contrastOf(page, sel)
-        check(`${t}: ${name} of a "בקרוב" page reads clearly (${need} to 1 at least)`, c !== null && c >= need, c)
-      }
-      await shot('3-soon-alerts')
-      await page.$eval('[data-act="soon-home"]', (a) => a.click())
-      await wait(450)
-      check(`${t}: "חזרה לצוות" on a "בקרוב" page leads to the manager's first screen`, (await path()) === '/app/zone/team')
-    }
+    // "הגדרות" is built since prompt 47: its address opens the settings themselves, not a "בקרוב" page. No screen of the zone is a "בקרוב" page any more
+    await go('/app/zone/settings')
+    check(`${t}: manager, /app/zone/settings opens "הגדרות" (built in prompt 47), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-settings-screen] h1')?.textContent.trim() === 'הגדרות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     // "התראות" is built since prompt 45: a manager gets the team's alerts, not a "בקרוב" page
     await go('/app/zone/alerts')
     check(`${t}: manager, /app/zone/alerts opens "התראות" (built in prompt 45), and does not scroll sideways`, (await page.evaluate(() => document.querySelector('[data-alerts-screen="manager"] h1')?.textContent.trim() === 'התראות' && !document.querySelector('[data-soon]'))) && (await sideways()) <= 0)
     // the role is kept through the data layer, with a version, and the demo data is marked as demo
     const env = await stored()
-    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === 7 && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
+    check(`${t}: the zone keeps its data in ONE place, with a version number, marked as demo`, env?.version === SCHEMA_NOW && env.demo === true && env.data?.role === 'manager' && typeof env.savedAt === 'number', env && { v: env.version, demo: env.demo, role: env.data?.role })
     check(`${t}: every example record is marked demo, and each module has a place kept for it`, Array.isArray(env?.data?.agents) && env.data.agents.length > 0 && env.data.agents.every((a) => a.demo === true) && typeof env.data.modules === 'object', env?.data?.agents?.length)
     check(`${t}: after a reload the manager's view is still on`, (await path()) === '/app/zone/alerts' && (await page.evaluate(() => document.querySelector('[data-role-switch] button[aria-pressed="true"]').dataset.role)) === 'manager')
     // in the interface, a role does not open the other role's screens
@@ -370,7 +357,7 @@ for (const dev of [
     await page.$eval('[data-role-switch] button[data-role="agent"]', (b) => b.click())
     await wait(400)
     const kept = await stored()
-    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === 7, kept?.data)
+    check(`${t}: what a browser already holds (written by version 1) is read, carried to the version of today and kept: a change of one thing does not lose the rest`, kept?.data?.role === 'agent' && kept.data.agents?.[0]?.id === 'x' && kept.data.modules?.dashboard?.kept === 7 && kept.version === SCHEMA_NOW, kept?.data)
 
     check(`${t}: no errors in the page`, errors.length === 0, errors.slice(0, 3))
     await page.close()

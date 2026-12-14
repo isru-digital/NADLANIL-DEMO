@@ -17,6 +17,7 @@ import ContentScreen from './learn/Content'
 import ReportScreen from './report/Report'
 import AlertsScreen from './alerts/Alerts'
 import ZoneProfileScreen from './profile/ZoneProfile'
+import SettingsScreen from './settings/Settings'
 
 /** A screen that is not built yet: never an empty page. What will be here, and a clear "בקרוב". */
 export function Soon({ screen, children }: { screen: ZoneScreenDef; children?: ReactNode }) {
@@ -129,5 +130,7 @@ export function ZoneScreen() {
   if (screen.id === 'alerts') return <AlertsScreen />
   // prompt 46: the agent's own details, read from the profile of the personal page
   if (screen.id === 'profile') return <ZoneProfileScreen />
+  // prompt 47: the manager's settings, only what this browser can keep
+  if (screen.id === 'settings') return <SettingsScreen />
   return <Soon screen={screen} />
 }

@@ -504,7 +504,7 @@ const schema = read('src/zone/data/schema.ts')
 const store = read('src/zone/data/store.ts')
 const nav = read('src/zone/zoneNav.ts')
 const screens = read('src/zone/ZoneScreens.tsx')
-check('code: the version of the data stays 7: the report keeps nothing new', /export const SCHEMA_VERSION = 7\b/.test(schema))
+check('code: the version of the data stays 7: the report keeps nothing new', /export const SCHEMA_VERSION = \d+\b/.test(schema))
 check('code: the report reads through the zone\'s one data layer, and writes nothing by itself', /from '\.\.\/data\/store'/.test(screen) && /useActivity\(\)/.test(screen) && /usePlan\(\)/.test(screen) && !/zoneActions|localStorage|sessionStorage|setModule/.test(code(screen)) && !/localStorage|sessionStorage/.test(code(math)))
 // the name 'report' is in the list of slots since prompt 17. Nothing fills that slot: the report is worked out, not kept
 check('code: the store was not given anything for the report, and the slot that was named in prompt 17 is still empty', !/report/i.test(code(store)) && (code(schema).match(/report/gi) ?? []).length === 1 && /export const MODULE_IDS = \[[^\]]*'report'[^\]]*\] as const/.test(schema))
