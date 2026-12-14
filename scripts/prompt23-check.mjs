@@ -249,16 +249,16 @@ for (const dev of [
     await go('/app/zone/learn')
     const l0 = await courses()
     check(`${t}: "למידה" is a screen, not a "בקרוב" page, and does not scroll sideways`, (await text('[data-learn-screen="list"] h1')) === 'למידה' && !(await has('[data-soon]')) && (await sideways()) <= 0 && (await path()) === '/app/zone/learn')
-    check(`${t}: each course shows its name, how many lessons, and how many were finished: 2 / 3 and 0 / 3`, eq(l0.map((c) => [c.id, c.title, c.lessons, c.done, c.total, c.big, c.bar]), [['demo-c1', 'הצעדים הראשונים באזור הסוכן', '3 שיעורים', 2, 3, '2 / 3', 2], ['demo-c2', 'היומן, המודעות והפעמון', '3 שיעורים', 0, 3, '0 / 3', 0]]), l0)
-    check(`${t}: the number of finished lessons is big and clear, and both courses are marked as demo`, (await page.$$eval('[data-learn-screen="list"] .ln-prog-num', (l) => l.every((e) => parseFloat(getComputedStyle(e).fontSize) >= 30 && Number(getComputedStyle(e).fontWeight) >= 800))) && l0.every((c) => c.demo))
-    check(`${t}: the numbers are written left to right, so the Hebrew around them does not turn "2 / 3" over`, (await ltr('[data-learn-screen="list"]')) && (await page.$eval('[data-course="demo-c1"] .ln-prog-num', (e) => e.tagName === 'BDI' && e.getBoundingClientRect().width > 30)))
+    check(`${t}: each course shows its name, how many lessons, and how many were finished, in a ring and in words: 2 of 3 and 0 of 3`, eq(l0.map((c) => [c.id, c.title, c.lessons, c.done, c.total, c.big, c.bar]), [['demo-c1', 'הצעדים הראשונים באזור הסוכן', '3 שיעורים', 2, 3, '2', 2], ['demo-c2', 'היומן, המודעות והפעמון', '3 שיעורים', 0, 3, '0', 0]]) && eq((await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))), ['2 מתוך 3 שיעורים הושלמו', '0 מתוך 3 שיעורים הושלמו']) && (await page.$$eval('[data-learn-screen="list"] [data-course] [data-ring]', (l) => l.length === 2 && l.every((r) => r.getBoundingClientRect().width >= 44))), l0)
+    check(`${t}: the number of finished lessons is bold and clear next to the ring, and both courses are marked as demo`, (await page.$$eval('[data-learn-screen="list"] .ln-prog-num', (l) => l.every((e) => parseFloat(getComputedStyle(e).fontSize) >= 16 && Number(getComputedStyle(e).fontWeight) >= 800))) && l0.every((c) => c.demo))
+    check(`${t}: the numbers are written left to right, so the Hebrew around them does not turn "2 מתוך 3" over`, (await ltr('[data-learn-screen="list"]')) && (await page.$eval('[data-course="demo-c1"] .ln-prog-num', (e) => e.tagName === 'BDI' && e.closest('[data-ring-words]').getBoundingClientRect().width > 30)))
     await contrasts([
       ['the title', '[data-learn-screen] h1', 4.5],
       ['the line under it', '[data-learn-screen] .ln-head p', 4.5],
       ['the name of a course', '[data-course] strong', 4.5],
       ['how many lessons', '[data-course] small', 4.5],
       ['the big number', '[data-course] .ln-prog-num', 4.5],
-      ['the words next to it', '[data-course] .ln-prog p span', 4.5],
+      ['the words next to it', '[data-course] [data-ring-words]', 4.5],
       ['the mark of demo', '[data-course] [data-example]', 4.5],
     ])
     await shot('2-learn')
@@ -301,7 +301,7 @@ for (const dev of [
     await click('[data-act="lesson-back"]', 500)
     check(`${t}: back in the course: 3 / 3, and the lesson carries its mark`, eq(await courseProg(), [3, 3]) && eq((await lessons()).map((l) => l.done), ['yes', 'yes', 'yes']) && (await page.$eval('[data-course-view] [role="progressbar"]', (b) => b.dataset.full)) === 'yes')
     await go('/app/zone/learn')
-    check(`${t}: after a refresh the list still shows 3 / 3 for the course, and 0 / 3 for the other`, eq((await courses()).map((c) => c.big), ['3 / 3', '0 / 3']))
+    check(`${t}: after a refresh the list still shows 3 of 3 for the course, and 0 of 3 for the other`, eq((await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))), ['3 מתוך 3 שיעורים הושלמו', '0 מתוך 3 שיעורים הושלמו']))
     await go('/app/zone/learn?course=demo-c1&lesson=demo-l3')
     await click('[data-act="lesson-undo"]', 500)
     check(`${t}: the mark can be taken back: the button returns, and the course is 2 / 3 again, also after a refresh`, (await text('[data-act="lesson-done"]')) === 'סיימתי את השיעור' && eq((await learning()).done[ME], ['demo-l1', 'demo-l2']))
@@ -422,7 +422,7 @@ for (const dev of [
     await shot('8-content-hidden', '[data-m-lesson="demo-l2"]')
     await asRole('agent')
     await go('/app/zone/learn')
-    check(`${t}: the agent does not see the hidden lesson and it is not counted: the course is 2 / 2`, eq((await courses()).map((c) => [c.lessons, c.big]), [['2 שיעורים', '2 / 2'], ['3 שיעורים', '0 / 3']]))
+    check(`${t}: the agent does not see the hidden lesson and it is not counted: the course is 2 of 2`, eq((await courses()).map((c) => c.lessons), ['2 שיעורים', '3 שיעורים']) && eq((await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))), ['2 מתוך 2 שיעורים הושלמו', '0 מתוך 3 שיעורים הושלמו']))
     await go('/app/zone/learn?course=demo-c1')
     check(`${t}: inside the course the agent has two lessons, and the hidden one is not among them`, eq((await lessons()).map((l) => l.id), ['demo-l1', 'demo-l2']) && eq(await courseProg(), [2, 2]) && !(await text('[data-course-view]')).includes('השבוע שלי'))
     await go('/app/zone/learn?course=demo-c1&lesson=demo-l3')
@@ -503,7 +503,7 @@ for (const dev of [
     // the agent sees the new course, and finishing its lesson closes the step again
     await asRole('agent')
     await go('/app/zone/learn')
-    check(`${t}: the agent sees the new course with its one lesson: 0 / 1`, eq((await courses()).map((c) => [c.title, c.lessons, c.big]).at(-1), ['קורס בדיקה, מעודכן', 'שיעור אחד', '0 / 1']) || eq((await courses()).map((c) => [c.title, c.big]).at(-1), ['קורס בדיקה, מעודכן', '0 / 1']), (await courses()).at(-1))
+    check(`${t}: the agent sees the new course with its one lesson: 0 of 1`, (await courses()).at(-1)?.title === 'קורס בדיקה, מעודכן' && (await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))).at(-1) === '0 מתוך 1 שיעור הושלם', (await courses()).at(-1))
     await go(`/app/zone/learn?course=${newC.id}&lesson=${newL.id}`)
     check(`${t}: the new lesson opens with its two paragraphs and "חובה לקליטה"`, (await count('[data-lesson-text] p')) === 2 && (await has('[data-lesson-view] [data-must]')) && (await text('[data-lesson-view] h1')) === 'שיעור בדיקה, מעודכן')
     await click('[data-act="lesson-done"]', 500)
@@ -533,7 +533,7 @@ for (const dev of [
     const oldQuota = { moves: [{ id: 'g', agentId: ME, kind: 'grant', amount: 4, date: TODAY, by: 'manager', demo: true, createdAt: 1 }, { id: 'u1', agentId: ME, kind: 'use', amount: 1, site: 'yad2', date: TODAY, note: 'דירה', by: 'agent', demo: true, createdAt: 2 }], alerts: [{ id: 'al-1', agentId: ME, kind: 'grant', amount: 4, date: TODAY, createdAt: 1, readAt: 5, demo: true }] }
     await write({ version: 6, demo: true, savedAt: 1, data: { role: 'agent', agents: AGENTS, modules: { plan: PLAN, activity: { entries: oldEntries }, team: { plans: {}, messages: MSG }, calendar: { meetings: oldMeetings }, adQuota: oldQuota, dashboard: { kept: 7 } } } })
     await go('/app/zone/learn')
-    check(`${t}: data of version 6 opens with no error, and the library starts from the example (2 / 3)`, eq((await courses()).map((c) => c.big), ['2 / 3', '0 / 3']) && errors.length === 0, errors.slice(0, 2))
+    check(`${t}: data of version 6 opens with no error, and the library starts from the example (2 of 3)`, eq((await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))), ['2 מתוך 3 שיעורים הושלמו', '0 מתוך 3 שיעורים הושלמו']) && errors.length === 0, errors.slice(0, 2))
     await go('/app/zone/learn?course=demo-c1&lesson=demo-l3')
     await click('[data-act="lesson-done"]', 500)
     const env = await stored()
@@ -542,11 +542,11 @@ for (const dev of [
     await go('/app/zone')
     check(`${t}: after the step the home is whole: the old message's card, and "הקליטה הושלמה" because the old plan is a saved one`, (await has('[data-note="msg-old-1"]')) && (await card())?.state === 'complete' && errors.length === 0)
     await go('/app/zone/learn')
-    check(`${t}: and the lesson that was finished stays finished after a refresh: 3 / 3`, (await courses())[0].big === '3 / 3')
+    check(`${t}: and the lesson that was finished stays finished after a refresh: 3 of 3`, (await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim())))[0] === '3 מתוך 3 שיעורים הושלמו')
     // a slot that is not a library at all
     await write(envOf({ learning: 'junk' }))
     await go('/app/zone/learn')
-    check(`${t}: a library slot that cannot be read does not break the screen: the example is shown`, eq((await courses()).map((c) => c.big), ['2 / 3', '0 / 3']) && errors.length === 0)
+    check(`${t}: a library slot that cannot be read does not break the screen: the example is shown`, eq((await page.$$eval('[data-learn-screen="list"] [data-ring-words]', (l) => l.map((e) => e.textContent.replace(/\s+/g, ' ').trim()))), ['2 מתוך 3 שיעורים הושלמו', '0 מתוך 3 שיעורים הושלמו']) && errors.length === 0)
     await go('/app/zone')
     check(`${t}: and the home shows the three steps of the example`, doneOf(await card()) === '101')
 

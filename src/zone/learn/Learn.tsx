@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, FlaskConical, GraduationCap, PartyPopper, Star, Target, Undo2, UserRound, Video } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Check, CircleCheck, FlaskConical, GraduationCap, PartyPopper, Play, Star, Target, Undo2, UserRound, Video } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../../config'
 import { useLearning, usePlan, zoneActions } from '../data/store'
@@ -55,6 +55,71 @@ function ProgressLine({ done, total, name, big = false }: { done: number; total:
   )
 }
 
+/**
+ * Prompt 50: the small ring of a course on the library screen, in place of the bare "2 / 3". The ring is the picture,
+ * and the words next to it say the same thing, so nothing is told by colour alone.
+ */
+const RING_R = 22
+const RING_LEN = 2 * Math.PI * RING_R
+function ProgressRing({ done, total, percent, name }: { done: number; total: number; percent: number; name: string }) {
+  const full = total > 0 && done === total
+  return (
+    <span className="ln-prog ln-ringrow" data-progress data-done={done} data-total={total}>
+      <span className="ln-ring" role="progressbar" aria-label={`${name}: שיעורים שהושלמו`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} data-ring data-full={full ? 'yes' : 'no'}>
+        <svg viewBox="0 0 52 52" aria-hidden>
+          <circle className="ln-ring-track" cx="26" cy="26" r={RING_R} />
+          <circle className="ln-ring-fill" cx="26" cy="26" r={RING_R} strokeDasharray={RING_LEN} strokeDashoffset={RING_LEN * (1 - (total > 0 ? done / total : 0))} />
+        </svg>
+        <span className="ln-ring-in" aria-hidden>
+          {full ? <Check /> : <Num>{percent}%</Num>}
+        </span>
+      </span>
+      <span className="ln-ring-words" data-ring-words>
+        <Num className="ln-prog-num">{done}</Num> מתוך <Num>{total}</Num> {total === 1 ? 'שיעור הושלם' : 'שיעורים הושלמו'}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Prompt 50: where to go on from. The first lesson that is not finished, in a course that was already started when
+ * there is one, and otherwise in the first course with something left. It is worked out from the same lists the
+ * screen already has (the visible courses and the agent's own marks), and nothing new is kept.
+ */
+function nextUp(courses: Course[], mine: string[]): { course: Course; lesson: Lesson; started: boolean } | null {
+  const open = courses.map((course) => ({ course, lesson: lessonsOf(course).find((l) => !mine.includes(l.id)), started: lessonsOf(course).some((l) => mine.includes(l.id)) })).filter((x): x is { course: Course; lesson: Lesson; started: boolean } => !!x.lesson)
+  return open.find((x) => x.started) ?? open[0] ?? null
+}
+
+function ContinueCard({ courses, mine }: { courses: Course[]; mine: string[] }) {
+  const up = nextUp(courses, mine)
+  if (!up)
+    return (
+      <p className="ln-alldone" data-continue="done">
+        <PartyPopper aria-hidden /> כל השיעורים הושלמו. כל הכבוד על ההתמדה, אפשר לחזור לכל שיעור בכל זמן.
+      </p>
+    )
+  const all = lessonsOf(up.course)
+  const any = mine.length > 0 && courses.some((c) => lessonsOf(c).some((l) => mine.includes(l.id)))
+  return (
+    <Link to={`${LEARN}?course=${up.course.id}&lesson=${up.lesson.id}`} className="ln-continue" data-continue={up.lesson.id} data-continue-course={up.course.id} data-act="continue">
+      <span className="ln-continue-ico" aria-hidden>
+        <Play />
+      </span>
+      <span className="ln-continue-main">
+        <small data-continue-label>{any ? 'המשך מהמקום שעצרת' : 'מתחילים מכאן'}</small>
+        <strong data-continue-title>{up.lesson.title}</strong>
+        <span data-continue-where>
+          {up.course.title}, שיעור <Num>{all.indexOf(up.lesson) + 1}</Num> מתוך <Num>{all.length}</Num>
+        </span>
+      </span>
+      <span className="ln-continue-go">
+        {any ? 'להמשך' : 'להתחלה'} <ArrowLeft aria-hidden />
+      </span>
+    </Link>
+  )
+}
+
 // ------------------------------------------------------------------ the list of courses
 
 function CourseList({ courses, mine }: { courses: Course[]; mine: string[] }) {
@@ -69,6 +134,8 @@ function CourseList({ courses, mine }: { courses: Course[]; mine: string[] }) {
           <BookOpen aria-hidden /> עוד אין קורסים להצגה. כשהמשרד יוסיף קורס, הוא יופיע כאן.
         </p>
       ) : (
+        <>
+        <ContinueCard courses={courses} mine={mine} />
         <ul className="ln-courses">
           {courses.map((c) => {
             const p = progressOf(c, mine)
@@ -86,12 +153,13 @@ function CourseList({ courses, mine }: { courses: Course[]; mine: string[] }) {
                     {c.demo && <ExampleTag course />}
                   </span>
                   <ArrowLeft aria-hidden className="ln-go" />
-                  <ProgressLine done={p.done} total={p.total} name={c.title} big />
+                  <ProgressRing done={p.done} total={p.total} percent={p.percent} name={c.title} />
                 </Link>
               </li>
             )
           })}
         </ul>
+        </>
       )}
     </div>
   )
@@ -153,11 +221,23 @@ function CourseView({ course, mine }: { course: Course; mine: string[] }) {
 // ------------------------------------------------------------------ one lesson, open
 
 function LessonView({ course, lesson, next, done }: { course: Course; lesson: Lesson; next: Lesson | null; done: boolean }) {
+  // prompt 50: where this lesson stands in its course, and the lesson before it
+  const all = lessonsOf(course)
+  const at = all.findIndex((l) => l.id === lesson.id)
+  const prev = at > 0 ? all[at - 1] : null
   return (
     <div className="ln" data-learn-screen="lesson" data-lesson-view={lesson.id} data-done={done ? 'yes' : 'no'}>
       <Link to={`${LEARN}?course=${course.id}`} className="ln-back" data-act="lesson-back">
         <ArrowRight aria-hidden /> {course.title}
       </Link>
+      <div className="ln-pos" data-lesson-pos data-at={at + 1} data-of={all.length}>
+        <p>
+          שיעור <Num>{at + 1}</Num> מתוך <Num>{all.length}</Num>
+        </p>
+        <div className="ln-bar" role="progressbar" aria-label={`${course.title}: המקום של השיעור בקורס`} aria-valuemin={1} aria-valuemax={all.length} aria-valuenow={at + 1}>
+          <i style={{ transform: `scaleX(${all.length > 0 ? (at + 1) / all.length : 0})` }} />
+        </div>
+      </div>
       <article className="ln-card ln-read">
         <div className="ln-tags">
           {lesson.mandatory && <MustTag />}
@@ -182,18 +262,34 @@ function LessonView({ course, lesson, next, done }: { course: Course; lesson: Le
             </button>
           </div>
         ) : (
-          <button type="button" className="btn btn-gold ln-finish" data-act="lesson-done" onClick={() => zoneActions.setLessonDone(lesson.id, ME, true)}>
-            <Check aria-hidden /> סיימתי את השיעור
-          </button>
+          // the button stays in reach while reading: on a phone it holds above the bottom bar (see zone-learn.css)
+          <div className="ln-finish-hold" data-finish-hold>
+            <button type="button" className="btn btn-gold ln-finish" data-act="lesson-done" onClick={() => zoneActions.setLessonDone(lesson.id, ME, true)}>
+              <Check aria-hidden /> סיימתי את השיעור
+            </button>
+          </div>
         )}
-        {next && (
-          <Link to={`${LEARN}?course=${course.id}&lesson=${next.id}`} className="ln-next" data-act="lesson-next">
-            <span>
-              <small>השיעור הבא</small>
-              <strong>{next.title}</strong>
-            </span>
-            <ArrowLeft aria-hidden />
-          </Link>
+        {(prev || next) && (
+          <nav className="ln-pager" aria-label="מעבר בין השיעורים" data-lesson-pager>
+            {next && (
+              <Link to={`${LEARN}?course=${course.id}&lesson=${next.id}`} className="ln-next" data-act="lesson-next">
+                <span>
+                  <small>השיעור הבא</small>
+                  <strong>{next.title}</strong>
+                </span>
+                <ArrowLeft aria-hidden />
+              </Link>
+            )}
+            {prev && (
+              <Link to={`${LEARN}?course=${course.id}&lesson=${prev.id}`} className="ln-next ln-prev" data-act="lesson-prev">
+                <ArrowRight aria-hidden />
+                <span>
+                  <small>השיעור הקודם</small>
+                  <strong>{prev.title}</strong>
+                </span>
+              </Link>
+            )}
+          </nav>
         )}
       </article>
     </div>
@@ -255,13 +351,20 @@ export function OnboardingCard({ compact = false }: { compact?: boolean }) {
       <ol className="ln-steps">
         {o.steps.map((s, i) => {
           const def = STEP[s.id]
+          // prompt 50: the step to do now is the first one that is not finished
+          const current = !s.done && o.steps.findIndex((x) => !x.done) === i
           return (
-            <li key={s.id} className="ln-step" data-step={s.id} data-done={s.done ? 'yes' : 'no'}>
+            <li key={s.id} className="ln-step" data-step={s.id} data-done={s.done ? 'yes' : 'no'} data-current={current ? 'yes' : 'no'} aria-current={current ? 'step' : undefined}>
               <span className="ln-mark" aria-hidden>
                 {s.done ? <Check /> : <Num>{i + 1}</Num>}
               </span>
               <div className="ln-step-main">
                 <strong>{STEP_LABEL[s.id]}</strong>
+                {current && (
+                  <em className="ln-tag is-now" data-step-now>
+                    הצעד הבא
+                  </em>
+                )}
                 <span className="ln-step-state" data-step-state>
                   {s.done ? (
                     'הושלם'

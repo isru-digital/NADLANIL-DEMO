@@ -859,6 +859,223 @@ html[data-mode='night'] .ln-onb-done {
   height: 18px;
 }
 
+/* ------------------------------------------------------------------ prompt 50: a library to go on with */
+/* "המשך מהמקום שעצרת": the one strong card of the library */
+.ln-continue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: clamp(18px, 3vw, 24px);
+  border-radius: 26px;
+  border: 1.5px solid var(--gold);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(var(--g) / 0.18), transparent 60%),
+    var(--panel);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease);
+  animation: ln-in 260ms var(--ease) both;
+}
+.ln-continue:active {
+  transform: scale(0.985);
+}
+.ln-continue-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ln-tint);
+  color: var(--text);
+}
+.ln-continue-ico svg {
+  width: 24px;
+  height: 24px;
+}
+.ln-continue-main {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+.ln-continue-main small {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.ln-continue-main strong {
+  font-size: clamp(21px, 4.6vw, 26px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.ln-continue-main > span {
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.ln-continue-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding-inline: 20px;
+  border-radius: 99px;
+  background: var(--text);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--panel);
+}
+.ln-continue-go svg {
+  width: 18px;
+  height: 18px;
+}
+.ln-alldone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--ln-ok-bg);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ln-ok-ink);
+}
+.ln-alldone svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* the small ring of a course */
+.ln-ringrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ln-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.ln-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ln-ring circle {
+  fill: none;
+  stroke-width: 5;
+}
+.ln-ring-track {
+  stroke: var(--ln-track);
+}
+.ln-ring-fill {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 320ms var(--ease);
+}
+.ln-ring[data-full='yes'] .ln-ring-fill {
+  stroke: #2e9e5b;
+}
+.ln-ring-in {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ln-ring-in svg {
+  position: static;
+  width: 20px;
+  height: 20px;
+  transform: none;
+  stroke-width: 3;
+}
+.ln-ring-words {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.ln-ring-words .ln-prog-num {
+  font-size: inherit;
+  font-weight: 900;
+  color: var(--text);
+}
+
+/* a lesson: where it stands, comfortable reading, and the way on */
+.ln-pos {
+  display: grid;
+  gap: 8px;
+}
+.ln-pos p {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+.ln-pos .ln-bar {
+  height: 6px;
+}
+.ln-read .ln-text {
+  gap: 16px;
+  max-width: 34em;
+}
+.ln-read .ln-text p {
+  font-size: 18.5px;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+}
+.ln-finish-hold {
+  display: grid;
+  justify-items: start;
+}
+.ln-pager {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.ln-prev {
+  justify-content: flex-start;
+}
+.ln-prev span {
+  flex: 1;
+}
+
+/* "קליטה למשרד": the step to do now stands out, a finished one steps back */
+.ln-tag.is-now {
+  background: var(--text);
+  color: var(--panel);
+}
+.ln-step[data-current='yes'] {
+  border: 2px solid var(--gold);
+  box-shadow: var(--shadow-1);
+}
+.ln-step[data-done='no'][data-current='no'] {
+  background: transparent;
+}
+.ln-step[data-done='yes'] .ln-mark {
+  background: var(--ln-ok-bg);
+  color: var(--ln-ok-ink);
+}
+.ln-step[data-done='yes'] .ln-step-main strong {
+  color: var(--text-dim);
+}
+
+.ln-continue:focus-visible,
 .ln-back:focus-visible,
 .ln-course:focus-visible,
 .ln-lesson:focus-visible,
@@ -895,6 +1112,13 @@ html[data-mode='night'] .ln-onb-done {
     justify-self: stretch;
     justify-content: center;
   }
+  .ln-continue {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ln-continue-go {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
   .ln-m-lacts {
     width: 100%;
     justify-content: space-between;
@@ -904,10 +1128,37 @@ html[data-mode='night'] .ln-onb-done {
   }
 }
 
+/* on a phone the button of a lesson holds above the bottom bar while the text is read, and never under it */
+@media (max-width: 980px) {
+  .ln-finish-hold {
+    position: sticky;
+    inset-block-end: calc(84px + env(safe-area-inset-bottom));
+    z-index: 2;
+    justify-items: stretch;
+    margin-inline: -6px;
+    padding: 6px;
+    border-radius: 28px;
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
+  }
+  .ln-finish-hold .ln-finish {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ln-done p,
+  .ln-continue,
   .ln-status {
     animation: none;
+  }
+  .ln-continue,
+  .ln-ring-fill {
+    transition: none;
+  }
+  .ln-continue:active {
+    transform: none;
   }
   .ln-bar i,
   .ln-switch i,
