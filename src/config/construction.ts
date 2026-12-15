@@ -16,7 +16,7 @@
  * This is a curtain, not a lock: the site's code is public (GitHub Pages, a public repo), so someone determined can
  * still read it. The server checks every sign-in and every admin screen on its own, as before.
  */
-export const UNDER_CONSTRUCTION = true
+export const UNDER_CONSTRUCTION = false
 
 /** where auth/session.ts keeps the session of whoever signed in (read here, never written) */
 const SESSION = 'nadlanup-session-v1'
