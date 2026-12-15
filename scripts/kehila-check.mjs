@@ -76,7 +76,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   }))
   check(`${d} the menu has no dashboard line`, !menu.side.includes('דשבורד') && !menu.bottom.includes('דשבורד'), menu.side.join(' / '))
   check(`${d} the landing page builder and the folder are in the menu, locked`, menu.locks.length === 2 && menu.locks.some((x) => x.includes('דף נחיתה')) && menu.locks.some((x) => x.includes('פולדר')), menu.locks.join(' / '))
-  check(`${d} the app carries the community's name, and it leads to the community's page`, menu.brand.includes(NAME) && menu.brand.includes('מבית NadlanUP') && /\/kehila$/.test(menu.brandTo), `${menu.brand} -> ${menu.brandTo}`)
+  check(`${d} the app carries the community's name, and it leads to the community's page`, (await page.evaluate(() => ((i) => !!i && i.naturalWidth > 0 && i.alt === 'מתווכים לעסקאות מבית NadlanUP')([...document.querySelectorAll('.sidebar-brand img, .topbar-brand img')].find((x) => x.getBoundingClientRect().width > 0)))) && /\/kehila$/.test(menu.brandTo), `${menu.brand} -> ${menu.brandTo}`)
 
   // ---- 3. the way to the office from inside the community
   const banner = await page.evaluate(() => {
@@ -131,7 +131,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     logo: !!document.querySelector('.jc-top .logo'),
     old: !!document.querySelector('.join-steps'),
   }))
-  check(`${d} joining: the sign-up form, under the community's name, in place of the old steps`, j.form && j.fields >= 7 && j.brand?.includes(NAME) && !j.logo && !j.old, JSON.stringify(j))
+  check(`${d} joining: the sign-up form, under the community's name, in place of the old steps`, j.form && j.fields >= 7 && (await page.evaluate(() => ((i) => !!i && i.naturalWidth > 0 && i.alt === 'מתווכים לעסקאות מבית NadlanUP')([...document.querySelectorAll('.kh-brand img')].find((x) => x.getBoundingClientRect().width > 0)))) && !j.logo && !j.old, JSON.stringify(j))
   await shot(page, `${d}-5-join`)
 
   // ---- 6. an office member: the dashboard and both tools are there, under the office's logo

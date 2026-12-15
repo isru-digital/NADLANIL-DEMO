@@ -135,7 +135,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     brand: document.querySelector('.own-brand')?.textContent.replace(/\s+/g, ' ').trim(),
     overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   }), OWNER)
-  check(`${d} owner's page: the property was published in the community "מתווכים לעסקאות"`, st.h1.includes('הנכס שלך פורסם') && st.h1.includes('מתווכים לעסקאות') && st.card.includes('דירת 4 חדרים בפתח תקווה') && st.brand?.includes('מתווכים לעסקאות'), st.h1)
+  check(`${d} owner's page: the property was published in the community "מתווכים לעסקאות"`, st.h1.includes('הנכס שלך פורסם') && st.h1.includes('מתווכים לעסקאות') && st.card.includes('דירת 4 חדרים בפתח תקווה') && (await op.evaluate(() => ((i) => !!i && i.naturalWidth > 0 && i.alt === 'מתווכים לעסקאות מבית NadlanUP')([...document.querySelectorAll('.own-brand img')].find((x) => x.getBoundingClientRect().width > 0)))), st.h1)
   check(`${d} owner's page: the date, and how many brokers in the area see it, marked as a demo number`, st.date === today() && st.n > 0 && st.viewers.includes('מתווכים באזור פתח תקווה') && st.viewers.includes('נתון דמו'), `${st.date} ${st.viewers}`)
   check(`${d} owner's page: no owner's name, and it says what is never published`, !st.owner && st.priv.includes('השם שלך, הטלפון שלך וההערות של המתווך'), st.priv)
   check(`${d} owner's page: always light, none of the demo's corner controls, and nothing scrolls sideways`, st.mode === 'day' && st.overflowX <= 1 && !st.controls, JSON.stringify({ m: st.mode, o: st.overflowX, c: st.controls }))

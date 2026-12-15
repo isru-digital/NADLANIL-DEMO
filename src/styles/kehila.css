@@ -10,6 +10,21 @@
   min-width: 0;
   color: var(--text);
 }
+/* the supplied logo: its height is set per place, the width follows, and it never pushes the bar wider */
+.cb-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 60px;
+}
+.cb.is-sm .cb-logo {
+  max-height: 52px;
+}
+.cb.is-lg .cb-logo {
+  max-height: 104px;
+}
 .cb-mark {
   flex: none;
   display: grid;
@@ -92,6 +107,10 @@
 }
 .topbar-brand.is-community {
   min-width: 0;
+}
+/* the phone's top bar is low: the logo fits inside it, whole */
+.topbar-brand.is-community .cb-logo {
+  max-height: 44px;
 }
 .nav-lock {
   position: relative;
