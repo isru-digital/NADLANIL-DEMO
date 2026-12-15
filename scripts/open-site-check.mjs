@@ -43,7 +43,7 @@ const check = (name, ok, info) => {
   if (!ok) fails++
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || info === undefined ? '' : '  [' + JSON.stringify(info) + ']'}`)
 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars', `--host-resolver-rules=MAP ${HOST} 127.0.0.1`] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars', `--host-resolver-rules=MAP ${HOST} 127.0.0.1`] })
 process.on('uncaughtException', () => {})
 
 const FONTS = /^fonts\.(googleapis|gstatic)\.com$/

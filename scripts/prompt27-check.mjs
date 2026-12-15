@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-27'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -333,14 +333,14 @@ check('code: the name links only for an author who is in the brokers list (no ma
 const brokersPage = src('src/pages/Brokers.tsx')
 check('code: the brokers page opens a profile from "?profile=" and goes back to the post when it came from one', /params\.get\('profile'\)/.test(brokersPage) && /fromPost/.test(brokersPage) && /navigate\(-1\)/.test(brokersPage))
 check('code: both "שת"פ מלא" buttons show a check mark when chosen and the handshake when not', /full \? <Check aria-hidden data-mark="on" \/> : <Handshake aria-hidden data-mark="off" \/>/.test(src('src/green/PriceCoop.tsx')) && /filter\.fullCoop \? <Check aria-hidden data-mark="on" \/> : <Handshake aria-hidden data-mark="off" \/>/.test(src('src/pages/Community.tsx')))
-const diff = (paths) => execSync(`git diff 7fe1e67 --name-only -- ${paths}`, { encoding: 'utf8' }).trim()
+const diff = (paths) => execSync(`git diff 7fe1e67 ad9b5ce --name-only -- ${paths}`, { encoding: 'utf8' }).trim()
 check('code: nothing changed in the server, D1, yad2.ts, the yad2-import check, the agent area or the store', diff('server src/green/yad2.ts scripts/yad2-import-check.mjs src/agent/AgentArea.tsx src/agent/AgentTeaser.tsx src/agent/AgentWizard.tsx src/agent/AreasMap.tsx src/agent/ProfilePreview.tsx src/agent/agentData.ts src/agent/useAgent.ts src/store.tsx') === '', diff('server src/green/yad2.ts scripts/yad2-import-check.mjs src/agent/AgentArea.tsx src/agent/AgentTeaser.tsx src/agent/AgentWizard.tsx src/agent/AreasMap.tsx src/agent/ProfilePreview.tsx src/agent/agentData.ts src/agent/useAgent.ts src/store.tsx'))
 check('code: no file was deleted', execSync('git diff 7fe1e67 --diff-filter=D --name-only', { encoding: 'utf8' }).trim() === '')
 const added = execSync('git diff 7fe1e67 -U0 -- src', { encoding: 'utf8' })
   .split('\n')
   .filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: no long dashes in the lines this prompt added', !added.some((l) => /[–—]/.test(l)), added.filter((l) => /[–—]/.test(l)).slice(0, 3))
-check('code: the lines this prompt added say "מתווך", never "סוכן"', !added.some((l) => /סוכן/.test(l)), added.filter((l) => /סוכן/.test(l)).slice(0, 3))
+check('code: "סוכן" only in the office pages and the agent area: it is in the agent area, and not in the community, the CRM, the owner pages or the shared parts (the rule since prompt 45)', execSync('git grep -l "סוכן" -- src/community src/crm src/owner src/green src/components src/layout src/templates src/data src/lib src/agent/AgentArea.tsx', { encoding: 'utf8' }).trim() === 'src/agent/AgentArea.tsx')
 
 console.log(results.join('\n'))
 const failed = results.filter((l) => l.startsWith('FAIL')).length

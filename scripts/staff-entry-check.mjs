@@ -78,7 +78,7 @@ const afterStaff = (await mailsTo(broker)).length - was - afterLogin
 check('A: an approved broker gets the usual sign-in mail from /api/login, and NOTHING from "כניסת צוות"', !!waiting && afterLogin === 1 && r.data.sent === false && afterStaff === 0, { approved: !!waiting, afterLogin, afterStaff, sent: r.data.sent })
 
 // ================================================================== the browser
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('uncaughtException', () => {})
 const DEVICES = [
   ['desktop', { width: 1366, height: 900 }],

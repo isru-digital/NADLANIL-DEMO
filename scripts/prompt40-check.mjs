@@ -12,6 +12,7 @@
 //  7. הקוד: session.ts ותיקיית server לא השתנו, והשינוי נשאר בקבצים שהותרו.
 // שימוש: node scripts/admin-dash-check.mjs  ואז  node scripts/prompt40-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 
@@ -22,7 +23,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(API)) throw new Error('local test
 const out = process.argv[2] ?? '_visual/p40-check'
 mkdirSync(out, { recursive: true })
 const BASE = '61738b2' // the commit of prompt 39
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']' : ''}`
@@ -66,7 +67,8 @@ const S = (await api('/api/admin/stats', { token: staffToken })).data
 check('data: the local server has the known requests of admin-dash-check (run it first)', S?.totals?.approved >= 5 && S.signups.month >= 8 && S.approvers.length >= 2 && S.breakdown.cities.length >= 3, S?.totals)
 
 // ---------------------------------------------------------------- the screen
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
 const VIEWS = ['overview', 'requests', 'people', 'breakdown', 'tools']
 const signIn = async (vp, mode) => {
   const ctx = await browser.createBrowserContext()
@@ -297,7 +299,7 @@ for (const [t, vp, mode] of RUNS) {
   check(`${t}: no errors on the page`, errors.length === 0, errors)
   await ctx.close()
 }
-await browser.close()
+await closeSafely(browser)
 
 const failed = results.filter((l) => l.startsWith('FAIL'))
 console.log(`\n${results.length - failed.length} passed, ${failed.length} failed`)

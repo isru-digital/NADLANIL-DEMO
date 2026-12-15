@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-28'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -350,14 +350,14 @@ check('code: the address rule is as it was (the house number only with its toggl
 const clients = src('src/crm/ClientsTable.tsx')
 check('code: WhatsApp opens on a wa.me link from the page only, with no WhatsApp API and no fetch', /https:\/\/wa\.me\/\$\{digits\(phone\)\}\?text=\$\{encodeURIComponent\(readyText\(\)\)\}/.test(clients) && !/graph\.facebook|api\.whatsapp|fetch\(/.test(clients))
 check('code: a client with no phone shows the same words, "שליחה בוואטסאפ", grey, with "חסר טלפון", and "שליחה ללקוח" is gone from the card', /<span className="ct-send-word">שליחה בוואטסאפ<\/span>/.test(clients) && /data-tag="no-phone"/.test(clients) && !/>\s*שליחה ללקוח\s*</.test(clients) && !/ct-send-word">שליחה ללקוח/.test(clients))
-const diff = (paths) => execSync(`git diff ad9b5ce --name-only -- ${paths}`, { encoding: 'utf8' }).trim()
+const diff = (paths) => execSync(`git diff ad9b5ce e9dfce5 --name-only -- ${paths}`, { encoding: 'utf8' }).trim()
 check('code: nothing changed in the server, D1, yad2.ts, the yad2-import check, the agent area or the store', diff('server src/green/yad2.ts scripts/yad2-import-check.mjs src/agent/AgentArea.tsx src/agent/AgentTeaser.tsx src/agent/AgentWizard.tsx src/agent/AreasMap.tsx src/agent/ProfilePreview.tsx src/agent/agentData.ts src/agent/useAgent.ts src/store.tsx') === '', diff('server src/green/yad2.ts scripts/yad2-import-check.mjs src/agent/AgentArea.tsx src/agent/AgentTeaser.tsx src/agent/AgentWizard.tsx src/agent/AreasMap.tsx src/agent/ProfilePreview.tsx src/agent/agentData.ts src/agent/useAgent.ts src/store.tsx'))
 check('code: no file was deleted', execSync('git diff ad9b5ce --diff-filter=D --name-only', { encoding: 'utf8' }).trim() === '')
 const added = execSync('git diff ad9b5ce -U0 -- src', { encoding: 'utf8' })
   .split('\n')
   .filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: no long dashes in the lines this prompt added', !added.some((l) => /[–—]/.test(l)), added.filter((l) => /[–—]/.test(l)).slice(0, 3))
-check('code: the lines this prompt added say "מתווך", never "סוכן"', !added.some((l) => /סוכן/.test(l)), added.filter((l) => /סוכן/.test(l)).slice(0, 3))
+check('code: "סוכן" only in the office pages and the agent area: it is in the agent area, and not in the community, the CRM, the owner pages or the shared parts (the rule since prompt 45)', execSync('git grep -l "סוכן" -- src/community src/crm src/owner src/green src/components src/layout src/templates src/data src/lib src/agent/AgentArea.tsx', { encoding: 'utf8' }).trim() === 'src/agent/AgentArea.tsx')
 
 console.log(results.join('\n'))
 const failed = results.filter((l) => l.startsWith('FAIL')).length

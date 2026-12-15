@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-29'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -242,14 +242,14 @@ check('code: the words for a property, and the old words for anything else', /po
 const stamp = /toastTimer\.current = window\.setTimeout\(\(\) => setToastMessage\(null\), (\d+)\)/.exec(read('src/store.tsx'))
 check('code: the message goes by itself, after 3 to 5 seconds', !!stamp && +stamp[1] >= 3000 && +stamp[1] <= 5000, stamp?.[1])
 const BASE = 'e9dfce5'
-const changed = execSync(`git diff --name-only ${BASE}`, { encoding: 'utf8' }).split('\n').filter(Boolean)
-const fresh = execSync('git ls-files --others --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean)
+const changed = execSync(`git diff --name-only ${BASE} 4d28c58`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+const fresh = execSync(`git diff --name-only --diff-filter=A ${BASE} 4d28c58`, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const all = [...changed, ...fresh]
 check('code: nothing in the server, D1, yad2.ts, the yad2-import check or the agent area is touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check|^src\/agent\/(?!AgentPage\.tsx$)/.test(f)) /* prompt 37 redesigned AgentPage.tsx */, all)
 const deleted = execSync(`git diff --name-only --diff-filter=D ${BASE}`, { encoding: 'utf8' }).trim()
 check('code: no file was deleted', deleted === '', deleted)
 const added = execSync(`git diff -U0 ${BASE} -- src`, { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
-check('code: no dashes and no "סוכן" in what was added', !added.some((l) => /[\u2013\u2014]|סוכן/.test(l)), added.filter((l) => /[\u2013\u2014]|סוכן/.test(l)))
+check('code: no dashes in what was added, and "סוכן" only in the office pages and the agent area: it is in the agent area, and not in the community, the CRM, the owner pages or the shared parts (the rule since prompt 45)', !added.some((l) => /[\u2013\u2014]/.test(l)) && execSync('git grep -l "סוכן" -- src/community src/crm src/owner src/green src/components src/layout src/templates src/data src/lib src/agent/AgentArea.tsx', { encoding: 'utf8' }).trim() === 'src/agent/AgentArea.tsx', added.filter((l) => /[\u2013\u2014]/.test(l)))
 
 await browser.close()
 console.log(results.join('\n'))

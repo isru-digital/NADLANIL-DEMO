@@ -25,7 +25,7 @@ const CALM = "אל דאגה, ברגע שיהיה מאצ' יישלח לך עדכ�
 const KEY = 'nadlanup-share-banner-v1'
 const STATE = 'brokers-demo-state-v5'
 
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 for (const [dev, vp] of [
   ['desktop', { width: 1440, height: 900 }],

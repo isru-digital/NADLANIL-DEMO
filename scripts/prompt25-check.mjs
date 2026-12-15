@@ -19,7 +19,7 @@ const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-25'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -238,7 +238,7 @@ check('code: the version of the data stays 7', /export const SCHEMA_VERSION = \d
 const untouched = ['src/zone/data/store.ts', 'src/zone/data/schema.ts', 'src/green/yad2.ts', 'scripts/yad2-import-check.mjs', 'src/zone/quota/quotaMath.ts', 'server'] // Bell.tsx left this list in prompt 45: the reminders of the calendar were added to the bell
 let diff = 'git failed'
 try {
-  diff = execSync(`git diff --name-only b55743d -- ${untouched.join(' ')}`, { encoding: 'utf8' }).trim()
+  diff = execSync(`git diff --name-only b55743d da77fe0 -- ${untouched.join(' ')}`, { encoding: 'utf8' }).trim()
 } catch {
   /* left as "git failed" */
 }

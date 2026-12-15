@@ -12,6 +12,7 @@
 //  6. אין גלילה הצידה ברוחב 390, ניגודיות טובה ביום ובלילה, והקוד: השרת, yad2 ו-src/join לא השתנו.
 // שימוש: node scripts/prompt44-check.mjs [outDir]
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -20,7 +21,7 @@ const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/gre
 const out = process.argv[2] ?? '_visual/p44-check'
 mkdirSync(out, { recursive: true })
 const BASE = 'bea91ac' // the commit of prompt 43
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']' : ''}`
@@ -86,7 +87,8 @@ const SAMPLE_TEAM = [
 ]
 const sampleModule = (people, mentor = '', manager = '') => `export const TEAM = ${JSON.stringify(people)}; export const MENTOR_NAME = ${JSON.stringify(mentor)}; export const DEAL_MANAGER_NAME = ${JSON.stringify(manager)};`
 
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
 const phone = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 // a page of the demo; with `sample` the file team.ts is replaced in this browser only
 const open = async (vp, mode, sample) => {
@@ -330,7 +332,7 @@ for (const [t, vp, mode] of [
     await ctx.close()
   }
 }
-await browser.close()
+await closeSafely(browser)
 
 const failed = results.filter((l) => l.startsWith('FAIL')).length
 console.log(`\n${results.length - failed} passed, ${failed} failed`)

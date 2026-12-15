@@ -124,7 +124,7 @@ const welcome = await lastTo(mails.ok, 'ברוכים הבאים')
 const memberSession = (await api('/api/session', { method: 'POST', body: { token: tokenOf(welcome.html) } })).data
 
 // ---------------------------------------------------------------- 6-7: the screens
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const devices = [
   ['desktop', { width: 1280, height: 860 }],
   ['phone', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],

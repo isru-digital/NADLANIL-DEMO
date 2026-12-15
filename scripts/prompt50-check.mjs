@@ -21,7 +21,7 @@ const BASE_COMMIT = '29d6a05'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p50-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -280,8 +280,8 @@ const read = (f) => readFileSync(f, 'utf8')
 const git = (c) => execSync(`git ${c}`, { encoding: 'utf8' }).trim()
 const learn = read('src/zone/learn/Learn.tsx')
 const css = read('src/styles/zone-learn.css')
-const changed = git(`diff --name-only ${BASE_COMMIT} -- src server`).split('\n').filter(Boolean)
-const fresh = git('ls-files --others --exclude-standard -- src server').split('\n').filter(Boolean)
+const changed = git(`diff --name-only ${BASE_COMMIT} 43da73e -- src server`).split('\n').filter(Boolean)
+const fresh = git(`diff --name-only --diff-filter=A ${BASE_COMMIT} 43da73e -- src server`).split('\n').filter(Boolean)
 const ALLOWED = ['src/zone/learn/Learn.tsx', 'src/zone/learn/Content.tsx', 'src/styles/zone-learn.css']
 check('code: only the files of this prompt were changed; learnMath.ts, the data, the server and yad2 were not touched', [...changed, ...fresh].every((x) => ALLOWED.includes(x)), [...changed, ...fresh])
 check('code: the version of the data did not move', SCHEMA_NOW === 8)

@@ -20,7 +20,7 @@ const BASE_COMMIT = '8511011'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p48-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -326,7 +326,7 @@ const git = (c) => execSync(`git ${c}`, { encoding: 'utf8' }).trim()
 const plan = read('src/zone/plan/PlanScreen.tsx')
 const report = read('src/zone/report/Report.tsx')
 const reportCss = read('src/styles/zone-report.css')
-const changed = git(`diff --name-only ${BASE_COMMIT} -- src server`).split('\n').filter(Boolean)
+const changed = git(`diff --name-only ${BASE_COMMIT} fe1577f -- src server`).split('\n').filter(Boolean)
 const fresh = git('ls-files --others --exclude-standard -- src server').split('\n').filter(Boolean)
 const ALLOWED = ['src/zone/plan/PlanScreen.tsx', 'src/zone/report/Report.tsx', 'src/styles/zone-plan.css', 'src/styles/zone-report.css']
 check('code: only the four files of this prompt were changed; planMath.ts, reportMath.ts, the team, the server and yad2 were not touched', [...changed, ...fresh].every((x) => ALLOWED.includes(x)), [...changed, ...fresh])

@@ -11,7 +11,7 @@ const out = process.argv[2] ?? '_shots/prompt-16'
 const FIT = 'בדיקת התאמה למשרד'
 const FEE = '0% עמלה למשרד, 100% עמלה לסוכן'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})

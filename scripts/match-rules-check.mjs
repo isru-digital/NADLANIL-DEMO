@@ -32,7 +32,7 @@ check('a buyer inside the window is a match; one the property is too dear for, a
 check('a match answered "לא מעניין אותי" is not offered again', rules.afterNo.said === 'no' && rules.afterNo.found.length === 0, rules.afterNo)
 
 /* ---------------------------------------------------------------- the browser */
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const tap = (page, sel) => page.$eval(sel, (el) => (el.scrollIntoView({ block: 'center' }), el.click()))
 const ink = (c) => c.replace(/\s/g, '')
 

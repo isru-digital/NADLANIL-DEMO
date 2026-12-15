@@ -15,7 +15,7 @@ const check = (name, ok, detail = '') => {
   results.push(line)
   console.log(line)
 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const MARKS = ['מעבדת בטא', 'קרדיטים', 'תצוגת דמו', 'כל הכלים (', 'התחלה מחדש', 'איפוס']
 
 for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name: 'phone', vp: { width: 390, height: 844, isMobile: true, hasTouch: true } }]) {

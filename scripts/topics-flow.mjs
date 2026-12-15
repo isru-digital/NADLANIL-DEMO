@@ -72,8 +72,8 @@ await wait(1900)
 await shot('04-seeking-with-match-banner')
 check('lands on the seeking topic', (await page.evaluate(() => location.search)).includes('topic=seeking'))
 check('saved search shows the match banner', (await text('.ci.is-match .ci-match')).includes('מתאים לבקשה'))
-const coopCount = await page.evaluate(() => document.querySelector('.rail-btn:nth-child(2) .rail-count')?.textContent)
-check('coop topic count went up to 3', coopCount === '3', coopCount)
+const coopCount = await page.evaluate(() => ((b) => (b ? `${b.textContent}${b.classList.contains('is-fresh') ? ' new' : ''}` : ''))(document.querySelector('.rail-btn:nth-child(2) .rail-count')))
+check('coop topic count went up: it counts the new post (3 or more, the demo has grown since) and is marked as new', /^\d+ new$/.test(coopCount) && parseInt(coopCount) >= 3, coopCount) // prompt 53: was "=== 3", the size of the old demo
 
 // ------------------------- 2. client -> saved search, simulated incoming match
 await page.goto(base + '/app/crm', { waitUntil: 'networkidle0' })
@@ -118,7 +118,7 @@ await wait(400)
 await clickText('.publish-fields .chip', 'חיפה')
 await wait(400)
 await shot('09-publish-referral')
-check('referral preview shows the target city and terms', (await text('.publish-preview')).includes('חיפה') && (await text('.publish-preview')).includes('25%'))
+check('referral preview shows the target city, and the window shows the terms', (await text('.publish-preview')).includes('חיפה') && (await text('.modal')).includes('25%')) // prompt 53: since prompt 32 the terms are in the window, next to the fields, and not in the post
 await clickText('.modal button', 'אישור ופרסום')
 await wait(2500)
 await clickText('.modal button', 'מעבר לנושא בקהילה')

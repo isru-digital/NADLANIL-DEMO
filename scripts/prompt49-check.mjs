@@ -21,7 +21,7 @@ const BASE_COMMIT = 'fe1577f'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p49-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -274,7 +274,7 @@ const git = (c) => execSync(`git ${c}`, { encoding: 'utf8' }).trim()
 const cal = read('src/zone/calendar/Calendar.tsx')
 const team = read('src/zone/calendar/TeamCalendar.tsx')
 const calCss = read('src/styles/zone-calendar.css')
-const changed = git(`diff --name-only ${BASE_COMMIT} -- src server`).split('\n').filter(Boolean)
+const changed = git(`diff --name-only ${BASE_COMMIT} 29d6a05 -- src server`).split('\n').filter(Boolean)
 const fresh = git('ls-files --others --exclude-standard -- src server').split('\n').filter(Boolean)
 const ALLOWED = ['src/zone/calendar/Calendar.tsx', 'src/zone/calendar/TeamCalendar.tsx', 'src/styles/zone-calendar.css']
 check('code: only the three files of this prompt were changed; calendarMath.ts, the data, the server and yad2 were not touched', [...changed, ...fresh].every((x) => ALLOWED.includes(x)), [...changed, ...fresh])

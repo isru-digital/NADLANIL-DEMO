@@ -9,6 +9,7 @@
 // 7. the sums themselves (src/zone/activity/activityMath.ts): the week starts on Sunday, a goal of zero is never divided by.
 // Usage: node scripts/prompt19-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, settle } from './chrome-path.mjs'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 // the version of the zone's data is read from the code, so this check does not break when the version is raised
 const SCHEMA_NOW = Number((await import('node:fs')).readFileSync(new URL('../src/zone/data/schema.ts', import.meta.url), 'utf8').match(/export const SCHEMA_VERSION = (\d+)/)[1])
@@ -19,13 +20,13 @@ const P = await import('../src/zone/plan/planMath.ts')
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-19'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
   process.exit(2)
 })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || detail === '' ? '' : '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']'}`
@@ -680,5 +681,5 @@ const failed = results.filter((r) => r.startsWith('FAIL')).length
 console.log(results.join('\n'))
 console.log(`\n${results.length - failed}/${results.length} passed`)
 console.log(failed ? 'SOME CHECKS FAILED' : 'ALL CHECKS PASSED')
-await browser.close().catch(() => {})
+await closeSafely(browser)
 process.exit(failed ? 1 : 0)

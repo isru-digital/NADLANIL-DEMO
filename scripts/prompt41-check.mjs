@@ -81,7 +81,7 @@ const mineNow = async () => (await leadsNow()).filter((l) => l.name.endsWith(sta
 check('data: three leads of this run are on the server, all new', (await mineNow()).length === 3 && (await mineNow()).every((l) => l.status === 'new'))
 
 // ---------------------------------------------------------------- the screen
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const newPage = async (vp, mode) => {
   const ctx = await browser.createBrowserContext()
   await ctx.overridePermissions(ORIGIN, ['clipboard-read', 'clipboard-write'])

@@ -31,7 +31,7 @@ check('list: every city that has streets and neighbourhoods is in it', geo.every
 check('list: the names are written the way the app writes them', !list.some((c) => /^קרית |תל אביב - יפו|מכבים/.test(c)))
 
 const PREVIEW = '6d5eaaca072bf02f647051d8688d1337a4ab7a6cb92a2a8b3924cf91fda89e8b'
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 for (const dev of [
   { name: 'desktop', vp: { width: 1440, height: 900 } },

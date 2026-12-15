@@ -123,7 +123,7 @@ check('a lead that does not exist: 404', r.status === 404, r.status)
 await api(`/api/admin/leads/${mine.id}/status`, { method: 'POST', token: staffToken, body: { status: 'new' } })
 
 // ---------------------------------------------------------------- 4-7: the screens
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const devices = [
   ['desktop', { width: 1280, height: 860 }],
   ['phone', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],

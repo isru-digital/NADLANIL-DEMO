@@ -20,7 +20,7 @@ const results = []
 const check = (name, ok, detail) => {
   results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || detail === undefined ? '' : '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']'}`)
 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const LINE = '0% עמלה למשרד, 100% עמלה לסוכן'
 
@@ -289,7 +289,7 @@ const all = run(`git diff --name-only ${BASE}`).split('\n').concat(run('git ls-f
 check('code: the page of prompt 37 (AgentPage.tsx, agent-page.css) is not touched', !all.some((f) => /AgentPage\.tsx$|agent-page\.css$/.test(f)), all)
 check('code: the server, D1, yad2.ts and the yad2-import check are not touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check/.test(f)), all)
 check('code: no file was deleted', run(`git diff --name-only --diff-filter=D ${BASE}`).trim() === '')
-const added = run(`git diff -U0 ${BASE} -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
+const added = run(`git diff -U0 ${BASE} fb632b0 -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: no long dashes, no new wording and no "סוכן" in what was added', !added.some((l) => /[\u2013\u2014]|[\u0590-\u05ff]/.test(l)), added.filter((l) => /[\u2013\u2014]|[\u0590-\u05ff]/.test(l)).slice(0, 3))
 check('code: the page is not narrowed by hiding the overflow of the body', !added.some((l) => /overflow-x:\s*hidden/.test(l)), added.filter((l) => /overflow-x/.test(l)))
 

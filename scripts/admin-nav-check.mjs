@@ -34,7 +34,7 @@ const enterLink = async () => {
 await api('/api/test/rate', { method: 'DELETE' })
 await api('/api/register', { method: 'POST', body: { name: 'גלעד שמש', phone: '052-555-0199', email: 'gilad@test.local', license: '3141592', work: 'solo', office_name: '', cities: ['הרצליה'], areas: 'הרצליה פיתוח' } })
 
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const VIEWS = ['overview', 'requests', 'people', 'breakdown', 'tools']
 const SIZES = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }
 

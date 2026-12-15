@@ -21,7 +21,7 @@ const P = await import('../src/zone/plan/planMath.ts')
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-24'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -519,7 +519,7 @@ check('code: nothing is exported or sent: no file, no PDF, no mail, no WhatsApp,
 check('code: the rules import nothing, so they run as they are', !/^import /m.test(math))
 check('code: "דוח חודשי" is the agent\'s screen, built, and still a tile of the home', /id: 'report',\s*title: 'דוח חודשי',\s*icon: FileBarChart,\s*role: 'agent',[\s\S]{0,160}built: true/.test(nav) && /export const HOME_TILES = \['plan', 'activity', 'calendar', 'listings', 'learn', 'report', 'alerts'\]/.test(nav))
 check('code: the "בקרוב" page itself is still there for the screens that are not built', /export function Soon\(/.test(screens) && /return <Soon screen=\{screen\} \/>/.test(screens) && /if \(screen\.id === 'report'\) return <ReportScreen \/>/.test(screens))
-check('code: no manager\'s report, no new alert, no settings and no profile screen were built here', !/screen\.id === '(settings|profile|alerts)'/.test(screens) && !/report/i.test(code(read('src/zone/quota/Bell.tsx'))) && !/report/i.test(code(read('src/zone/quota/quotaMath.ts'))) && !/report/i.test(code(read('src/zone/team/Team.tsx'))))
+check('code: no manager\'s report and no alert of the report were built here; the settings screen (prompt 47) exists and opens for the manager only', /screen\.id === 'settings'\) return <SettingsScreen \/>/.test(screens) && /id: 'settings',[\s\S]{0,80}role: 'manager'/.test(nav) && /screen\.role && screen\.role !== role\)\) return <Navigate/.test(screens) && !/report/i.test(code(read('src/zone/quota/Bell.tsx'))) && !/report/i.test(code(read('src/zone/quota/quotaMath.ts'))) && !/report/i.test(code(read('src/zone/team/Team.tsx'))))
 check('code: no dashes in the words of the report files', [screen, math, css].every((s) => !/[–—]/.test(s)))
 check('code: the motion is switched off for whoever asks for less of it, and the night has its own colours', /prefers-reduced-motion: reduce/.test(css) && /html\[data-mode='night'\] \.rp \{/.test(css))
 

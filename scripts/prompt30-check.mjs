@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-30'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -266,15 +266,15 @@ check('code: the offer window keeps only the deal of the request (rent or sale)'
 check('code: one profile window, used by "רשימת המתווכים" and by the name on a post', /<BrokerProfile profile=\{profile\}/.test(brokersPage) && /<BrokerProfile profile=\{profileOpen \? author : null\}/.test(card) && /<Modal open=\{!!profile\}/.test(prof))
 check('code: the name stops the move to another page and opens the window, a new tab still gets the address', /e\.preventDefault\(\)\s*setProfileOpen\(true\)/.test(card) && /e\.ctrlKey \|\| e\.metaKey/.test(card) && /\/app\/brokers\?profile=\$\{author\.id\}/.test(card))
 const BASE = '4d28c58'
-const changed = execSync(`git diff --name-only ${BASE}`, { encoding: 'utf8' }).split('\n').filter(Boolean)
-const fresh = execSync('git ls-files --others --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean)
+const changed = execSync(`git diff --name-only ${BASE} b3f1424`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+const fresh = execSync(`git diff --name-only --diff-filter=A ${BASE} b3f1424`, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const all = [...changed, ...fresh]
 check('code: nothing in the server, D1, yad2.ts, the yad2-import check or the agent area is touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check|^src\/agent\/(?!AgentPage\.tsx$)/.test(f)) /* prompt 37 redesigned AgentPage.tsx */, all)
 const deleted = execSync(`git diff --name-only --diff-filter=D ${BASE}`, { encoding: 'utf8' }).trim()
 check('code: no file was deleted', deleted === '', deleted)
 const added = execSync(`git diff -U0 ${BASE} -- src`, { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 const addedNew = fresh.filter((f) => f.startsWith('src/')).flatMap((f) => read(f).split('\n'))
-check('code: no dashes and no "סוכן" in what was added', ![...added, ...addedNew].some((l) => /[–—]|סוכן/.test(l)))
+check('code: no dashes in what was added, and "סוכן" only in the office pages and the agent area: it is in the agent area, and not in the community, the CRM, the owner pages or the shared parts (the rule since prompt 45)', ![...added, ...addedNew].some((l) => /[–—]/.test(l)) && execSync('git grep -l "סוכן" -- src/community src/crm src/owner src/green src/components src/layout src/templates src/data src/lib src/agent/AgentArea.tsx', { encoding: 'utf8' }).trim() === 'src/agent/AgentArea.tsx')
 
 await browser.close()
 console.log(results.join('\n'))

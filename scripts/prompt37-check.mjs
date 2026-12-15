@@ -9,18 +9,20 @@
 // page with the night mode on, and it is checked that it reads just as well.
 // Usage: node scripts/prompt37-check.mjs      (the green dev server on 5240; BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { execSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = '_visual/p37-check'
 mkdirSync(out, { recursive: true })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail) => {
   results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || detail === undefined ? '' : '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']'}`)
 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
 const root = new URL(green).pathname.replace(/\/$/, '') // the pictures of the build are served beside the page
 const img = (n) => `${root}/img/prop-0${n}.webp`
 
@@ -447,7 +449,7 @@ const css = readFileSync('src/styles/agent-page.css', 'utf8')
 const moved = [...css.matchAll(/transition:([^;]+);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((v) => /\b(width|height|top|left|right|bottom|margin|padding)\b/.test(v))
 check('code: the stylesheet answers to reduced motion, and nothing animates a size or a place', /prefers-reduced-motion: reduce/.test(css) && moved.length === 0 && !/@keyframes/.test(css), moved)
 
-await browser.close().catch(() => {})
+await closeSafely(browser)
 console.log(results.join('\n'))
 const fails = results.filter((r) => r.startsWith('FAIL')).length
 console.log(`\n${results.length - fails} passed, ${fails} failed`)

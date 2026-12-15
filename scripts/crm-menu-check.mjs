@@ -2,13 +2,15 @@
 // for a community member and for an office member. On a phone (no side menu) the two stay as tabs at the top of the page.
 // Usage: node scripts/crm-menu-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/crm-menu'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  [' + detail + ']' : ''}`
@@ -97,5 +99,5 @@ for (const member of ['community', 'office']) {
 
 console.log(results.some((r) => r.startsWith('FAIL')) ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED')
 // some runs hang on closing the browser: the result is already printed
-await Promise.race([browser.close().catch(() => {}), wait(4000)])
+await closeSafely(browser)
 process.exit(0)

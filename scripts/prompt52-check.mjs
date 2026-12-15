@@ -21,7 +21,7 @@ const BASE_COMMIT = 'cc4e2ca'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p52-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -265,10 +265,10 @@ await browser.close().catch(() => {})
 // ----------------------------------------------------------------- the code
 const read = (f) => readFileSync(f, 'utf8')
 const ALLOWED = ['src/agent/AgentArea.tsx', 'src/agent/AgentWizard.tsx', 'src/agent/useAgent.ts', 'src/styles/agent.css', 'scripts/prompt52-check.mjs']
-const changed = execSync(`git diff --name-only ${BASE_COMMIT} --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
-const untracked = execSync('git ls-files --others --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean)
+const changed = execSync(`git diff --name-only ${BASE_COMMIT} fb30ffe --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+const untracked = execSync(`git diff --name-only --diff-filter=A ${BASE_COMMIT} fb30ffe --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const added = execSync(`git diff ${BASE_COMMIT} -- src`, { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
-check('code: only the files of this prompt were changed (and its check)', changed.every((f) => ALLOWED.includes(f)) && untracked.every((f) => ALLOWED.includes(f) || f.startsWith('_visual/') || f === 'tsconfig.tsbuildinfo'), [...changed, ...untracked])
+check('code: only the files of this prompt were changed (and its check, and the approved lines of agent-check and prompt38-check)', changed.every((f) => ALLOWED.includes(f) || f === 'scripts/agent-check.mjs' || f === 'scripts/prompt38-check.mjs') && untracked.every((f) => ALLOWED.includes(f) || f.startsWith('_visual/') || f === 'tsconfig.tsbuildinfo'), [...changed, ...untracked])
 check('code: AgentPage.tsx, agent-page.css, ProfilePreview.tsx and agentData.ts were not touched', !changed.some((f) => /AgentPage\.tsx|agent-page\.css|ProfilePreview\.tsx|agentData\.ts/.test(f)))
 check('code: the store of the agent area was not needed and not touched', !changed.includes('src/agent/useAgent.ts'))
 check('code: SCHEMA_VERSION stays 8', /SCHEMA_VERSION = 8\b/.test(read('src/zone/data/schema.ts')))

@@ -9,14 +9,16 @@
 // (5. "לקוח שמחפש" on the property form: Itzik chose to skip it, nothing to check.)
 // Usage: node scripts/crm-tidy-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { pickHood } from './pick-hood.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/crm-tidy'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']'}`
@@ -264,5 +266,5 @@ const failed = results.filter((r) => r.startsWith('FAIL')).length
 console.log(results.join('\n'))
 console.log(`\n${results.length - failed}/${results.length} passed`)
 console.log(failed ? 'SOME CHECKS FAILED' : 'ALL CHECKS PASSED')
-await browser.close().catch(() => {})
+await closeSafely(browser)
 process.exit(failed ? 1 : 0)

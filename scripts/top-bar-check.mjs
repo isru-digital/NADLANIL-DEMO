@@ -28,7 +28,7 @@ const api = async (path, { method = 'GET', body } = {}) => {
 }
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const DESK = { width: 1440, height: 900 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 // the one of two copies that is on screen (the icons are in the phone's bar and in the computer's top row)
 const tap = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0)?.click(), sel)
@@ -90,6 +90,7 @@ for (const [dev, vp] of [
       sizes: btns.map((b) => [Math.round(box(b).width), Math.round(box(b).height)]),
       labels: btns.map((b) => b.getAttribute('aria-label')),
       brand: brand?.textContent.replace(/\s+/g, ' ').trim(),
+      brandLogo: ((img) => (img && img.complete && img.naturalWidth > 0 && seen(img) ? img.alt : ''))(brand?.querySelector('img')), // prompt 53: the name is the logo's picture now
       brandRight: brand && ta ? box(brand).left > box(ta).right : false,
       back: seen(document.querySelector('.topbar .back-btn')),
       picture: !!ta?.querySelector('.ta-me .avatar'),
@@ -109,7 +110,7 @@ for (const [dev, vp] of [
   })
   if (phone) {
     check('phone: the top bar is one thin row (60px at most)', top.barShown && top.barH <= 60 && top.rowIs === 'topbar' && top.oneRow, top)
-    check('phone: the name "מתווכים לעסקאות" is on the right, with no back arrow before it on the feed', /מתווכים לעסקאות/.test(top.brand ?? '') && top.brandRight && !top.back, top)
+    check('phone: the logo of "מתווכים לעסקאות" (its picture, with the words in its alt) is on the right, with no back arrow before it on the feed', top.brandLogo === 'מתווכים לעסקאות מבית NadlanUP' && top.brandRight && !top.back, top)
     // 23.11.2026 (5bb0152) a banner that invites to put up properties sits above the feed until it is closed for the
     // day: with it the first post is still on the first screen, and once it is closed the post is in the upper half
     check('phone: with the invitation banner, the first post still starts on the first screen', top.postTop !== null && top.postTop <= 640, top.postTop)

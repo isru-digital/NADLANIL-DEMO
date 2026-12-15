@@ -20,7 +20,7 @@ const L = await import('../src/zone/learn/learnMath.ts')
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-23'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -568,7 +568,7 @@ check('code: the home has no tile of "קליטה למשרד" any more', /export 
 check('code: a manager\'s screen reads the plans only to know whether one was saved, and reads no records, meetings or CRM', !/useActivity|useCalendar|useQuota|crm|Crm|messages/.test(code(content)) && /team\.plans\[p\.id\]\?\.done === true/.test(content) && /forManager\(onboardingOf\(/.test(content))
 check('code: no player, no link out, no upload and no certificate in the screens', [learn, content].every((s) => !/<video|<audio|<iframe|[yY]ou[tT]ube|type="file"|download=|[cC]ertificate/.test(code(s))))
 check('code: the bell was not touched: it knows nothing of the library', !/learn|Learning|lesson/i.test(read('src/zone/quota/Bell.tsx')) && /role === 'agent' \? \(\s*<ZoneBell \/>/.test(shell))
-check('code: no monthly report (it came in prompt 24, in its own files), no listings sources and no settings screen were built here', [learn, content, math].every((s) => !/FileBarChart|Settings\b|sources/.test(code(s))) && !/screen\.id === 'settings'/.test(screens))
+check('code: no monthly report and no listings sources in the library files; the settings screen (prompt 47) exists and opens for the manager only', [learn, content, math].every((s) => !/FileBarChart|Settings\b|sources/.test(code(s))) && /screen\.id === 'settings'\) return <SettingsScreen \/>/.test(screens) && /id: 'settings',[\s\S]{0,80}role: 'manager'/.test(nav) && /screen\.role && screen\.role !== role\)\) return <Navigate/.test(screens))
 check('code: no dashes in the words of the library files', [learn, content, math].every((s) => !/[–—]/.test(s)))
 check('code: the motion is switched off for whoever asks for less of it, and the night has its own colours', /prefers-reduced-motion: reduce/.test(css) && /html\[data-mode='night'\] \.ln,/.test(css))
 

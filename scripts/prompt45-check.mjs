@@ -27,7 +27,7 @@ const BASE_COMMIT = '259629d'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p45-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -385,7 +385,7 @@ const shell = read('src/zone/ZoneShell.tsx')
 const screens = read('src/zone/ZoneScreens.tsx')
 const nav = read('src/zone/zoneNav.ts')
 const css = read('src/styles/zone-quota.css')
-const changed = git(`diff --name-only ${BASE_COMMIT} -- src server`).split('\n').filter(Boolean)
+const changed = git(`diff --name-only ${BASE_COMMIT} 7794bf6 -- src server`).split('\n').filter(Boolean)
 const fresh = git('ls-files --others --exclude-standard -- src server').split('\n').filter(Boolean)
 const ALLOWED = ['src/zone/ZoneScreens.tsx', 'src/zone/zoneNav.ts', 'src/zone/quota/Bell.tsx', 'src/zone/alerts/Alerts.tsx', 'src/zone/ZoneShell.tsx', 'src/styles/zone.css', 'src/styles/zone-quota.css']
 check('code: only the files of this prompt were changed, and the server and yad2 were not touched', [...changed, ...fresh].every((f) => ALLOWED.includes(f)) && ![...changed, ...fresh].some((f) => /^server\/|yad2/.test(f)), [...changed, ...fresh])

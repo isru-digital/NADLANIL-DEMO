@@ -5,6 +5,7 @@
 // the search works, the "coming" area has no numbers, and that it all fits a phone. Saves screenshots.
 // Usage: node scripts/admin-dash-check.mjs [outDir]     (it WIPES the local test database first; never the real one)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { mkdirSync } from 'node:fs'
 
 const API = process.env.API ?? 'http://localhost:8787'
@@ -13,7 +14,7 @@ const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/gre
 if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(API)) throw new Error('local test server only')
 const out = process.argv[2] ?? '_shots/admin-dash'
 mkdirSync(out, { recursive: true })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 const results = []
 const check = (name, ok, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail && !ok ? '  [' + detail + ']' : ''}`
@@ -85,7 +86,8 @@ const avgH = ((5 + 26 + 2 + 50 + 1 + 4) / 6).toFixed(1)
 check(`server: the average time to a decision is ${avgH} hours`, Math.abs(S.decision_time.all.avg_ms / 3600_000 - Number(avgH)) < 0.05, String(S.decision_time.all.avg_ms / 3600_000))
 
 // ---------------------------------------------------------------- the screen
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
 const signIn = async (vp) => {
   const ctx = await browser.createBrowserContext()
   const page = await ctx.newPage()
@@ -309,5 +311,5 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
 const fails = results.filter((r) => r.startsWith('FAIL')).length
 console.log(`\n${results.length - fails} passed, ${fails} failed`)
 console.log(fails ? 'SOME CHECKS FAILED' : 'ALL CHECKS PASSED')
-await Promise.race([browser.close().catch(() => {}), wait(4000)])
+await closeSafely(browser)
 process.exit(0)

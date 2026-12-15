@@ -11,7 +11,7 @@ const base = process.env.BASE_GREEN ?? 'https://isru-digital.github.io/NADLANIL-
 const out = process.argv[3] ?? '_shots/login-live'
 mkdirSync(out, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new' })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new' })
 const page = await browser.newPage()
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true })
 const hits = []

@@ -95,7 +95,7 @@ const red = (c) => c.s > 0.25 && (c.h < 20 || c.h > 340)
 // ---------------------------------------------------------------- the screens
 // what the registry "answers" here, by number
 const KNOWN = { 3141592: 'דנה כרמי', 3141591: 'יואב לוי' }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const modes = [
   ['phone day', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, 'day'],
   ['phone night', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, 'night'],

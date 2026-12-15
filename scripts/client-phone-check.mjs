@@ -4,12 +4,13 @@
 // never seen by another broker, so this check also looks for them in everything the community carries.
 // Usage: node scripts/client-phone-check.mjs [outDir]     (BASE_GREEN overrides the address)
 import puppeteer from 'puppeteer-core'
+import { closeSafely, guard, settle } from './chrome-path.mjs'
 import { mkdirSync } from 'node:fs'
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/client-phone'
 mkdirSync(out, { recursive: true })
-const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and then until the page has settled
 let fails = 0
 let total = 0
 const check = (name, ok, info) => {
@@ -35,7 +36,8 @@ const CONTRAST = `(sel) => {
 
 const NAME = 'רועי פרטיות בדיקה'
 const PHONE = '050-555-0177'
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', protocolTimeout: 300000, args: ['--hide-scrollbars'] })
+guard(() => browser) // prompt 53: a crash in the middle closes the browser and leaves with code 2
 
 for (const [dev, vp] of [
   ['desktop', { width: 1440, height: 900 }],
@@ -206,5 +208,5 @@ for (const [dev, vp] of [
 
 console.log(`\nPASS: ${total - fails}  FAIL: ${fails}`)
 console.log(fails ? 'SOME CHECKS FAILED' : `ALL CHECKS PASSED (${total})`)
-await Promise.race([browser.close().catch(() => {}), wait(4000)])
+await closeSafely(browser)
 process.exit(0)

@@ -20,7 +20,7 @@ const BASE_COMMIT = 'a0c1e37'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_visual/p51-check'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'], protocolTimeout: 240000 })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -334,8 +334,8 @@ await browser.close().catch(() => {})
 // ----------------------------------------------------------------- the code
 const read = (f) => readFileSync(f, 'utf8')
 const ALLOWED = ['src/agent/AgentWizard.tsx', 'src/agent/AgentArea.tsx', 'src/agent/ProfilePreview.tsx', 'src/styles/agent.css']
-const changed = execSync(`git diff --name-only ${BASE_COMMIT} --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
-const untracked = execSync('git ls-files --others --exclude-standard', { encoding: 'utf8' }).split('\n').filter(Boolean)
+const changed = execSync(`git diff --name-only ${BASE_COMMIT} cc4e2ca --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
+const untracked = execSync(`git diff --name-only --diff-filter=A ${BASE_COMMIT} cc4e2ca --`, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const added = execSync(`git diff ${BASE_COMMIT} -- ${ALLOWED.join(' ')}`, { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
 check('code: only the files of this prompt were changed (and its check)', changed.every((f) => ALLOWED.includes(f) || f === 'scripts/prompt51-check.mjs' || f === 'scripts/agent-check.mjs') && untracked.every((f) => f === 'scripts/prompt51-check.mjs' || f.startsWith('_visual/') || f === 'tsconfig.tsbuildinfo'), [...changed, ...untracked])
 check('code: AgentPage.tsx, agent-page.css, agentData.ts and useAgent.ts were not touched', !changed.some((f) => /AgentPage\.tsx|agent-page\.css|agentData\.ts|useAgent\.ts/.test(f)))
@@ -343,7 +343,7 @@ check('code: the content of the preview card was not changed', !changed.includes
 check('code: SCHEMA_VERSION stays 8', /SCHEMA_VERSION = 8\b/.test(read('src/zone/data/schema.ts')))
 check('code: the server, D1, yad2.ts and its check were not touched', ![...changed, ...untracked].some((f) => /^server\/|yad2/.test(f)))
 // agent-check: one line only, approved (question 15 leads to the summary, and the page is built from there)
-check('code: in agent-check exactly one line was changed', execSync(`git diff --numstat ${BASE_COMMIT} -- scripts/agent-check.mjs`, { encoding: 'utf8' }).trim().startsWith('1\t1\t'))
+check('code: in agent-check exactly one line was changed', execSync(`git diff --numstat ${BASE_COMMIT} cc4e2ca -- scripts/agent-check.mjs`, { encoding: 'utf8' }).trim().startsWith('1\t1\t'))
 check('code: no file was deleted', execSync(`git diff --name-only --diff-filter=D ${BASE_COMMIT} --`, { encoding: 'utf8' }).trim() === '')
 check('code: no long dashes in what was added', !added.some((l) => /[\u2013\u2014]/.test(l)))
 check('code: the sheet respects "reduce motion", and the summary is kept as the place in the questionnaire', /useReducedMotion/.test(read('src/agent/AgentWizard.tsx')) && /SUMMARY_STEP/.test(read('src/agent/AgentArea.tsx')))

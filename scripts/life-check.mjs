@@ -8,7 +8,7 @@ const out = process.argv[2] ?? '_shots'
 fs.mkdirSync(out, { recursive: true })
 const base = process.env.BASE ?? 'http://localhost:5230/NADLANIL-DEMO'
 const browser = await puppeteer.launch({
-  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: (await import('./chrome-path.mjs')).CHROME_PATH,
   headless: 'new',
   args: ['--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'],
 })

@@ -100,7 +100,7 @@ const st = (e) => first.find((m) => m.email === e)?.license_status ?? ''
 check('data: the server keeps verified, not_found, unavailable, and nothing for the test registrant', st(mails.ok) === 'verified' && st(mails.fake) === 'not_found' && st(mails.down) === 'unavailable' && !st(mails.test), [st(mails.ok), st(mails.fake), st(mails.down), st(mails.test)])
 
 // ---------------------------------------------------------------- the screen
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 const signIn = async (vp, mode) => {
   const ctx = await browser.createBrowserContext()
   const page = await ctx.newPage()

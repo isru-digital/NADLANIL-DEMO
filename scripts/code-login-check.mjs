@@ -44,7 +44,7 @@ const other = (c) => String((Number(c) + 1) % 1e6).padStart(6, '0')
 
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const DESK = { width: 1440, height: 900 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 // ================================================================== A. the curtain's hidden way in
 for (const [dev, vp] of [

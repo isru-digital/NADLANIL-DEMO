@@ -30,7 +30,7 @@ const pickStep = (page, i) =>
     else document.querySelector(`.ig-dot[data-step="${n}"]`).click()
   }, i)
 
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 async function open({ vp, ua, mode = 'day', path = '/install', motion = 'no-preference' }) {
   const ctx = await browser.createBrowserContext()

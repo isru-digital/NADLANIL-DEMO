@@ -38,7 +38,7 @@ const DEVICES = [
   { name: 'iphone-small', label: 'a small iPhone (375x667)', vp: { width: 375, height: 667, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, phone: true },
   { name: 'desktop', label: 'a computer (1440x900)', vp: { width: 1440, height: 900 }, phone: false },
 ]
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 async function open(d, { hintSeen = true, mode = 'day', motion = 'no-preference' } = {}) {
   const ctx = await browser.createBrowserContext()

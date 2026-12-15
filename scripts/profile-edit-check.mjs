@@ -54,7 +54,7 @@ check('setup: one of the staff and an approved broker are signed in', !!staff.to
 
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const DESK = { width: 1440, height: 900 }
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 
 const tap = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0)?.click(), sel)
 const clickText = (page, sel, text) => page.evaluate((s, t) => [...document.querySelectorAll(s)].find((el) => el.textContent.includes(t))?.click(), sel, text)

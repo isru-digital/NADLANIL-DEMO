@@ -15,7 +15,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-26'
 mkdirSync(out, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--hide-scrollbars'] })
+const browser = await puppeteer.launch({ executablePath: (await import('./chrome-path.mjs')).CHROME_PATH, headless: 'new', args: ['--hide-scrollbars'] })
 process.on('unhandledRejection', async (e) => {
   console.error('CRASH', e)
   await browser.close().catch(() => {})
@@ -210,7 +210,7 @@ const left = execSync('git grep -n -e "אינדקס" -e "זמין לחברי ה�
 check('code: no old words left in src, other than the notes of prompt 26', left.length === 0, left)
 let diff = 'git failed'
 try {
-  diff = execSync('git diff --name-only da77fe0 -- server src/green/yad2.ts scripts/yad2-import-check.mjs src/store.tsx src/zone', { encoding: 'utf8' }).trim()
+  diff = execSync('git diff --name-only da77fe0 7fe1e67 -- server src/green/yad2.ts scripts/yad2-import-check.mjs src/store.tsx src/zone', { encoding: 'utf8' }).trim()
 } catch {
   /* left as "git failed" */
 }
