@@ -1539,3 +1539,288 @@
   width: 16px;
   height: 16px;
 }
+
+/* ------------------------------------------------------------------ prompt 51: the preview on a phone, the summary
+   before the build, and the small line that says the answers are kept */
+.ag-prog {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.ag-prog-bar {
+  min-width: 160px;
+}
+.ag-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.ag-saved svg {
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+}
+
+/* the floating button: only where the preview has no room beside the questions */
+.ag-peek {
+  position: fixed;
+  inset-inline-start: 16px;
+  inset-block-end: calc(18px + env(safe-area-inset-bottom));
+  z-index: calc(var(--z-nav) - 1);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 99px;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background: var(--deep-a);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 10px 26px -8px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+  /* the move away from a button under it is at once, never a slide over that button */
+  transform: translateY(var(--lift, 0px));
+  transition: background-color var(--t) var(--ease);
+}
+.ag-peek svg {
+  width: 18px;
+  height: 18px;
+}
+.ag-peek:hover {
+  background: var(--deep-b);
+}
+.ag-peek:active {
+  transform: translateY(var(--lift, 0px)) scale(0.97);
+}
+.ag-peek:focus-visible,
+.ag-sheet-x:focus-visible,
+.ag-sum-edit:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.ag-sheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(4 20 14 / 0.56);
+}
+.ag-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: 86dvh;
+  border-radius: 26px 26px 0 0;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 -18px 50px -20px rgb(0 0 0 / 0.5);
+}
+.ag-sheet-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 18px 10px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.ag-sheet-grip {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: 50%;
+  width: 44px;
+  height: 5px;
+  margin-inline-start: -22px;
+  border-radius: 99px;
+  background: var(--line-strong);
+}
+.ag-sheet-head b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ag-sheet-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ag-sheet-x svg {
+  width: 20px;
+  height: 20px;
+}
+.ag-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  gap: 14px;
+  padding: 6px 18px calc(22px + env(safe-area-inset-bottom));
+}
+.ag-sheet-note {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+/* the summary: one row for each question, the answer as it was given, and the way to fix it */
+.ag-sum {
+  display: grid;
+  gap: 8px;
+}
+.ag-sum-list {
+  display: grid;
+  margin-top: 8px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.ag-sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+}
+.ag-sum-row + .ag-sum-row {
+  border-top: 1px solid var(--line);
+}
+.ag-sum-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ag-sum-text small {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.ag-sum-text b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--text);
+}
+.ag-sum-text b bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ag-sum-text b img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+/* nothing was written: a quiet word, never red */
+.ag-sum-text em {
+  font-style: normal;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.ag-sum-edit {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-raised);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t) var(--ease);
+}
+.ag-sum-edit:hover {
+  background: var(--panel-raised2);
+}
+.ag-sum-edit svg {
+  width: 15px;
+  height: 15px;
+}
+.ag-sum-missing {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel-raised);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.ag-nav[data-nav='edit'] .btn-lg {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .ag-peek {
+    display: inline-flex;
+  }
+  /* room at the end of the questionnaire, so its last buttons can always be scrolled clear of the floating one */
+  .ag-wiz-main {
+    padding-bottom: 64px;
+  }
+}
+@media (max-width: 980px) {
+  /* above the phone's bottom bar */
+  .ag-peek {
+    inset-block-end: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 640px) {
+  .ag-prog-bar {
+    flex-basis: 100%;
+  }
+  .ag-sum-row {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-peek {
+    transition: none;
+  }
+  .ag-peek:active {
+    transform: translateY(var(--lift, 0px));
+  }
+}

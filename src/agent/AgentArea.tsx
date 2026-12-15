@@ -9,7 +9,7 @@ import { TERMS, costOf, priceText, usePick } from '../config/pricing'
 import { emptyProfile, firstName, inArea, sampleProfile, slugOf } from './agentData'
 import { demo, signedIn } from '../auth/session'
 import { useAgent } from './useAgent'
-import AgentWizard from './AgentWizard'
+import AgentWizard, { SUMMARY_STEP } from './AgentWizard'
 import ProfilePreview from './ProfilePreview'
 import '../styles/agent.css'
 
@@ -159,7 +159,7 @@ function Dashboard() {
           <Link to={`/agent/${slug}`} className="btn btn-gold btn-lg">
             לפתיחת הדף <ExternalLink />
           </Link>
-          <button className="btn btn-ghost btn-lg" onClick={() => patch({ stage: 'onboarding', step: 0 })}>
+          <button className="btn btn-ghost btn-lg" data-act="edit-answers" onClick={() => patch({ stage: 'onboarding', step: SUMMARY_STEP })}>
             <Pencil /> עריכת התשובות
           </button>
         </div>

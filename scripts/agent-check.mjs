@@ -128,7 +128,7 @@ for (const [label, vp, phone] of [
   }))
   check(`${tag}: quick fill jumps to the last question, filled`, /שאלה 15 מתוך 15/.test(st.n) && st.phone.length > 8 && st.nextDisabled === false, JSON.stringify(st))
   await page.screenshot({ path: `${out}/agent-${label}-6-last.png` })
-  await click(page, '.ag-nav .btn-gold', 'לבנות')
+  await click(page, '.ag-nav .btn-gold', 'לסיכום'); await wait(900); await click(page, '.ag-nav .btn-gold', 'לבנות') // prompt 51: question 15 leads to the summary, and the page is built from there
   await wait(1500)
   check(`${tag}: a building screen plays`, await page.evaluate(() => !!document.querySelector('.ag-making')))
   await page.screenshot({ path: `${out}/agent-${label}-7-making.png` })

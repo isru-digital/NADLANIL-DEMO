@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ChangeEvent, DragEvent, ReactNode } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Camera, Check, FileCheck, ImagePlus, ShieldCheck, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion'
+import { ArrowLeft, ArrowRight, Camera, Check, Eye, FileCheck, ImagePlus, Pencil, ShieldCheck, Sparkles, Upload, WandSparkles, X } from 'lucide-react'
 import { EASE } from '../components/ui'
 import { areaOptions, clientOptions, firstLineIdeas, firstName, languageOptions, offHoursIdeas, sampleProfile, specialtyOptions, styleOptions } from './agentData'
 import type { AgentProfile } from './agentData'
@@ -11,6 +12,8 @@ import { signedIn } from '../auth/session'
 import '../styles/agent.css'
 
 const TOTAL = 15
+/** the place after the last question: the summary "הכול מוכן?". It is kept as the step, so a return opens it again. */
+export const SUMMARY_STEP = TOTAL
 
 type Step = {
   kicker: string
@@ -141,18 +144,175 @@ function GalleryField({ value, onChange }: { value: string[]; onChange: (v: stri
   )
 }
 
+/** What the summary shows for each question: its short name and the answer as it was given ("" when nothing was). */
+function answersOf(p: AgentProfile): { label: string; value: string; thumb?: string }[] {
+  const list = (l: string[]) => l.join(', ')
+  const years = p.years === 0 ? 'בתחילת הדרך' : p.years === 1 ? 'שנה אחת' : `${p.years} שנים`
+  return [
+    { label: 'שם', value: [p.name.trim(), p.name.trim() ? (p.gender === 'f' ? 'מתווכת' : 'מתווך') : '', p.office.trim()].filter(Boolean).join(', ') },
+    { label: 'תמונה', value: p.photo ? 'נבחרה תמונה' : '', thumb: p.photo },
+    { label: 'רישיון מתווך', value: [p.licenseNo.trim() ? `מספר ${p.licenseNo.trim()}` : '', p.licenseFile ? 'הקובץ הועלה' : ''].filter(Boolean).join(', ') },
+    { label: 'שנות ניסיון', value: years },
+    { label: 'אזורים', value: list(p.areas.map((id) => areaOptions.find((a) => a.id === id)?.label ?? id)) },
+    { label: 'התמחויות', value: list(p.specialties) },
+    { label: 'לקוחות', value: list(p.clients) },
+    { label: 'שפות', value: list(p.languages) },
+    { label: 'סגנון עבודה', value: styleOptions.find((o) => o.id === p.style)?.title ?? '' },
+    { label: 'שלוש מילים', value: list(p.threeWords.map((w) => w.trim()).filter(Boolean)) },
+    { label: 'העסקה שהכי גאים בה', value: p.proudDeal.trim() },
+    { label: 'המשפט הראשון ללקוח', value: p.firstLine.trim() },
+    { label: 'מחוץ לעבודה', value: p.offHours.trim() },
+    { label: 'תמונות נוספות', value: p.gallery.length === 0 ? '' : p.gallery.length === 1 ? 'תמונה אחת' : `${p.gallery.length} תמונות` },
+    { label: 'יצירת קשר', value: [p.phone.trim(), p.whatsapp.trim() && p.whatsapp.trim() !== p.phone.trim() ? `וואטסאפ ${p.whatsapp.trim()}` : '', p.email.trim()].filter(Boolean).join(', ') },
+  ]
+}
+
+/**
+ * The preview of the page on a phone and a tablet, where there is no room for it beside the questions: a small
+ * floating button, and a sheet that rises from the bottom with the same card (ProfilePreview). The sheet closes
+ * with a tap outside it, with its button, with Escape and with a swipe down on its top.
+ * The button never sits on "הבא" and "הקודם" (or on the small links at the foot of the screen): when they come
+ * under it, it moves up, above them.
+ */
+function PhonePreview({ profile }: { profile: AgentProfile }) {
+  const [open, setOpen] = useState(false)
+  const fab = useRef<HTMLButtonElement>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  const drag = useDragControls()
+  const still = useReducedMotion()
+
+  // the button keeps clear of the buttons of the questionnaire
+  useEffect(() => {
+    let frame = 0
+    let lift = 0
+    const place = () => {
+      frame = 0
+      const b = fab.current
+      if (!b) return
+      const now = b.getBoundingClientRect()
+      if (now.width === 0) return
+      // where the button rests when nothing is under it
+      let top = now.top + lift
+      let bottom = now.bottom + lift
+      let next = 0
+      for (let i = 0; i < 3; i++) {
+        const hits = [...document.querySelectorAll<HTMLElement>('.ag-nav .btn, .ag-fill, [data-foot] button, [data-foot] a')]
+          .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.left < now.right + 8 && now.left - 8 < r.right && r.top < bottom - next + 8 && top - next - 8 < r.bottom)
+        if (!hits.length) break
+        next = bottom - Math.min(...hits.map((r) => r.top)) + 10
+      }
+      if (next !== lift) {
+        lift = next
+        b.style.setProperty('--lift', `${-lift}px`)
+      }
+    }
+    const ask = () => {
+      if (!frame) frame = requestAnimationFrame(place)
+    }
+    place()
+    const watch = new ResizeObserver(ask)
+    watch.observe(document.body)
+    window.addEventListener('scroll', ask, { passive: true })
+    window.addEventListener('resize', ask)
+    return () => {
+      cancelAnimationFrame(frame)
+      watch.disconnect()
+      window.removeEventListener('scroll', ask)
+      window.removeEventListener('resize', ask)
+    }
+  }, [])
+
+  // open: the page behind does not scroll, Escape closes, and the focus goes to the sheet and back
+  useEffect(() => {
+    if (!open) return
+    const was = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeBtn.current?.focus()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', key)
+    const back = fab.current
+    return () => {
+      document.body.style.overflow = was
+      window.removeEventListener('keydown', key)
+      back?.focus()
+    }
+  }, [open])
+
+  return createPortal(
+    <>
+      <button ref={fab} type="button" className="ag-peek" data-act="preview-open" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Eye aria-hidden /> ככה הדף נראה
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div className="ag-sheet-wrap" data-preview-sheet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: still ? 0 : 0.2 }} onClick={() => setOpen(false)}>
+            <motion.div
+              className="ag-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label="תצוגה מקדימה של הדף"
+              drag="y"
+              dragControls={drag}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.7 }}
+              onDragEnd={(_, info) => (info.offset.y > 90 || info.velocity.y > 600) && setOpen(false)}
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ duration: still ? 0 : 0.28, ease: EASE }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="ag-sheet-head" data-sheet-grip onPointerDown={(e) => drag.start(e)}>
+                <i className="ag-sheet-grip" aria-hidden />
+                <b>הדף שלכם, בזמן אמת</b>
+                <button ref={closeBtn} type="button" className="ag-sheet-x" data-act="preview-close" aria-label="סגירת התצוגה" onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(false)}>
+                  <X aria-hidden />
+                </button>
+              </div>
+              <div className="ag-sheet-body" data-sheet-scroll>
+                <ProfilePreview profile={profile} />
+                <p className="ag-sheet-note">התצוגה מתעדכנת עם כל תשובה. את הדף המלא רואים אחרי הבנייה.</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>,
+    document.body,
+  )
+}
+
 export default function AgentWizard() {
-  const { step, profile, patch, setProfile: set } = useAgent()
+  const { step: saved, profile, patch, setProfile: set } = useAgent()
   const p = profile
   const [dir, setDir] = useState(1)
   const [making, setMaking] = useState(false)
+  // a question opened from the summary: it is not kept as the place in the questionnaire, so the summary stays the
+  // place to come back to, also for someone who leaves in the middle
+  const [editing, setEditing] = useState<number | null>(null)
   const licenseInput = useRef<HTMLInputElement>(null)
+  const onSummary = saved >= TOTAL && editing === null
+  const step = editing ?? Math.max(0, Math.min(TOTAL - 1, saved))
   const s = steps[step]
   const ok = s.valid(profile)
+  const answers = answersOf(profile)
+  const missing = steps.map((st, i) => (st.valid(profile) ? '' : answers[i].label)).filter(Boolean)
 
   const go = (n: number) => {
     setDir(n > step ? 1 : -1)
-    patch({ step: Math.max(0, Math.min(TOTAL - 1, n)) })
+    patch({ step: Math.max(0, Math.min(TOTAL, n)) })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const edit = (n: number) => {
+    setDir(-1)
+    setEditing(n)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const toSummary = () => {
+    setDir(1)
+    setEditing(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const finish = () => {
@@ -366,25 +526,27 @@ export default function AgentWizard() {
   }
 
   const last = step === TOTAL - 1
+  const place = onSummary ? `סיכום, אחרי ${TOTAL} שאלות` : `שאלה ${step + 1} מתוך ${TOTAL}`
 
   return (
     <div className="ag-wiz">
       <div className="ag-wiz-main">
-        <div className="ag-prog" aria-label={`שאלה ${step + 1} מתוך ${TOTAL}`}>
+        <div className="ag-prog" aria-label={place} data-wizard-place={onSummary ? 'summary' : step + 1}>
           <div className="ag-prog-bar" aria-hidden>
             {steps.map((_, i) => (
-              <i key={i} className={i < step ? 'is-done' : i === step ? 'is-now' : ''} />
+              <i key={i} className={onSummary || i < step ? 'is-done' : i === step ? 'is-now' : ''} />
             ))}
           </div>
-          <span className="ag-prog-label">
-            שאלה {step + 1} מתוך {TOTAL}
+          <span className="ag-prog-label">{onSummary ? 'סיכום' : `שאלה ${step + 1} מתוך ${TOTAL}`}</span>
+          <span className="ag-saved" data-autosaved>
+            <Check aria-hidden /> נשמר אוטומטית
           </span>
         </div>
 
         <div className="ag-card">
           <AnimatePresence mode="wait" initial={false} custom={dir}>
             <motion.div
-              key={step}
+              key={onSummary ? 'summary' : step}
               custom={dir}
               initial={{ opacity: 0, x: dir * 40 }}
               animate={{ opacity: 1, x: 0 }}
@@ -392,37 +554,85 @@ export default function AgentWizard() {
               transition={{ duration: 0.3, ease: EASE }}
               className="ag-step"
             >
-              <span className="ag-kicker">{s.kicker}</span>
-              <h2>{s.title}</h2>
-              {s.hint && <p className="ag-hint">{s.hint}</p>}
-              <div className="ag-body">{body()}</div>
+              {onSummary ? (
+                <div className="ag-sum" data-summary>
+                  <span className="ag-kicker">רגע לפני</span>
+                  <h2>הכול מוכן?</h2>
+                  <p className="ag-hint">אלה התשובות שלכם. אפשר לתקן כל אחת, ולחזור לכאן.</p>
+                  <ul className="ag-sum-list">
+                    {answers.map((a, i) => (
+                      <li key={a.label} className="ag-sum-row" data-sum-row={i + 1} data-filled={a.value ? 'yes' : 'no'}>
+                        <div className="ag-sum-text">
+                          <small>{a.label}</small>
+                          {a.value ? (
+                            <b data-sum-value>
+                              {a.thumb && <img src={a.thumb} alt="" />}
+                              <bdi>{a.value}</bdi>
+                            </b>
+                          ) : (
+                            <em data-sum-empty>לא מולא</em>
+                          )}
+                        </div>
+                        <button type="button" className="ag-sum-edit" data-act="summary-edit" aria-label={`עריכה: ${a.label}`} onClick={() => edit(i)}>
+                          <Pencil aria-hidden /> עריכה
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {missing.length > 0 && (
+                    <p className="ag-sum-missing" data-sum-missing>
+                      כדי לבנות את הדף נשאר למלא: {missing.join(', ')}.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <span className="ag-kicker">{s.kicker}</span>
+                  <h2>{s.title}</h2>
+                  {s.hint && <p className="ag-hint">{s.hint}</p>}
+                  <div className="ag-body">{body()}</div>
+                </>
+              )}
             </motion.div>
           </AnimatePresence>
 
-          <div className="ag-nav">
-            <button type="button" className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
-              <ArrowRight /> הקודם
-            </button>
-            <span className="ag-nav-mid">
-              {s.optional && step !== TOTAL - 1 && (
-                <button type="button" className="btn btn-quiet" onClick={() => go(step + 1)}>
-                  לדלג
-                </button>
-              )}
-            </span>
-            {last ? (
-              <button type="button" className="btn btn-gold btn-lg" disabled={!ok} onClick={finish}>
+          {onSummary ? (
+            <div className="ag-nav" data-nav="summary">
+              <button type="button" className="btn btn-ghost" data-act="summary-back" onClick={() => go(TOTAL - 1)}>
+                <ArrowRight /> הקודם
+              </button>
+              <span className="ag-nav-mid" />
+              <button type="button" className="btn btn-gold btn-lg" data-act="summary-build" disabled={missing.length > 0} onClick={finish}>
                 <Sparkles /> לבנות את הדף
               </button>
-            ) : (
-              <button type="button" className="btn btn-gold btn-lg" disabled={!ok} onClick={() => go(step + 1)}>
-                הבא <ArrowLeft />
+            </div>
+          ) : editing !== null ? (
+            <div className="ag-nav" data-nav="edit">
+              <span className="ag-nav-mid" />
+              <button type="button" className="btn btn-gold btn-lg" data-act="edit-save" onClick={toSummary}>
+                <Check /> שמירה וחזרה לסיכום
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="ag-nav" data-nav="questions">
+              <button type="button" className="btn btn-ghost" onClick={() => go(step - 1)} disabled={step === 0}>
+                <ArrowRight /> הקודם
+              </button>
+              <span className="ag-nav-mid">
+                {s.optional && step !== TOTAL - 1 && (
+                  <button type="button" className="btn btn-quiet" onClick={() => go(step + 1)}>
+                    לדלג
+                  </button>
+                )}
+              </span>
+              <button type="button" className="btn btn-gold btn-lg" disabled={!ok} data-act={last ? 'to-summary' : 'next'} onClick={() => go(step + 1)}>
+                {last ? 'לסיכום' : 'הבא'} <ArrowLeft />
+              </button>
+            </div>
+          )}
         </div>
 
-        {!signedIn && (
+        {!signedIn && !onSummary && editing === null && (
           <button type="button" className="ag-fill" onClick={fillSample}>
             <WandSparkles /> דמו מהיר: למלא את הכול בדוגמה
           </button>
@@ -433,6 +643,9 @@ export default function AgentWizard() {
         <span className="ag-side-title">הדף שלכם, בזמן אמת</span>
         <ProfilePreview profile={profile} />
       </aside>
+
+      {/* from the second question on, and on the summary: by then there is something to look at */}
+      {(onSummary || step >= 1) && !making && <PhonePreview profile={profile} />}
 
       <AnimatePresence>
         {making && (
