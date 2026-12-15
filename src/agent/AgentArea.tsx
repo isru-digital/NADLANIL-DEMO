@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Check, Copy, ExternalLink, FileCheck, Globe, Lock, Pencil, RotateCcw, Search, Sparkles, WandSparkles } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Check, Copy, ExternalLink, FileCheck, Globe, Lock, Pencil, Plus, RotateCcw, Search, Share2, Sparkles, WandSparkles } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../store'
 import { PLATFORM_NAME } from '../config'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMember } from '../config/member'
 import { OFFICE_NAME } from '../config/office'
 import { TERMS, costOf, priceText, usePick } from '../config/pricing'
@@ -138,12 +139,41 @@ function Dashboard() {
     }
   }
 
+  // the device's own share window, on a phone or a tablet whose browser has one. Anywhere else: copying the link.
+  const [canShare] = useState(() => typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches)
+  // only ever from a tap on the button: the site sends nothing by itself
+  const share = async () => {
+    try {
+      await navigator.share({ title: `${p.name}, ${role}`, text: `הדף האישי של ${p.name}, ${role}`, url: link })
+    } catch (e) {
+      // closing the share window is not an error; anything else falls back to copying
+      if ((e as { name?: string } | null)?.name !== 'AbortError') void copy()
+    }
+  }
+
+  // `step` is the question of the questionnaire that fills the item
   const checks = [
-    { ok: !!p.photo, label: 'תמונה', note: p.photo ? 'הועלתה' : 'אפשר להוסיף בעריכה' },
-    { ok: !!p.licenseFile, label: 'רישיון מתווך', note: p.licenseFile ? 'הועלה, בדמו אושר אוטומטית' : 'עוד לא הועלה' },
-    { ok: p.areas.length > 0, label: 'מפת אזורים', note: `${p.areas.length} אזורים` },
-    { ok: true, label: 'כותרת, תיאור ונתונים מובנים לגוגל', note: 'נוצרו מהתשובות' },
+    { ok: !!p.photo, label: 'תמונה', note: p.photo ? 'הועלתה' : 'עוד לא נבחרה', step: 1 },
+    { ok: !!p.licenseFile, label: 'רישיון מתווך', note: p.licenseFile ? 'הועלה, בדמו אושר אוטומטית' : 'עוד לא הועלה', step: 2 },
+    { ok: p.areas.length > 0, label: 'מפת אזורים', note: `${p.areas.length} אזורים`, step: 4 },
+    { ok: true, label: 'כותרת, תיאור ונתונים מובנים לגוגל', note: 'נוצרו מהתשובות', step: 0 },
   ]
+  const allDone = checks.every((c) => c.ok)
+
+  // one question opened to add what is missing: the page stays built, and the save comes back here
+  const [adding, setAdding] = useState<number | null>(null)
+  const [asking, setAsking] = useState(false)
+  const toTop = () => window.scrollTo({ top: 0 })
+  if (adding !== null)
+    return (
+      <AgentWizard
+        only={adding}
+        onDone={() => {
+          setAdding(null)
+          toTop()
+        }}
+      />
+    )
 
   return (
     <div className="ag-dash">
@@ -183,9 +213,15 @@ function Dashboard() {
           </div>
           <div className="ag-linkrow">
             <code>{link}</code>
-            <button className="btn btn-ghost btn-sm" onClick={copy}>
-              <Copy /> העתקה
-            </button>
+            {canShare ? (
+              <button className="btn btn-sm ag-share" data-act="share-page" onClick={share}>
+                <Share2 /> שיתוף הדף
+              </button>
+            ) : (
+              <button className="btn btn-sm ag-share" data-act="copy-link" onClick={copy}>
+                <Copy /> העתקת קישור
+              </button>
+            )}
           </div>
         </section>
 
@@ -233,30 +269,96 @@ function Dashboard() {
 
           <section className="ag-panel">
             <h2>מה כבר מוכן</h2>
-            <ul className="ag-checks">
-              {checks.map((c) => (
-                <li key={c.label} className={c.ok ? 'is-ok' : ''}>
-                  <span>{c.ok ? <Check /> : <FileCheck />}</span>
-                  <div>
-                    <b>{c.label}</b>
-                    <small>{c.note}</small>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {allDone ? (
+              <p className="ag-alldone" data-all-done>
+                <span>
+                  <Check />
+                </span>
+                הכול מוכן. הדף שלכם שלם, ואפשר לשתף אותו בלב שלם.
+              </p>
+            ) : (
+              <ul className="ag-checks">
+                {checks.map((c) => (
+                  <li key={c.label} className={c.ok ? 'is-ok' : ''} data-check={c.ok ? 'ok' : 'missing'}>
+                    <span>{c.ok ? <Check /> : <FileCheck />}</span>
+                    <div>
+                      <b>{c.label}</b>
+                      <small>{c.note}</small>
+                    </div>
+                    {!c.ok && (
+                      <button
+                        type="button"
+                        className="ag-add"
+                        data-act="add-missing"
+                        aria-label={`להוסיף: ${c.label}`}
+                        onClick={() => {
+                          setAdding(c.step)
+                          toTop()
+                        }}
+                      >
+                        <Plus aria-hidden /> להוסיף
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
+        </div>
+      </div>
 
-          <button
-            className="ag-reset"
-            onClick={() => {
-              reset()
-              toast('אזור הסוכן אופס')
-            }}
-          >
-            <RotateCcw /> איפוס אזור הסוכן
+      {/* at the very end, a quiet link: the reset asks before it deletes anything */}
+      <button type="button" className="ag-reset" data-act="reset" onClick={() => setAsking(true)}>
+        <RotateCcw aria-hidden /> איפוס אזור הסוכן
+      </button>
+      {asking && (
+        <ConfirmReset
+          onCancel={() => setAsking(false)}
+          onYes={() => {
+            setAsking(false)
+            reset()
+            toast('אזור הסוכן אופס')
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * The question before the reset. "ביטול", a tap outside the window and Escape close it and delete nothing; only
+ * "כן, למחוק" deletes. The focus starts on "ביטול", so a quick Enter is the safe answer.
+ */
+function ConfirmReset({ onCancel, onYes }: { onCancel: () => void; onYes: () => void }) {
+  const cancel = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null
+    const was = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    cancel.current?.focus()
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    window.addEventListener('keydown', key)
+    return () => {
+      document.body.style.overflow = was
+      window.removeEventListener('keydown', key)
+      back?.focus?.()
+    }
+  }, [onCancel])
+  return createPortal(
+    <div className="ag-confirm-wrap" data-reset-confirm onClick={onCancel}>
+      <div className="ag-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ag-confirm-title" aria-describedby="ag-confirm-text" onClick={(e) => e.stopPropagation()}>
+        <h2 id="ag-confirm-title">למחוק את כל התשובות ולהתחיל מחדש?</h2>
+        <p id="ag-confirm-text">הדף האישי והתשובות יימחקו מהמכשיר הזה. אי אפשר לשחזר אותם אחר כך.</p>
+        <div className="ag-confirm-btns">
+          <button ref={cancel} type="button" className="btn btn-ghost btn-lg" data-act="reset-cancel" onClick={onCancel}>
+            ביטול
+          </button>
+          <button type="button" className="ag-confirm-yes" data-act="reset-yes" onClick={onYes}>
+            כן, למחוק
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

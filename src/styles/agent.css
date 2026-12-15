@@ -1824,3 +1824,168 @@
     transform: translateY(var(--lift, 0px));
   }
 }
+
+/* ------------------------------------------------------------------ prompt 52: the dashboard of the finished page:
+   sharing, adding what is missing, and a reset that asks first */
+.ag-linkrow .btn svg {
+  width: 16px;
+  height: 16px;
+}
+/* the main button of the dashboard: dark green with white words, so it reads well by day and by night */
+.ag-linkrow .ag-share {
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background: var(--deep-a);
+  color: #fff;
+  font-weight: 700;
+}
+.ag-linkrow .ag-share:hover {
+  background: var(--deep-b);
+}
+.ag-checks li > div {
+  flex: 1;
+  min-width: 0;
+}
+.ag-add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-raised);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t) var(--ease);
+}
+.ag-add:hover {
+  background: var(--panel-raised2);
+}
+.ag-add svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.4;
+}
+.ag-alldone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text);
+}
+.ag-alldone > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(var(--g) / 0.2);
+  color: var(--gold-soft);
+}
+.ag-alldone svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.6;
+}
+/* the reset: a quiet link at the very end of the dashboard */
+.ag-reset {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  font-size: 14.5px;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ag-reset:hover {
+  color: var(--text);
+}
+.ag-add:focus-visible,
+.ag-reset:focus-visible,
+.ag-confirm-yes:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.ag-confirm-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(4 20 14 / 0.56);
+  animation: ag-confirm-in 160ms var(--ease);
+}
+.ag-confirm {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 420px);
+  padding: 24px 22px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.55);
+}
+.ag-confirm h2 {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.ag-confirm p {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.ag-confirm-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.ag-confirm-btns > * {
+  flex: 1;
+  --btn-h: 50px;
+  min-height: 50px;
+}
+.ag-confirm-yes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 0;
+  background: #b42318;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t) var(--ease);
+}
+.ag-confirm-yes:hover {
+  background: #912018;
+}
+@keyframes ag-confirm-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-confirm-wrap {
+    animation: none;
+  }
+}

@@ -66,7 +66,7 @@ const toDashboard = async (page) => {
   await wait(1100)
   const a = await click(page, 'דמו מהיר')
   await wait(800)
-  const b = await click(page, 'לבנות את הדף')
+  const b = (await click(page, 'לסיכום')) && (await wait(900), await click(page, 'לבנות את הדף')) // prompt 51: question 15 leads to the summary, and the page is built from there
   for (let i = 0; i < 25 && !(await page.$('.ag-dash')); i++) await wait(600)
   await wait(900)
   return a && b && !!(await page.$('.ag-dash'))
@@ -205,7 +205,7 @@ for (const mode of ['day', 'night']) {
   check(`${t}, dashboard: the bar at the top of the site did not move (every bar is inside the screen)`, dash.bars.every(([l, r]) => l >= 0 && r <= 390), dash.bars)
   check(`${t}, dashboard: the address of the page (.ag-url) is on one line, set to end in three dots`, dash.url.h <= dash.url.line + 12 && dash.url.ws === 'nowrap' && dash.url.to === 'ellipsis' && dash.url.of === 'hidden' && /^.?\/agent\//.test(dash.url.text) && dash.url.l >= dash.barL && dash.url.r <= dash.barR, dash.url)
   check(`${t}, dashboard: the address is in a clean fixed-width font`, /mono|Consolas/i.test(dash.url.font), dash.url.font)
-  check(`${t}, dashboard: the link under the preview is one line cut with three dots, and "העתקה" beside it is visible and 44px or more`, dash.code.ws === 'nowrap' && dash.code.to === 'ellipsis' && dash.code.cut && dash.btn.text === 'העתקה' && dash.btn.h >= 44 && dash.btn.w >= 44 && dash.btn.l >= 0 && dash.btn.r <= 390 && dash.btn.op === '1', [dash.code, dash.btn])
+  check(`${t}, dashboard: the link under the preview is one line cut with three dots, and "העתקה" beside it is visible and 44px or more`, dash.code.ws === 'nowrap' && dash.code.to === 'ellipsis' && dash.code.cut && ['שיתוף הדף', 'העתקת קישור'].includes(dash.btn.text) && dash.btn.h >= 44 && dash.btn.w >= 44 && dash.btn.l >= 0 && dash.btn.r <= 390 && dash.btn.op === '1', [dash.code, dash.btn])
   check(`${t}, dashboard: the preview is inside its frame and the frame inside its card, like a phone: round corners and a soft shadow`, dash.frame.l >= dash.panel.l && dash.frame.r <= dash.panel.r && dash.mini.l >= dash.frame.l && dash.mini.r <= dash.frame.r && dash.inMini && dash.frame.radius >= 24 && dash.frame.shadow !== 'none' && dash.frame.of === 'hidden', [dash.frame, dash.mini, dash.inMini])
   check(`${t}, dashboard: the gaps between the cards are even (${dash.gaps[0]})`, new Set(dash.gaps).size === 1, dash.gaps)
   check(`${t}, dashboard: the content, the buttons and the order are as they were`, dash.cta.join() === 'לפתיחת הדף,עריכת התשובות' && dash.panels.slice(0, 3).join() === 'הדף שלכם,ככה תופיעו בגוגל,החברות שלכם במשרד', [dash.cta, dash.panels])

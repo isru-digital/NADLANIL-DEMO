@@ -284,7 +284,11 @@ function PhonePreview({ profile }: { profile: AgentProfile }) {
   )
 }
 
-export default function AgentWizard() {
+/**
+ * `only` (prompt 52): one question, opened from the dashboard of the finished page to add what is missing. The page
+ * stays built, nothing of the place in the questionnaire changes, and `onDone` goes back to the dashboard.
+ */
+export default function AgentWizard({ only, onDone }: { only?: number; onDone?: () => void } = {}) {
   const { step: saved, profile, patch, setProfile: set } = useAgent()
   const p = profile
   const [dir, setDir] = useState(1)
@@ -293,8 +297,9 @@ export default function AgentWizard() {
   // place to come back to, also for someone who leaves in the middle
   const [editing, setEditing] = useState<number | null>(null)
   const licenseInput = useRef<HTMLInputElement>(null)
-  const onSummary = saved >= TOTAL && editing === null
-  const step = editing ?? Math.max(0, Math.min(TOTAL - 1, saved))
+  const fixed = only ?? editing
+  const onSummary = fixed === null && saved >= TOTAL
+  const step = fixed ?? Math.max(0, Math.min(TOTAL - 1, saved))
   const s = steps[step]
   const ok = s.valid(profile)
   const answers = answersOf(profile)
@@ -606,12 +611,18 @@ export default function AgentWizard() {
                 <Sparkles /> לבנות את הדף
               </button>
             </div>
-          ) : editing !== null ? (
+          ) : fixed !== null ? (
             <div className="ag-nav" data-nav="edit">
               <span className="ag-nav-mid" />
-              <button type="button" className="btn btn-gold btn-lg" data-act="edit-save" onClick={toSummary}>
-                <Check /> שמירה וחזרה לסיכום
-              </button>
+              {only !== undefined ? (
+                <button type="button" className="btn btn-gold btn-lg" data-act="add-save" onClick={onDone}>
+                  <Check /> שמירה וחזרה לדשבורד
+                </button>
+              ) : (
+                <button type="button" className="btn btn-gold btn-lg" data-act="edit-save" onClick={toSummary}>
+                  <Check /> שמירה וחזרה לסיכום
+                </button>
+              )}
             </div>
           ) : (
             <div className="ag-nav" data-nav="questions">
@@ -632,7 +643,7 @@ export default function AgentWizard() {
           )}
         </div>
 
-        {!signedIn && !onSummary && editing === null && (
+        {!signedIn && !onSummary && fixed === null && (
           <button type="button" className="ag-fill" onClick={fillSample}>
             <WandSparkles /> דמו מהיר: למלא את הכול בדוגמה
           </button>

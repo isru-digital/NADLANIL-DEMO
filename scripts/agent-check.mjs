@@ -139,7 +139,7 @@ for (const [label, vp, phone] of [
     serp: !!document.querySelector('.ag-serp'),
     checks: document.querySelectorAll('.ag-checks li').length,
   }))
-  check(`${tag}: dashboard of the finished page`, st.dash && st.h1.includes('מאיה') && st.serp && st.checks === 4, JSON.stringify(st))
+  check(`${tag}: dashboard of the finished page`, st.dash && st.h1.includes('מאיה') && st.serp && st.checks === 0 && (await page.evaluate(() => /הכול מוכן/.test(document.querySelector('[data-all-done]')?.textContent ?? ''))), JSON.stringify(st)) // prompt 52: with everything filled, the line "הכול מוכן" stands in place of the list
   await page.screenshot({ path: `${out}/agent-${label}-8-dashboard.png`, fullPage: true })
 
   // the public page
