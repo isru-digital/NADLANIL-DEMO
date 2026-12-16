@@ -180,7 +180,7 @@ for (const dev of [
     // the clean demo: I have only properties for sale. A renter's request (s6) shows the empty state, as it was
     await go('/app/community', 1000)
     const r0 = await openOffer('s6')
-    check(`${t}: a renter's request, and I have nothing for rent: no property for sale is listed, the empty state stays`, r0.rows.length === 0 && r0.empty && r0.emptyText === 'אין לך כרגע נכס שמתאים לקונה הזה' && /לחודש/.test(r0.need), r0)
+    check(`${t}: a renter's request, and I have nothing for rent: no property for sale is listed, the empty state stays`, r0.rows.length === 0 && r0.empty && r0.emptyText === 'עדיין אין נכסים להשכרה שמתאימים לבקשה' && /לחודש/.test(r0.need), r0)
     await shot('2-rent-empty')
     await closeOffer()
     // a buyer's request (s1): only properties for sale
@@ -262,7 +262,7 @@ const card = read('src/components/CommunityCard.tsx')
 const prof = read('src/components/BrokerProfile.tsx')
 const brokersPage = read('src/pages/Brokers.tsx')
 check('code: the price box is set to the size of the fields (50px, 16px corners, a 17px number)', /prompt 30[\s\S]*\.pf-amount \{\s*min-height: 50px;[\s\S]*border-radius: 16px;[\s\S]*\.pf-amount-in \{\s*min-height: 46px;\s*font-size: 17px;/.test(css))
-check('code: the offer window keeps only the deal of the request (rent or sale)', /const want = search\.deal \?\? 'sale'/.test(offer) && /\.filter\(\(post\) => post\.property\.deal === want\)/.test(offer) && /deal: dealOf\(post\.property!\)/.test(offer) && /RENT_UNDER = 60000/.test(read('src/config/deal.ts')))
+check('code: the offer window keeps only the deal of the request (rent or sale)', /const want = searchDeal\(search\)/.test(offer) && /\.filter\(\(post\) => post\.property\.deal === want\)/.test(offer) && /deal: dealOf\(post\.property!\)/.test(offer) && /RENT_UNDER = 60000/.test(read('src/config/deal.ts')))
 check('code: one profile window, used by "רשימת המתווכים" and by the name on a post', /<BrokerProfile profile=\{profile\}/.test(brokersPage) && /<BrokerProfile profile=\{profileOpen \? author : null\}/.test(card) && /<Modal open=\{!!profile\}/.test(prof))
 check('code: the name stops the move to another page and opens the window, a new tab still gets the address', /e\.preventDefault\(\)\s*setProfileOpen\(true\)/.test(card) && /e\.ctrlKey \|\| e\.metaKey/.test(card) && /\/app\/brokers\?profile=\$\{author\.id\}/.test(card))
 const BASE = '4d28c58'

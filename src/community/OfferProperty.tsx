@@ -1,5 +1,5 @@
 import { addressLine } from './place'
-import { dealOf } from '../config/deal'
+import { dealOf, noFitText, searchDeal } from '../config/deal'
 import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BedDouble, Check, Home, MapPin, Plus, Send, Wallet } from 'lucide-react'
@@ -39,6 +39,7 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
   const { crm, items } = useStore()
   const navigate = useNavigate()
   const search = buyer.search!
+  const rent = searchDeal(search) === 'rent'
   // how many properties I have at all, rent and sale: "עדיין אין לך נכסים" is said only when there are none
   const owned = useRef(0)
   const rows = useMemo(() => {
@@ -47,7 +48,7 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
     const cards = crm.filter((c) => c.kind === 'property')
     const inCrm = new Set(cards.map((c) => c.id))
     const shared = items.filter((it) => it.authorId === CURRENT_BROKER_ID && it.property && !(it.sourceId && inCrm.has(it.sourceId)))
-    const want = search.deal ?? 'sale'
+    const want = searchDeal(search)
     const mine = [...cards.map((c) => postOf(c, CURRENT_BROKER_ID)), ...shared.map((it) => ({ ...it, sourceId: it.sourceId ?? it.id }))]
       .filter((post) => post.property)
       .map((post) => ({ ...post, property: { ...post.property!, deal: dealOf(post.property!) } }))
@@ -110,7 +111,7 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
             </li>
             <li>
               <Wallet aria-hidden /> עד <span className="num">{formatPrice(search.budget)}</span>
-              {search.deal === 'rent' && ' לחודש'}
+              {rent && ' לחודש'}
             </li>
           </ul>
         </div>
@@ -129,8 +130,8 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
             <span className="of-empty-ico" aria-hidden>
               <Home />
             </span>
-            <b>{owned.current ? 'אין לך כרגע נכס שמתאים לקונה הזה' : 'עדיין אין לך נכסים'}</b>
-            <p>{owned.current ? 'אפשר להוסיף נכס חדש, או לשלוח אחד מהנכסים האחרים שלך.' : 'מוסיפים נכס, והוא נשמר ב-CRM שלכם ומתפרסם בקהילה.'}</p>
+            <b>{owned.current ? (rent ? noFitText('rent') : 'אין לך כרגע נכס שמתאים לקונה הזה') : 'עדיין אין לך נכסים'}</b>
+            <p>{owned.current ? (rent && rest.length === 0 ? 'אפשר להוסיף נכס חדש.' : 'אפשר להוסיף נכס חדש, או לשלוח אחד מהנכסים האחרים שלך.') : 'מוסיפים נכס, והוא נשמר ב-CRM שלכם ומתפרסם בקהילה.'}</p>
             <button type="button" className="btn btn-gold" onClick={add} data-act="add-property">
               <Plus aria-hidden /> הוספת נכס
             </button>

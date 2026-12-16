@@ -1,4 +1,4 @@
-import { dealOf } from '../config/deal'
+import { sameDeal, searchDeal } from '../config/deal'
 import { CURRENT_BROKER_ID } from '../config'
 import type { CommunityItem, PropertyInfo, SearchSpec } from '../data/demo'
 import { isBusinessWord, isKind, kindFits, kindOf, searchGroup } from '../config/propertyTypes'
@@ -35,7 +35,7 @@ const has = (p: PropertyInfo, a: (typeof AMENITIES)[number]) => {
 
 /** how well a property fits a search, 0 to 100, or null when it cannot fit at all (another city, rent for a buyer) */
 export function scoreOf(city: string, p: PropertyInfo, s: SearchSpec): { score: number; reasons: Reason[] } | null {
-  if (dealOf(p) !== (s.deal ?? 'sale')) return null
+  if (!sameDeal(p, s)) return null
   if (s.cities.length && !s.cities.includes(city)) return null
   const want = searchGroup(s)
   if (isBiz(p) !== (want === 'business')) return null
@@ -79,7 +79,7 @@ export function scoreOf(city: string, p: PropertyInfo, s: SearchSpec): { score: 
 
   // the budget, with the window of config/matchPrice.ts (23.11.2026): so much above it, and so much below it
   const off = p.price - s.budget
-  const tol = priceTolerance(s.budget, s.deal ?? 'sale')
+  const tol = priceTolerance(s.budget, searchDeal(s))
   if (Math.abs(off) > tol) return null
   pts += off <= 0 ? 20 : off <= tol / 2 ? 14 : 8
   if (s.budgetMin && p.price < s.budgetMin * 0.8) pts -= 5

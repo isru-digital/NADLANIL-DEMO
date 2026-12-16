@@ -38,10 +38,10 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
   const [askFor, setAskFor] = useState<string | null>(null)
   const closeAsk = useCallback(() => setAskFor(null), [])
 
-  // a property for sale goes to buyers, a rent to renters; the ones looking in its city first
+  // a property for sale goes to buyers only, a rent to renters only (prompt 58); the ones looking in its city first
   const side = p?.rent ? 'renter' : 'buyer'
-  const people = useMemo(() => all.filter((c) => c.type === 'buyer' || c.type === 'renter'), [all])
-  const fits = useCallback((cl: Client) => (p && cl.type === side && cl.cities.includes(p.city) ? `מחפש ב${p.city}` : null), [p, side])
+  const people = useMemo(() => all.filter((c) => c.type === side), [all, side])
+  const fits = useCallback((cl: Client) => (p && cl.cities.includes(p.city) ? `מחפש ב${p.city}` : null), [p])
   const picked = people.find((c) => c.id === pick) ?? null
   // only a client with a phone is really picked; one that came in without a phone waits, grey, in the list
   const client = picked?.phone ? picked : null
@@ -135,6 +135,7 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
         open={adding}
         onClose={closeAdd}
         isOffice={isOffice}
+        first={side}
         onAdd={(input) => {
           const id = clientActions.add(input)
           setAdding(false)

@@ -1,4 +1,4 @@
-import { dealOf } from '../config/deal'
+import { dealOf, searchDeal } from '../config/deal'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
@@ -56,8 +56,8 @@ const roomsOf = (it: CommunityItem) =>
 /** the first line of the chat, in the broker's own voice, left in the box to send or change */
 function openerFor(mine: CommunityItem, theirs: CommunityItem, score: number) {
   const first = firstName(theirs.authorId)
-  if (mine.property) return `היי ${first}, ראיתי את ${theirs.search?.deal === 'rent' ? 'השוכר' : 'הקונה'} שלך. יש לי נכס ב${placeOf(mine).replace(' · ', ', ')} שמתאים לו ב-${score}%. מתי נוח לדבר?`
-  return `היי ${first}, יש לי ${mine.search?.deal === 'rent' ? 'שוכר' : 'קונה'} שמתאים לנכס שלך ב${placeOf(theirs).replace(' · ', ', ')} (התאמה של ${score}%). הנכס עדיין זמין?`
+  if (mine.property) return `היי ${first}, ראיתי את ${searchDeal(theirs.search) === 'rent' ? 'השוכר' : 'הקונה'} שלך. יש לי נכס ב${placeOf(mine).replace(' · ', ', ')} שמתאים לו ב-${score}%. מתי נוח לדבר?`
+  return `היי ${first}, יש לי ${searchDeal(mine.search) === 'rent' ? 'שוכר' : 'קונה'} שמתאים לנכס שלך ב${placeOf(theirs).replace(' · ', ', ')} (התאמה של ${score}%). הנכס עדיין זמין?`
 }
 
 type Session = { mine: CommunityItem; matches: Match[]; stage: 'meet' | 'deck' | 'done'; index: number; yes: number }
@@ -74,7 +74,7 @@ type Offer = { mine: CommunityItem; theirs: CommunityItem; score: number; asked:
 export function demandWords(it: CommunityItem): string {
   const s = it.search
   if (!s) return ''
-  const rent = s.deal === 'rent'
+  const rent = searchDeal(s) === 'rent'
   return [s.cities.join(', ') || it.city, s.neighborhoods?.[0] ?? '', roomsLabel(s), `${rent ? 'שכירות' : 'תקציב'} עד ${formatPriceShort(s.budget)}${rent ? ' לחודש' : ''}`].filter(Boolean).join(' · ')
 }
 
@@ -120,7 +120,7 @@ export default function MatchMoment({ sim = false }: { sim?: boolean }) {
           const notice: Notice = {
             id: `int-${mine.id}`,
             kind: forProperty ? 'interest' : 'match',
-            title: forProperty ? `יש ${theirs.search?.deal === 'rent' ? 'שוכר' : 'קונה'} לנכס שלך ב${city}` : `יש נכס ל${mine.search?.deal === 'rent' ? 'שוכר' : 'קונה'} שלך ב${city}`,
+            title: forProperty ? `יש ${searchDeal(theirs.search) === 'rent' ? 'שוכר' : 'קונה'} לנכס שלך ב${city}` : `יש נכס ל${searchDeal(mine.search) === 'rent' ? 'שוכר' : 'קונה'} שלך ב${city}`,
             text: `${b.name} · ${theirs.title ?? ''} · התאמה של ${r.score}%`,
             time: 'עכשיו',
             read: false,
@@ -336,7 +336,7 @@ function counterpartOf(mine: CommunityItem): CommunityItem | null {
     const city = s.cities[0] ?? mine.city
     if (!city) return null
     const b = local(city)
-    const rent = s.deal === 'rent'
+    const rent = searchDeal(s) === 'rent'
     const step = rent ? 100 : 10000
     const hood = s.neighborhoods?.[0]
     // the invented property is of the kind the search names (the first one), in the search's own group
@@ -495,7 +495,7 @@ function MatchScreen({
 
   // the two cards end touching each other, a little over the seam
   const meetX = window.innerWidth <= 560 ? 80 : 106
-  const what = mine.property ? 'לנכס שלך' : `ל${mine.search?.deal === 'rent' ? 'שוכר' : 'קונה'} שלך`
+  const what = mine.property ? 'לנכס שלך' : `ל${searchDeal(mine.search) === 'rent' ? 'שוכר' : 'קונה'} שלך`
   const headline = n === 0 ? 'אין עדיין התאמה' : n === 1 ? 'נמצאה התאמה אחת!' : `נמצאו ${n} התאמות!`
 
   return createPortal(
@@ -514,7 +514,7 @@ function MatchScreen({
               animate={{ x: n ? meetX : 0, rotate: n ? 5 : 0, opacity: 1, scale: 1 }}
               transition={{ type: 'spring', stiffness: 170, damping: 19, delay: 0.1 }}
             >
-              <MiniCard it={mine} tag={mine.property ? 'הנכס שלך' : `ה${mine.search?.deal === 'rent' ? 'שוכר' : 'קונה'} שלך`} />
+              <MiniCard it={mine} tag={mine.property ? 'הנכס שלך' : `ה${searchDeal(mine.search) === 'rent' ? 'שוכר' : 'קונה'} שלך`} />
             </motion.div>
             {best && (
               <motion.div
@@ -698,7 +698,7 @@ function CardBody({ m }: { m: Match }) {
           </span>
         )}
         <span className="mm-card-kind">
-          {buyer ? (it.search?.deal === 'rent' ? 'מחפש לשוכר' : 'מחפש לקונה') : it.property && dealOf(it.property) === 'rent' ? 'להשכרה' : 'למכירה'}
+          {buyer ? (searchDeal(it.search) === 'rent' ? 'מחפש לשוכר' : 'מחפש לקונה') : it.property && dealOf(it.property) === 'rent' ? 'להשכרה' : 'למכירה'}
           {it.search?.sample && (
             <em className="sample-tag" data-sample>
               דוגמה
@@ -866,7 +866,7 @@ function BuyerForYou({ offer, onYes, onNo, onChat, onClose }: { offer: Offer; on
       document.removeEventListener('keydown', onKey)
     }
   }, [onClose])
-  const rent = offer.theirs.search?.deal === 'rent'
+  const rent = searchDeal(offer.theirs.search) === 'rent'
   return createPortal(
     <motion.div className="mm-offer-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
       <motion.section

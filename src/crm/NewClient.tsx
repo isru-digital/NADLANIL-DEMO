@@ -61,9 +61,9 @@ const near = (steps: number[], n: number) => steps.reduce((best, s, i) => (Math.
  * `edit` (Itzik 27.11.2026): the same form opens filled with a client's details, and saving changes that client.
  * Everything can be changed there, the phone too; a client of a short kind (a seller, a landlord, the office's kinds)
  * also gets the line about them, their cities, the rooms and the sum. `linked`: those are on the client's own property
- * card (prompt 35), so they are not kept here a second time.
+ * card (prompt 35), so they are not kept here a second time. `first`: who the form opens on (prompt 58).
  */
-export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly = false, edit = null, linked = false }: { open: boolean; onClose: () => void; isOffice: boolean; onAdd: (p: NewClientInput, property?: CrmItem) => void; searchOnly?: boolean; edit?: Client | null; linked?: boolean }) {
+export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly = false, edit = null, linked = false, first = 'buyer' }: { open: boolean; onClose: () => void; isOffice: boolean; onAdd: (p: NewClientInput, property?: CrmItem) => void; searchOnly?: boolean; edit?: Client | null; linked?: boolean; first?: 'buyer' | 'renter' }) {
   const { myCities } = useStore()
   // what the short kinds of client keep, and the note: asked only when a client is edited
   const [about, setAbout] = useState('')
@@ -108,9 +108,9 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
   const reset = () => {
     setName('')
     setPhone('')
-    setType('buyer')
+    setType(first)
     setErr('')
-    setRange([...DEFAULTS.sale])
+    setRange([...(first === 'renter' ? DEFAULTS.rent : DEFAULTS.sale)])
     setCities([])
     setAllCities(false)
     setHoods([])

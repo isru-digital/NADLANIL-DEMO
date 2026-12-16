@@ -1,3 +1,4 @@
+import { noFitText } from '../config/deal'
 import { addressLine } from '../community/place'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
@@ -649,7 +650,7 @@ function Details({
         <>
         {fits.length === 0 ? (
           <p className="ct-fit-empty" data-fit-empty>
-            אין כרגע התאמות בקהילה ללקוח הזה.
+            {side === 'wants' ? noFitText(rent ? 'rent' : 'sale') : 'אין כרגע התאמות בקהילה ללקוח הזה.'}
           </p>
         ) : (
           <ul className="ct-fit" data-fit-list>
@@ -823,7 +824,7 @@ function Matches({ client, onClose, onAsk, onSend }: { client: Client | null; on
   return (
     <Modal open={!!client} onClose={onClose} title={`${matchLabel(cl.type) ?? 'התאמות'} ל${cl.name}`} subtitle={wants ? 'נכסים שמתווכים פרסמו בקהילה, לפי עיר, חדרים ותקציב.' : 'בקשות שמתווכים פרסמו בקהילה, לפי עיר, חדרים ותקציב.'}>
       <div className="modal-body ct-matches" data-id={cl.id}>
-        {list.length === 0 && <p className="ct-empty">אין כרגע התאמות בקהילה ללקוח הזה.</p>}
+        {list.length === 0 && <p className="ct-empty">{wants ? noFitText(cl.type === 'renter' ? 'rent' : 'sale') : 'אין כרגע התאמות בקהילה ללקוח הזה.'}</p>}
         {list.map((m) => {
           const b = brokerById(m.brokerId)
           return (

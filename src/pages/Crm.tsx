@@ -93,7 +93,7 @@ function usePublisher() {
     addItem({ ...draft, id: `${draft.id}-${stamp}`, fresh: true }, source.id)
 
     if (draft.property) {
-      const p = { city: draft.city, rooms: draft.property.rooms, price: draft.property.price, deal: draft.property.deal }
+      const p = { city: draft.city, rooms: draft.property.rooms, price: draft.property.price, deal: draft.property.deal, kind: draft.property.kind }
       const hit = items.find((it) => it.search && it.authorId !== me.id && fitsSearch(it.search, p))
       if (hit) {
         const broker = brokerById(hit.authorId)
@@ -114,7 +114,7 @@ function usePublisher() {
     if (draft.search) {
       // demo simulation: a few seconds later "another broker" lists a property that fits this saved search
       const sim = simulatedListings[source.id]
-      if (sim && !items.some((it) => it.id.startsWith(sim.id))) {
+      if (sim?.property && fitsSearch(draft.search, { ...sim.property, city: sim.city }) && !items.some((it) => it.id.startsWith(sim.id))) {
         window.setTimeout(() => {
           const id = `${sim.id}-${stamp}`
           const broker = brokerById(sim.authorId)

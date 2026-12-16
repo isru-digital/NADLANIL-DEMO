@@ -1,4 +1,4 @@
-import { dealOf } from '../config/deal'
+import { dealOf, searchDeal } from '../config/deal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -130,9 +130,9 @@ function passes(it: CommunityItem, f: Filter) {
       const want = readKind(f.kind)
       if (searchGroup(s) !== want.group || (want.kind && !kindFits({ group: want.group, kind: want.kind }, s.kinds, want.group))) return false
     }
-    if (f.deal && (s.deal ?? 'sale') !== f.deal) return false
+    if (f.deal && searchDeal(s) !== f.deal) return false
     if (f.rooms && (f.rooms === '5' ? s.roomsMax < 5 : Number(f.rooms) < s.roomsMin || Number(f.rooms) > s.roomsMax)) return false
-    if ((f.priceMin || f.priceMax) && (s.deal ?? 'sale') !== (f.deal || 'sale')) return false
+    if ((f.priceMin || f.priceMax) && searchDeal(s) !== (f.deal || 'sale')) return false
     if (f.priceMin && s.budget < Number(f.priceMin)) return false
     if (f.priceMax && s.budget > Number(f.priceMax)) return false
     return true
@@ -220,11 +220,11 @@ export default function Community() {
   const matchFor = (it: CommunityItem) => {
     if (it.authorId === me.id) return undefined
     if (it.search) {
-      const p = myProperties.find((m) => fitsSearch(it.search!, { city: m.city, rooms: m.property!.rooms, price: m.property!.price }))
+      const p = myProperties.find((m) => fitsSearch(it.search!, { ...m.property!, city: m.city }))
       return p ? `הנכס שלך "${p.title}" מתאים לבקשה הזאת` : undefined
     }
     if (it.property) {
-      const s = mySearches.find((m) => fitsSearch(m.search!, { city: it.city, rooms: it.property!.rooms, price: it.property!.price }))
+      const s = mySearches.find((m) => fitsSearch(m.search!, { ...it.property!, city: it.city }))
       return s ? `זה יכול להתאים לך: "${s.title}"` : undefined
     }
     return undefined

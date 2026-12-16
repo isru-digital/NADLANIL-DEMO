@@ -1,3 +1,4 @@
+import { searchDeal } from '../config/deal'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check, ClipboardPaste, Eye, FileText, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
@@ -248,7 +249,7 @@ export default function GreenActions() {
     addCrm(item)
     clearCrmDraft()
     // a client who is looking also joins the clients table (the board holds properties only)
-    if (item.kind === 'client') clientActions.add({ name: item.client, type: 'buyer', phone: '', about: item.title, cities: [item.city], rooms: Math.round(rooms) || 0, sum: item.price, crmId: item.id })
+    if (item.kind === 'client') clientActions.add({ name: item.client, type: searchDeal({ budget: item.price }) === 'rent' ? 'renter' : 'buyer', phone: '', about: item.title, cities: [item.city], rooms: Math.round(rooms) || 0, sum: item.price, crmId: item.id })
     close()
     toast(item.kind === 'client' ? 'הלקוח נוסף לטבלת הלקוחות' : 'הנכס נשמר ב-CRM. מפרסמים בקהילה בלחיצה על "פרסום בקהילה"')
   }
@@ -272,6 +273,8 @@ export default function GreenActions() {
     const street = waDraft.street.trim()
     const sqm = num(waDraft.sqm) || undefined
     const deal = waDraft.deal || undefined
+    // a request is a renter's or a buyer's: what the message said, or what its budget says (prompt 58)
+    const wantDeal = searchDeal({ deal, budget: price })
     const item: CommunityItem =
       waDraft.kind === 'property'
         ? {
@@ -285,8 +288,8 @@ export default function GreenActions() {
             ...base,
             topicId: 'seeking',
             title: titleOf('request', rooms || null, waDraft.city),
-            body: waDraft.extras.length ? `חשוב לקונה: ${waDraft.extras.join(', ')}.` : 'פרטים נוספים אצלי.',
-            search: { cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, budget: price, wants: waDraft.extras },
+            body: waDraft.extras.length ? `חשוב ל${wantDeal === 'rent' ? 'שוכר' : 'קונה'}: ${waDraft.extras.join(', ')}.` : 'פרטים נוספים אצלי.',
+            search: { cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, budget: price, wants: waDraft.extras, deal: wantDeal },
           }
     // what goes up to the community is kept in the broker's CRM too: a property on the board, a buyer in the table
     if (waDraft.kind === 'property') {
@@ -314,7 +317,7 @@ export default function GreenActions() {
       addCrm(card)
       addItem(item, card.id)
     } else {
-      const kid = clientActions.add({ name: 'לקוח מוואטסאפ', type: 'buyer', phone: '', about: item.title ?? '', cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), rooms: Math.round(rooms) || 0, sum: price, roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, must: waDraft.extras })
+      const kid = clientActions.add({ name: 'לקוח מוואטסאפ', type: wantDeal === 'rent' ? 'renter' : 'buyer', phone: '', about: item.title ?? '', cities: [waDraft.city], ...(hood ? { neighborhoods: [hood] } : {}), ...(street ? { streets: [street] } : {}), rooms: Math.round(rooms) || 0, sum: price, roomsMin: Math.floor(rooms) || 1, roomsMax: Math.ceil(rooms) || 6, must: waDraft.extras })
       addItem(item, clientKey(kid))
     }
     close()

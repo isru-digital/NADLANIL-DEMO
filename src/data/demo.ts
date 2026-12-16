@@ -3,7 +3,7 @@
 // אין כאן אנשים אמיתיים, טלפונים אמיתיים או נכסים אמיתיים.
 // ---------------------------------------------------------------------------
 
-import { dealOf } from '../config/deal'
+import { dealOf, sameDeal, searchDeal } from '../config/deal'
 import type { TopicId } from '../config/topics'
 import { isKind, searchGroup } from '../config/propertyTypes'
 import { priceFits } from '../config/matchPrice'
@@ -1233,11 +1233,11 @@ export const simulatedListings: Record<string, CommunityItem> = {
 }
 
 /** Does a property fit a saved search? Used for the "נמצאה התאמה" alerts. */
-export const fitsSearch = (s: SearchSpec, p: { city: string; rooms: string; price: number; deal?: 'sale' | 'rent' }) => {
-  if (dealOf(p) !== (s.deal ?? 'sale')) return false
+export const fitsSearch = (s: SearchSpec, p: { city: string; rooms: string; price: number; deal?: 'sale' | 'rent'; kind?: string }) => {
+  if (!sameDeal(p, s)) return false
   const rooms = parseFloat(p.rooms)
   // the same window around the budget as the match screen uses (config/matchPrice.ts, 23.11.2026)
-  return s.cities.includes(p.city) && rooms >= s.roomsMin && rooms <= s.roomsMax && priceFits(p.price, s.budget, s.deal ?? 'sale')
+  return s.cities.includes(p.city) && rooms >= s.roomsMin && rooms <= s.roomsMax && priceFits(p.price, s.budget, searchDeal(s))
 }
 
 /** what a search is for, in a few words: the rooms of a home, or the kinds of a commercial property (it has no rooms) */

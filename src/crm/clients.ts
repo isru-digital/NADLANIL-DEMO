@@ -1,3 +1,4 @@
+import { searchDeal } from '../config/deal'
 import { useSyncExternalStore } from 'react'
 import type { CrmStatus } from '../data/demo'
 
@@ -107,7 +108,8 @@ const KEY = 'nadlanup-clients-v1'
 function load(): Client[] {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Client[] | null
-    return Array.isArray(raw) ? raw : seed
+    // a renter who came in from WhatsApp was once kept as a buyer: a monthly sum says who they are (prompt 58)
+    return Array.isArray(raw) ? raw.map((x) => (x.name === 'לקוח מוואטסאפ' && x.type === 'buyer' && searchDeal({ budget: x.sum }) === 'rent' ? { ...x, type: 'renter' } : x)) : seed
   } catch {
     return seed
   }
@@ -218,7 +220,10 @@ const renters: Match[] = [
 export function matchesFor(cl: Client): Match[] {
   const pool = cl.type === 'buyer' ? forSale : cl.type === 'renter' ? forRent : cl.type === 'seller' ? buyers : cl.type === 'landlord' ? renters : []
   const wants = sideOf(cl.type) === 'wants'
+  // a renter and a landlord by the month, a buyer and a seller by the full price: never one for the other (prompt 58)
+  const rent = cl.type === 'renter' || cl.type === 'landlord'
   return pool
+    .filter((m) => !!m.rent === rent)
     // a full search has rooms from and to; an older client has one number, give or take one
     .filter((m) => {
       const rooms = cl.roomsMin != null && cl.roomsMax != null ? m.rooms >= cl.roomsMin && m.rooms <= cl.roomsMax : Math.abs(m.rooms - cl.rooms) <= 1

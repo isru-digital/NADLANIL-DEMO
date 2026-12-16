@@ -1,4 +1,4 @@
-import { dealOf } from '../config/deal'
+import { dealOf, searchDeal } from '../config/deal'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -449,9 +449,9 @@ export default function CommunityCard({
               <li>
                 <Wallet />
                 עד <span className="num">{formatPrice(item.search.budget)}</span>
-                {item.search.deal === 'rent' && ' לחודש'}
+                {searchDeal(item.search) === 'rent' && ' לחודש'}
               </li>
-              {item.search.deal === 'rent' && (
+              {searchDeal(item.search) === 'rent' && (
                 <li>
                   <em className="fb-deal">שכירות</em>
                 </li>
