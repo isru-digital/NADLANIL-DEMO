@@ -48,8 +48,10 @@ export const sampleRequest = 'לקוח שלי מחפש 3 חדרים ברמת ג�
 export function parseWhatsapp(text: string): Parsed {
   const t = text.replace(/\s+/g, ' ')
   // whoever is looking writes a request, also with "להשכרה" in it: "מחפש לשוכר דירה להשכרה" (prompt 58)
-  const looking = /מחפש/.test(t) && !/למכירה/.test(t)
-  const kind = looking || (/מחפש|דרוש|לקוח שלי|קונה מחפש|מעוניין לקנות|מישהו\?/.test(t) && !/למכירה|להשכרה/.test(t)) ? 'request' : 'property'
+  // but an owner who looks for a tenant, "מחפש שוכר" with no "ל", has a property for rent (prompt 59)
+  const owner = /מחפש(?:ת|ים|ות)?\s+שוכר/.test(t)
+  const looking = /מחפש/.test(t) && !/למכירה/.test(t) && !owner
+  const kind = owner ? 'property' : looking || (/מחפש|דרוש|לקוח שלי|קונה מחפש|מעוניין לקנות|מישהו\?/.test(t) && !/למכירה|להשכרה/.test(t)) ? 'request' : 'property'
 
   // the city that appears first in the message
   let city = ''
@@ -76,7 +78,7 @@ export function parseWhatsapp(text: string): Parsed {
   else if (thousand) price = Number(thousand[1]) * 1000
 
   // prompt 34: sale or rent by the message's own words; with none (or both) the price says it
-  const rentWord = /להשכרה|השכרה|לשכירות|לחודש/.test(t) || (looking && /לשוכר/.test(t))
+  const rentWord = /להשכרה|השכרה|לשכירות|לחודש/.test(t) || owner || (looking && /לשוכר/.test(t))
   const saleWord = /למכירה|מכירה/.test(t)
   // a rent is often written with no comma: "6500 לחודש"
   if (price === null && rentWord) {

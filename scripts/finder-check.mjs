@@ -87,7 +87,7 @@ for (const [tag, vp] of [
     fees: [...document.querySelectorAll('[data-refer] [data-fee]')].map((b) => `${b.textContent.trim()}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
     what: !!document.querySelector('[data-refer] [data-f="what"]'),
   }))
-  check(`${tag}: the form: seller or buyer, what the client has, and the referral fee (25% to start)`, form.sides.join() === 'מוכר,קונה' && form.what && form.fees.join() === '20%,25%*,30%,לפי סיכום', form)
+  check(`${tag}: the form: seller or buyer, what the client has, and the referral fee (25% to start)`, form.sides.join() === 'מוכר,קונה,שוכר,משכיר' && form.what && form.fees.join() === '20%,25%*,30%,לפי סיכום', form)
   await page.screenshot({ path: `${out}/${tag}-3-form.png` })
   await tap(page, '[data-act="send-refer"]')
   await wait(300)

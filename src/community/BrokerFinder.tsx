@@ -9,7 +9,7 @@ import { findCities } from '../config/cities'
 import { useStore } from '../store'
 import { Avatar, Modal } from '../components/ui'
 import { nameSlots } from '../config/navExtras'
-import { clientActions } from '../crm/clients'
+import { clientActions, typeOf } from '../crm/clients'
 import '../styles/broker-finder.css'
 
 /**
@@ -216,7 +216,7 @@ export default function BrokerFinder({ onOpenReferral }: { onOpenReferral: (city
 
 function ReferToBroker({ broker, city, onClose, onSent }: { broker: Broker | null; city: string; onClose: () => void; onSent: (s: Sent) => void }) {
   const { toast } = useStore()
-  const [side, setSide] = useState<'seller' | 'buyer'>('seller')
+  const [side, setSide] = useState<'seller' | 'buyer' | 'renter' | 'landlord'>('seller')
   const [what, setWhat] = useState('')
   const [fee, setFee] = useState('25%')
   const [name, setName] = useState('')
@@ -233,12 +233,12 @@ function ReferToBroker({ broker, city, onClose, onSent }: { broker: Broker | nul
   }, [broker])
   if (!broker) return null
   const first = broker.name.split(' ')[0]
+  const owner = side === 'seller' || side === 'landlord'
   const send = () => {
-    if (what.trim().length < 3) return setErr(side === 'seller' ? 'כמה מילים על הנכס, שיהיה ברור במה מדובר.' : 'כמה מילים על מה שהקונה מחפש.')
-    const seller = side === 'seller'
+    if (what.trim().length < 3) return setErr(owner ? 'כמה מילים על הנכס, שיהיה ברור במה מדובר.' : `כמה מילים על מה שה${typeOf(side).one} מחפש.`)
     clientActions.add({
-      name: name.trim() || (seller ? `מוכר ב${city}` : `קונה ב${city}`),
-      type: seller ? 'seller' : 'buyer',
+      name: name.trim() || `${typeOf(side).one} ב${city}`,
+      type: side,
       phone: phone.trim(),
       about: `הופנה ל${broker.name} ב${city}, דמי הפניה ${fee}: ${what.trim()}`,
       cities: [city],
@@ -257,10 +257,17 @@ function ReferToBroker({ broker, city, onClose, onSent }: { broker: Broker | nul
           <button type="button" role="radio" aria-checked={side === 'buyer'} onClick={() => setSide('buyer')} data-side="buyer">
             קונה
           </button>
+          {/* prompt 59: the same four kinds of client as everywhere */}
+          <button type="button" role="radio" aria-checked={side === 'renter'} onClick={() => setSide('renter')} data-side="renter">
+            שוכר
+          </button>
+          <button type="button" role="radio" aria-checked={side === 'landlord'} onClick={() => setSide('landlord')} data-side="landlord">
+            משכיר
+          </button>
         </div>
         <label className="rf-field">
-          <span className="rf-label">{side === 'seller' ? 'מה יש לו?' : 'מה הוא מחפש?'}</span>
-          <textarea className="textarea" rows={3} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={side === 'seller' ? 'לדוגמה: 4 חדרים עם מרפסת, רוצה למכור בחודשים הקרובים' : 'לדוגמה: 3 חדרים עד 1,800,000 ₪, קרוב לבתי ספר'} data-f="what" />
+          <span className="rf-label">{owner ? 'מה יש לו?' : 'מה הוא מחפש?'}</span>
+          <textarea className="textarea" rows={3} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={side === 'landlord' ? 'לדוגמה: 3 חדרים, פנויה מהחודש הבא' : side === 'renter' ? 'לדוגמה: 3 חדרים עד 6,000 ₪ לחודש, קרוב לבתי ספר' : side === 'seller' ? 'לדוגמה: 4 חדרים עם מרפסת, רוצה למכור בחודשים הקרובים' : 'לדוגמה: 3 חדרים עד 1,800,000 ₪, קרוב לבתי ספר'} data-f="what" />
         </label>
         <div className="rf-field">
           <span className="rf-label">דמי הפניה מוצעים</span>

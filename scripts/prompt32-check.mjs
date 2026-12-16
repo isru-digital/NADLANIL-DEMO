@@ -203,7 +203,7 @@ for (const dev of [
     await wait(300)
     let pl = await placeOf('property')
     check(`${t}: CRM card: the pasted message fills the neighbourhood and the street`, pl?.hood === 'מרום נווה' && pl.street === 'ביאליק', pl)
-    check(`${t}: CRM card: the line the community will see says them`, pl?.seen === 'רמת גן - מרום נווה, רחוב ביאליק', pl)
+    check(`${t}: CRM card: the line the community will see says them`, pl?.seen === 'רחוב ביאליק, מרום נווה, רמת גן', pl)
     const chips = await page.evaluate(() => [...document.querySelectorAll('[data-places="property"] [data-chip]')].map((c) => `${c.dataset.chip}:${c.dataset.name}:${c.classList.contains('is-manual') ? 'manual' : 'list'}`))
     check(`${t}: CRM card: both are chips from the city's list, not names typed by hand`, chips.includes('hood:מרום נווה:list') && chips.includes('street:ביאליק:list'), chips)
     await page.$eval('[data-places="property"]', (el) => el.scrollIntoView({ block: 'center' }))
@@ -314,7 +314,7 @@ for (const dev of [
     await press('[data-intent="referral"]', 700)
     await page.waitForSelector('[data-picker="referral"]', { visible: true })
     const segs = await page.evaluate(() => [...document.querySelectorAll('[data-picker="referral"] .rf-seg [data-side]')].map((b) => ({ s: b.dataset.side, h: Math.round(b.getBoundingClientRect().height) })))
-    check(`${t}: the referral window asks who the client is: מוכר, קונה, שוכר (each 44px or taller)`, segs.map((s) => s.s).join('|') === 'seller|buyer|renter' && segs.every((s) => s.h >= 44), segs)
+    check(`${t}: the referral window asks who the client is: מוכר, קונה, שוכר, משכיר (each 44px or taller)`, segs.map((s) => s.s).join('|') === 'seller|buyer|renter|landlord' && segs.every((s) => s.h >= 44), segs)
     await press('[data-picker="referral"] [data-side="renter"]', 300)
     await press('[data-picker="referral"] [data-city="חיפה"]', 600)
     const box = '[data-places="referral"] [data-f="hood-search"]'

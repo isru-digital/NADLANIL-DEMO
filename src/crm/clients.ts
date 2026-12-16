@@ -23,8 +23,8 @@ export const typeOf = (id: ClientType) => TYPES.find((t) => t.id === id)!
 
 /** Which side of a match the client is on: looking for a property, or holding one. Office types have no match button. */
 export const sideOf = (t: ClientType): 'wants' | 'has' | null => (t === 'buyer' || t === 'renter' ? 'wants' : t === 'seller' || t === 'landlord' ? 'has' : null)
-/** The words of the button, as Itzik set them: a buyer or a renter gets properties, a seller or a landlord gets buyers. */
-export const matchLabel = (t: ClientType) => (sideOf(t) === 'wants' ? 'נכסים מתאימים' : sideOf(t) === 'has' ? 'קונים מתאימים' : null)
+/** The words of the button, as Itzik set them: a buyer or a renter gets properties, a seller gets buyers and a landlord renters (prompt 59). */
+export const matchLabel = (t: ClientType) => (sideOf(t) === 'wants' ? 'נכסים מתאימים' : t === 'landlord' ? 'שוכרים מתאימים' : sideOf(t) === 'has' ? 'קונים מתאימים' : null)
 
 export type Client = {
   id: string
@@ -119,21 +119,30 @@ let list: Client[] = load()
 const listeners = new Set<() => void>()
 const save = (next: Client[]) => {
   list = next
+  let kept = true
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
   } catch {
-    /* storage unavailable: the changes last until the page is closed */
+    // storage unavailable or full: the changes last until the page is closed
+    kept = false
   }
   listeners.forEach((l) => l())
+  return kept
 }
+// the CRM open in two tabs (prompt 59): what one saves the other shows, so neither writes an old list over a new note
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  list = load()
+  listeners.forEach((l) => l())
+})
 
 /** a client as it is now, outside a component */
 export const clientById = (id?: string) => (id ? list.find((x) => x.id === id) : undefined)
 
 export const clientActions = {
-  /** A change made by the broker: the client moves to "updated today". */
+  /** A change made by the broker: the client moves to "updated today". Says whether the browser kept it. */
   patch(id: string, p: Partial<Client>) {
-    save(list.map((x) => (x.id === id ? { ...x, ...p, lastDays: 0, touched: Date.now() } : x)))
+    return save(list.map((x) => (x.id === id ? { ...x, ...p, lastDays: 0, touched: Date.now() } : x)))
   },
   add(p: Pick<Client, 'name' | 'type' | 'phone'> & Partial<Omit<Client, 'id' | 'name' | 'type' | 'phone'>>) {
     const id = `k-${Date.now()}`

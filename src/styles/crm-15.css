@@ -294,6 +294,29 @@ html[data-mode='night'] .ga-desc .textarea[aria-invalid='true'] {
 .ct-note-area {
   min-height: 46px;
 }
+/* prompt 59: "שומר..." and "נשמר", calm, at the end of the label's line; the line keeps its height when it is empty */
+.ct-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+.ct-note-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.ct-note-state.is-saved {
+  color: var(--gold-soft);
+}
+.ct-note-state svg {
+  width: 15px;
+  height: 15px;
+}
 .ct-note-hint {
   margin: 0;
   display: flex;

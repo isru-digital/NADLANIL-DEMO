@@ -12,6 +12,7 @@ import { useMember } from '../config/member'
 import { nameSlots } from '../config/navExtras'
 import { useStore } from '../store'
 import { Avatar, Modal } from '../components/ui'
+import { NoteField } from './NoteField'
 import { TYPES, clientActions, dateText, dateValue, daysFrom, lastText, matchLabel, matchesFor, sideOf, typeOf, useClients, yad2Demo } from './clients'
 import type { Client, ClientType, Match } from './clients'
 import ReferralInbox from './ReferralInbox'
@@ -679,10 +680,7 @@ function Details({
 
         {tab === 'notes' && (
         <>
-        <label className="ct-field">
-          <span className="ct-label">הערה קצרה</span>
-          <input className="input ct-note-area" value={cl.note} maxLength={120} onChange={(e) => set({ note: e.target.value })} placeholder="למשל: לחזור אחרי החג" />
-        </label>
+        <NoteField key={cl.id} cl={cl} />
         <p className="ct-note-hint">
           <Lock aria-hidden /> ההערה נשמרת רק אצלך, ונשמרת בזמן הכתיבה.
         </p>

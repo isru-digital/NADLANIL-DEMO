@@ -494,7 +494,7 @@ export default function CommunityCard({
               </li>
               <li data-ref="who">
                 <UserRound aria-hidden />
-                {item.referral.side === 'seller' ? 'מוכר' : item.referral.deal === 'rent' ? 'שוכר' : 'קונה'}
+                {item.referral.side === 'seller' ? (item.referral.deal === 'rent' ? 'משכיר' : 'מוכר') : item.referral.deal === 'rent' ? 'שוכר' : 'קונה'}
               </li>
               {item.referral.side !== 'seller' && (item.referral.budget ?? 0) > 0 && (
                 <li data-ref="budget">
