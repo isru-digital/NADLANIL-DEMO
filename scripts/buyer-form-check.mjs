@@ -117,7 +117,7 @@ for (const [tag, vp] of [
   check(`${tag}: parking, elevator, the two safe rooms and balcony as buttons`, JSON.stringify(look.must) === JSON.stringify(['חניה', 'מעלית', 'ממ"ד', 'ממ"ק', 'מרפסת']), look.must)
   check(`${tag}: no lists, every button 44px or more, inputs 16px, nothing spills`, look.selects === 0 && look.small.length === 0 && look.inputs >= 16 && look.wide <= 1, look)
   let a = await amounts(page)
-  check(`${tag}: the budget shows its two amounts clearly (1.5 to 3 million by default)`, /1\.5/.test(a.min) && /3/.test(a.max) && /מ'/.test(a.min) && !a.month, a)
+  check(`${tag}: the budget shows its two amounts clearly (1.5 to 3 million by default)`, a.min.trim() === '1,500,000 ₪' && a.max.trim() === '3,000,000 ₪' && !a.month, a)
 
   // fill it in like a broker on the phone
   const t0 = Date.now()
@@ -126,7 +126,7 @@ for (const [tag, vp] of [
   await slide(page, '[data-range="min"]', 6) // 2 million
   await slide(page, '[data-range="max"]', 12) // 4 million
   a = await amounts(page)
-  check(`${tag}: moving the handles changes the amounts (2 to 4 million)`, /^2 מ'/.test(a.min.trim()) && /^4 מ'/.test(a.max.trim()), a)
+  check(`${tag}: moving the handles changes the amounts (2 to 4 million)`, a.min.trim() === '2,000,000 ₪' && a.max.trim() === '4,000,000 ₪', a)
   await slide(page, '[data-range="min"]', 15) // past the top handle: it stops one step under it
   const cross = await page.evaluate(() => ({ min: Number(document.querySelector('[data-range="min"]').value), max: Number(document.querySelector('[data-range="max"]').value) }))
   check(`${tag}: the two handles never cross`, cross.min < cross.max, cross)
@@ -166,7 +166,7 @@ for (const [tag, vp] of [
   const took = Date.now() - t0
   await wait(800)
   let row = await topRow(page)
-  check(`${tag}: the buyer is first in the table, with one clear line of what he looks for`, row.name === 'שחר וגל מ.' && row.kind === 'קונה' && /מחפש לקנות 3\.5 עד 5 חדרים/.test(row.about) && /הבורסה/.test(row.about) && /2 מ'/.test(row.about) && /4 מ'/.test(row.about), row)
+  check(`${tag}: the buyer is first in the table, with one clear line of what he looks for`, row.name === 'שחר וגל מ.' && row.kind === 'קונה' && /מחפש לקנות 3\.5 עד 5 חדרים/.test(row.about) && /הבורסה/.test(row.about) && /2,000,000 ₪ עד 4,000,000 ₪/.test(row.about), row)
   console.log(`      (automated fill took ${took}ms; by hand: name, phone and about ten taps)`)
 
   // the details keep the whole search

@@ -260,7 +260,7 @@ function ReferToBroker({ broker, city, onClose, onSent }: { broker: Broker | nul
         </div>
         <label className="rf-field">
           <span className="rf-label">{side === 'seller' ? 'מה יש לו?' : 'מה הוא מחפש?'}</span>
-          <textarea className="textarea" rows={3} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={side === 'seller' ? 'לדוגמה: 4 חדרים עם מרפסת, רוצה למכור בחודשים הקרובים' : 'לדוגמה: 3 חדרים עד 1.8 מיליון, קרוב לבתי ספר'} data-f="what" />
+          <textarea className="textarea" rows={3} value={what} onChange={(e) => setWhat(e.target.value)} placeholder={side === 'seller' ? 'לדוגמה: 4 חדרים עם מרפסת, רוצה למכור בחודשים הקרובים' : 'לדוגמה: 3 חדרים עד 1,800,000 ₪, קרוב לבתי ספר'} data-f="what" />
         </label>
         <div className="rf-field">
           <span className="rf-label">דמי הפניה מוצעים</span>

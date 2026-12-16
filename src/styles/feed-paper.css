@@ -357,24 +357,9 @@ html[data-theme='green'] .fbx-page .fb.is-fresh {
   border-color: var(--amber);
 }
 
-/* a listing: the price sits on the photo like a tag */
+/* a listing: the price is not on the photo any more (prompt 56), it is under the title with the facts (feed.css) */
 html[data-theme='green'] .fbx-page .fb-prop {
   position: relative;
-}
-html[data-theme='green'] .fbx-page .fb-prop:has(.fb-media) .fb-facts > strong {
-  position: absolute;
-  inset-block-start: 14px;
-  inset-inline-start: 14px;
-  z-index: 2;
-  padding: 7px 14px;
-  border-radius: 10px;
-  background: var(--ink);
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: -0.01em;
-  color: var(--card);
-  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.5);
 }
 html[data-theme='green'] .fbx-page .fb-prop .fb-media {
   overflow: hidden;
@@ -553,10 +538,6 @@ html[data-theme='green'] .fbx-page .fbx-end > *:nth-child(4) {
   .mast-ticker span {
     padding: 8px 16px;
     font-size: 13px;
-  }
-  html[data-theme='green'] .fbx-page .fb-prop:has(.fb-media) .fb-facts > strong {
-    font-size: 17px;
-    padding: 6px 11px;
   }
 }
 

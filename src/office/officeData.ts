@@ -103,9 +103,9 @@ export const sampleFlat = {
 export type Lead = { id: string; name: string; want: string; area: string; source: 'קמפיין ארצי' | 'יד2' | 'מדלן'; ago: string; mine: boolean }
 
 export const leads: Lead[] = [
-  { id: 'l1', name: 'רונית מ.', want: 'מחפשת 4 חדרים עם מרפסת, עד 2.9 מ\' ₪', area: 'פתח תקווה', source: 'קמפיין ארצי', ago: 'לפני 8 דקות', mine: true },
+  { id: 'l1', name: 'רונית מ.', want: 'מחפשת 4 חדרים עם מרפסת, עד 2,900,000 ₪', area: 'פתח תקווה', source: 'קמפיין ארצי', ago: 'לפני 8 דקות', mine: true },
   { id: 'l2', name: 'אבי ש.', want: 'מוכר דירת 3 חדרים ורוצה הערכת שווי', area: 'גבעתיים', source: 'יד2', ago: 'לפני 25 דקות', mine: true },
-  { id: 'l3', name: 'נועה ועידן', want: 'דירה ראשונה, 3 חדרים, עד 2.2 מ\' ₪', area: 'רמת גן', source: 'מדלן', ago: 'לפני שעה', mine: true },
+  { id: 'l3', name: 'נועה ועידן', want: 'דירה ראשונה, 3 חדרים, עד 2,200,000 ₪', area: 'רמת גן', source: 'מדלן', ago: 'לפני שעה', mine: true },
   { id: 'l4', name: 'משפחת דיין', want: 'משדרגים ל-5 חדרים, קרוב לבית ספר', area: 'חיפה', source: 'קמפיין ארצי', ago: 'לפני שעתיים', mine: false },
   { id: 'l5', name: 'שירן ל.', want: 'משקיעה, 2 עד 3 חדרים להשכרה', area: 'באר שבע', source: 'מדלן', ago: 'לפני 3 שעות', mine: false },
 ]

@@ -154,7 +154,7 @@ export default function ChatWindow({
           <span>
             <b>{item.title}</b>
             <small>{p.area}</small>
-            <small className="cw-prop-price num">{priceText(p)}</small>
+            {p.price > 0 && <small className="cw-prop-price num">{priceText(p)}</small>}
           </span>
         </div>
       )}

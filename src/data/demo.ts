@@ -604,15 +604,10 @@ export const folder = {
 
 export const formatPrice = (n: number) => `${n.toLocaleString('he-IL')} ₪`
 
-export const formatPriceShort = (n: number) => {
-  if (n >= 1_000_000) {
-    const m = n / 1_000_000
-    return `${Number.isInteger(m) ? m : m.toFixed(2).replace(/0$/, '')} מ' ₪`
-  }
-  return `${Math.round(n / 1000)} א' ₪`
-}
+/** prompt 56: a price is always said in full, "2,100,000 ₪". This was the short form ("2.1 מ' ₪") of every small card */
+export const formatPriceShort = formatPrice
 
-/** the price of a property on a small card: a rent in full and by the month, a sale in short */
+/** the price of a property on a small card: in full, and a rent by the month */
 export const propPriceShort = (p: { deal?: 'sale' | 'rent'; price: number }) => (dealOf(p) === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPriceShort(p.price))
 
 // --------------------------------------------------------------- community

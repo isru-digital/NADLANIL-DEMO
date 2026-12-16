@@ -94,7 +94,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     const ticket = document.querySelector('.fb-search')
     return { tag: tag ? getComputedStyle(tag).position : null, ticket: ticket ? getComputedStyle(ticket).outlineStyle : null, h3: getComputedStyle(document.querySelector('.fb-embed h3')).fontFamily.split(',')[0].replace(/["']/g, '') }
   })
-  check(`${d} a listing carries its price on the photo, a wanted notice is a ticket, and titles are in the serif face`, shapes.tag === 'absolute' && shapes.ticket === 'dashed' && shapes.h3 === 'Frank Ruhl Libre', JSON.stringify(shapes))
+  check(`${d} a listing carries its price with its details and not on the photo, a wanted notice is a ticket, and titles are in the serif face`, shapes.tag === 'static' && shapes.ticket === 'dashed' && shapes.h3 === 'Frank Ruhl Libre', JSON.stringify(shapes))
 
   // night
   await page.evaluate(() => localStorage.setItem('nadlanup-mode-v1', JSON.stringify({ mode: 'night', until: Date.now() + 9e9 })))

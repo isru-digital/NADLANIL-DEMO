@@ -437,3 +437,16 @@
 .nc .ct-stage button {
   min-height: 48px;
 }
+
+/* prompt 56: the budget is written in full ("15,000,000 ₪+"), so it stays in one line on a phone too */
+.nc-amounts b {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .nc-amounts > span {
+    padding-inline: 11px;
+  }
+  .nc-amounts b {
+    font-size: 16.5px;
+  }
+}

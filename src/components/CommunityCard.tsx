@@ -393,7 +393,8 @@ export default function CommunityCard({
                     <span className="num">{item.property.sqm}</span> מ"ר
                   </span>
                 )}
-                {item.property.showPrice !== false && <strong className="num">{priceText(item.property)}</strong>}
+                {/* the price in full, in a line of its own right under the title (prompt 56); no price, no line */}
+                {item.property.showPrice !== false && item.property.price > 0 && <strong className="num">{priceText(item.property)}</strong>}
                 {/* no photo to carry the tag: it stands in the line of facts */}
                 {!item.image && <CoopBadge pct={item.property.coopPct} at="line" sample={item.property.sample} deal={dealOf(item.property)} />}
               </div>

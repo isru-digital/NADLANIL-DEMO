@@ -153,7 +153,7 @@ export default function PropertyPage() {
           </span>
           <h1>{item.title}</h1>
           <div className="pp-price">
-            <strong className="num">{priceText(p)}</strong>
+            {p.price > 0 && <strong className="num">{priceText(p)}</strong>}
             <span className="tag" data-kind={kind.kind} data-group={kind.group}>
               {kind.kind}
             </span>

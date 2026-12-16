@@ -44,7 +44,7 @@ export const fromCard = (it: CrmItem): SendProp => {
 
 export const fromMatch = (m: Match): SendProp => ({ id: m.id, title: m.title, city: m.city, hood: '', rooms: String(m.rooms), price: m.sum, rent: !!m.rent })
 
-export const priceWords = (p: Pick<SendProp, 'price' | 'rent'>) => (p.rent ? `${p.price.toLocaleString('he-IL')} ₪ לחודש` : formatPriceShort(p.price).replace("מ' ₪", 'מיליון ₪').replace("א' ₪", 'אלף ₪'))
+export const priceWords = (p: Pick<SendProp, 'price' | 'rent'>) => (p.rent ? `${p.price.toLocaleString('he-IL')} ₪ לחודש` : formatPriceShort(p.price))
 
 export const BUYER_PATH = '/n/p'
 

@@ -123,7 +123,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     const t = [...document.querySelectorAll('[data-range="price"] [data-thumb]')]
     return { n: t.length, say: document.querySelector('[data-range-say]')?.textContent.trim() ?? null, aria: t.map((x) => ({ role: x.getAttribute('role'), now: Number(x.getAttribute('aria-valuenow')), max: Number(x.getAttribute('aria-valuemax')), text: x.getAttribute('aria-valuetext'), label: x.getAttribute('aria-label'), tab: x.tabIndex })), big: t.map((x) => { const r = x.getBoundingClientRect(); const i = parseFloat(getComputedStyle(x, '::before').inset); return Math.round(r.width - 2 * i) }) }
   })
-  check(`${d}: above the boxes there is a slider of two handles, each one a slider of its own that says where it is`, rng.n === 2 && rng.aria.every((a) => a.role === 'slider' && a.tab === 0 && a.max === 100000000) && rng.aria[0].now === 0 && rng.aria[1].now === 100000000 && rng.aria[1].text === "100 מ' ₪ ומעלה" && rng.say === 'כל המחירים', JSON.stringify(rng))
+  check(`${d}: above the boxes there is a slider of two handles, each one a slider of its own that says where it is`, rng.n === 2 && rng.aria.every((a) => a.role === 'slider' && a.tab === 0 && a.max === 100000000) && rng.aria[0].now === 0 && rng.aria[1].now === 100000000 && rng.aria[1].text === '100,000,000 ₪ ומעלה' && rng.say === 'כל המחירים', JSON.stringify(rng))
   check(`${d}: and a finger has at least 44 pixels to take a handle by`, rng.big.every((w) => w >= 44), JSON.stringify(rng.big))
   // dragging the upper handle: the box under it fills, and the feed follows
   const drag = async (which, by) => {

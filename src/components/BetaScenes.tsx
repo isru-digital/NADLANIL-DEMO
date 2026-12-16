@@ -29,10 +29,10 @@ export function VoiceScene() {
           ))}
         </div>
         <p className="bl-says">
-          <span>וילה בהרצליה פיתוח, שבעה חדרים, בריכה וגינה, חניה לשלוש, מבקשים 14.9 מיליון.</span>
+          <span>וילה בהרצליה פיתוח, שבעה חדרים, בריכה וגינה, חניה לשלוש, מבקשים 14,900,000 ₪.</span>
         </p>
         <ul className="bl-fieldchips">
-          {['7 חדרים', 'הרצליה פיתוח', 'בריכה וגינה', 'חניה ל-3', "₪14.9 מ'"].map((t, i) => (
+          {['7 חדרים', 'הרצליה פיתוח', 'בריכה וגינה', 'חניה ל-3', '14,900,000 ₪'].map((t, i) => (
             <li key={t} style={d(1.5 + i * 0.35)}>
               {t}
             </li>
@@ -46,7 +46,7 @@ export function VoiceScene() {
             <b>המודעה מוכנה</b>
           </div>
           <h4>וילה עם בריכה וגינה בהרצליה פיתוח</h4>
-          <p>שבעה חדרים, חניה לשלוש, בריכה וגינה מטופחת. מבקשים 14.9 מיליון.</p>
+          <p>שבעה חדרים, חניה לשלוש, בריכה וגינה מטופחת. מבקשים 14,900,000 ₪.</p>
           <div className="bl-ad-tags">
             <span>
               <Check /> פולדר מוכן
@@ -68,9 +68,9 @@ export function VoiceScene() {
 /** 3. an urgent request */
 export function UrgentScene() {
   const offers = [
-    { i: 1, t: "יש לי: 4 חדרים ברמת גן, ₪3.1 מ'", d: 2.2 },
-    { i: 2, t: "יש לי: 4 חדרים בגבעתיים, ₪3.2 מ'", d: 3.2 },
-    { i: 5, t: "יש לי: דירת גן, 4 חדרים, ₪3.0 מ'", d: 4.2 },
+    { i: 1, t: 'יש לי: 4 חדרים ברמת גן, 3,100,000 ₪', d: 2.2 },
+    { i: 2, t: 'יש לי: 4 חדרים בגבעתיים, 3,200,000 ₪', d: 3.2 },
+    { i: 5, t: 'יש לי: דירת גן, 4 חדרים, 3,000,000 ₪', d: 4.2 },
   ]
   return (
     <div className="bl-urgent">
@@ -81,7 +81,7 @@ export function UrgentScene() {
           <span className="bl-req-kicker">
             <BellRing /> בקשה בוערת
           </span>
-          <strong>4 חדרים ברמת גן, עד ₪3.2 מ'</strong>
+          <strong>4 חדרים ברמת גן, עד 3,200,000 ₪</strong>
           <div className="bl-timer">
             <span className="num">59:48</span>
             <small>נשארו לתשובות</small>
@@ -205,7 +205,7 @@ export function WhatsappScene() {
       </div>
       <div className="bl-wa-card">
         <span className="bl-kick">בקשת חיפוש, מסודרת</span>
-        <strong>5 חדרים, עד ₪9.5 מ'</strong>
+        <strong>5 חדרים, עד 9,500,000 ₪</strong>
         <ul>
           {['מחסן', 'חניה בטאבו', 'נוף לים'].map((t, i) => (
             <li key={t} style={d(1.6 + i * 0.35)}>
