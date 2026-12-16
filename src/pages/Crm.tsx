@@ -223,7 +223,7 @@ export default function Crm() {
             setOverStage(null)
           }}
         >
-          {it.image && <Photo src={it.image} alt={it.title} ratio="16 / 8" className="kan-photo" />}
+          {flat && crmSlots.Frame ? <crmSlots.Frame item={it} /> : it.image && <Photo src={it.image} alt={it.title} ratio="16 / 8" className="kan-photo" />}
           <div className="kan-body">
             <div className="kan-top">
               {/* a property's tag is its kind (דירה, פנטהאוז, משרד...), under its group: מגורים or מסחרי */}
@@ -339,6 +339,7 @@ export default function Crm() {
               )}
             </div>
             {crmSlots.CardExtra && <crmSlots.CardExtra item={it} publishedTo={publishedTo} />}
+            {flat && crmSlots.Tools && <crmSlots.Tools item={it} />}
           </div>
         </article>
       </motion.div>

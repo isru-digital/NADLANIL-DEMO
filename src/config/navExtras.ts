@@ -124,6 +124,10 @@ export const crmSlots: {
   Owner?: ComponentType<{ item: import('../data/demo').CrmItem }>
   ownerName?: (item: import('../data/demo').CrmItem) => string | undefined
   postOf?: (item: import('../data/demo').CrmItem, authorId: string) => import('../data/demo').CommunityItem | undefined
+  /** prompt 54: the picture of a property's card (always one size, the logo when there is no photo), and the row with
+      "עריכה" and the bin at its foot */
+  Frame?: ComponentType<{ item: import('../data/demo').CrmItem }>
+  Tools?: ComponentType<{ item: import('../data/demo').CrmItem }>
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
 } = {}

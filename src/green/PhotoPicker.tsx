@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ExternalLink, ImagePlus, X } from 'lucide-react'
+import { ExternalLink, ImagePlus, RefreshCw, X } from 'lucide-react'
 import { asset } from '../config'
 
 /**
@@ -47,7 +47,8 @@ export const shrinkPhoto = shrink
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
 
-export default function PhotoPicker({ photos, onChange }: { photos: string[]; onChange: (next: string[]) => void }) {
+/** `swap` (prompt 54, when a property is edited): each photo can also be replaced in its own place */
+export default function PhotoPicker({ photos, onChange, swap = false }: { photos: string[]; onChange: (next: string[]) => void; swap?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -88,6 +89,22 @@ export default function PhotoPicker({ photos, onChange }: { photos: string[]; on
     if (input.current) input.current.value = ''
   }
 
+  const replace = async (at: number, file?: File) => {
+    if (!file) return
+    setTooBig(file.size > MAX_BYTES)
+    if (!file.type.startsWith('image/')) return setError(`"${file.name}" הוא לא קובץ תמונה.`)
+    if (file.size > MAX_BYTES) return setError(`"${file.name}" שוקלת ${mb(file.size)} מגה. המקסימום הוא ${MAX_MB} מגה, אפשר להקטין אותה ב-TinyPNG.`)
+    setBusy(true)
+    try {
+      const next = await shrink(file)
+      setError('')
+      onChange(photos.map((p, i) => (i === at ? next : p)))
+    } catch {
+      setError(`לא הצלחנו לקרוא את "${file.name}". נסו קובץ JPG או PNG.`)
+    }
+    setBusy(false)
+  }
+
   return (
     <div className="field ga-photos" data-count={photos.length}>
       <span className="field-label">
@@ -109,6 +126,23 @@ export default function PhotoPicker({ photos, onChange }: { photos: string[]; on
             >
               <X />
             </button>
+            {swap && (
+              <label className="ga-photo-swap" title="החלפת תמונה">
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={`החלפת תמונה ${i + 1}`}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    void replace(i, file)
+                    e.target.value = ''
+                  }}
+                  disabled={busy}
+                  data-f="photo-swap"
+                />
+                <RefreshCw aria-hidden />
+              </label>
+            )}
           </figure>
         ))}
         {!full && (

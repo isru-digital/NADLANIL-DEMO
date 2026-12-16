@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Check, ClipboardPaste, Eye, FileText, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
@@ -13,7 +13,9 @@ import { loadPlaces } from '../config/places'
 import type { Parsed } from './whatsapp'
 import { adNotes, adReport, parseYad2, sampleAd } from './yad2'
 import type { Yad2Ad } from './yad2'
-import { clientActions } from '../crm/clients'
+import { clientActions, clientById } from '../crm/clients'
+import { Confirm } from '../crm/Confirm'
+import { autoTitle, editMiss, editPatch, itemToDraft, ownerNameOf, photosOf, postFollows } from '../crm/editProperty'
 import { clientKey } from '../community/PublishPickers'
 import PhotoPicker from './PhotoPicker'
 import { commercialExtras } from '../crm/categories'
@@ -27,6 +29,7 @@ import type { Draft, Miss } from './PropertyFields'
 import '../styles/green-actions.css'
 import '../styles/post-form.css'
 import '../styles/crm-15.css'
+import '../styles/crm-edit.css'
 
 /**
  * The pop-ups of the actions that work in the browser in the green version: a new CRM card, sharing a post with
@@ -115,7 +118,7 @@ export const clearCrmDraft = () => {
 const isEmpty = (d: Draft, client: string, photos: string[]) => !client.trim() && !photos.length && JSON.stringify(d) === JSON.stringify(emptyDraft)
 
 export default function GreenActions() {
-  const { addCrm, addItem, toast } = useStore()
+  const { addCrm, addItem, updateCrm, toast } = useStore()
   const navigate = useNavigate()
   const me = brokerById(CURRENT_BROKER_ID)
   const [ask, setAsk] = useState<GreenAsk | null>(null)
@@ -123,6 +126,19 @@ export default function GreenActions() {
   // one stable function: the pop-up puts the focus back on itself whenever this changes, which would pull the
   // cursor out of a text box on every keystroke
   const close = useCallback(() => setAsk(null), [])
+
+  // ---- a property that is already in the CRM, opened in the same form (prompt 54)
+  const editing = ask?.kind === 'edit' ? ask.item : null
+  const [title, setTitle] = useState('')
+  const [leaving, setLeaving] = useState(false)
+  const dirty = useRef(false)
+  const stay = useCallback(() => setLeaving(false), [])
+  // every way out of the form (the X, Escape, outside, "ביטול") asks first when something was changed
+  const leave = useCallback(() => (dirty.current ? setLeaving(true) : setAsk(null)), [])
+  const drop = useCallback(() => {
+    setLeaving(false)
+    setAsk(null)
+  }, [])
 
   // ---- a new CRM card
   const [card, setCard] = useState<Draft>(emptyDraft)
@@ -149,12 +165,15 @@ export default function GreenActions() {
   const [restored, setRestored] = useState(false)
   const [savedAt, setSavedAt] = useState<number | null>(null)
   useEffect(() => {
+    setLeaving(false)
     if (!ask) return
     const d = ask.kind === 'card' ? readDraft() : null
     // a draft kept from before the choice was taken out could say "request": a card is a property (23.11.2026)
-    setCard(d?.card ? { ...d.card, kind: 'property' } : emptyDraft)
-    setClient(d?.client ?? '')
-    setPhotos(d?.photos ?? [])
+    const old = ask.kind === 'edit' ? ask.item : null
+    setCard(old ? itemToDraft(old) : d?.card ? { ...d.card, kind: 'property' } : emptyDraft)
+    setClient(old ? ownerNameOf(old) : (d?.client ?? ''))
+    setPhotos(old ? photosOf(old) : (d?.photos ?? []))
+    setTitle(old?.title ?? '')
     setRestored(!!d)
     setSavedAt(d?.at ?? null)
     setCardMiss({})
@@ -179,6 +198,26 @@ export default function GreenActions() {
     }, 450)
     return () => window.clearTimeout(t)
   }, [ask, card, client, photos])
+  // a title the form wrote by itself keeps following the details; one the broker wrote stays
+  const follows = !!editing && title === editing.title && editing.title === autoTitle(itemToDraft(editing))
+  const titleNow = follows ? autoTitle(card) : title
+  const owned = editing ? clientById(editing.ownerId) : undefined
+  dirty.current =
+    !!editing && (title !== editing.title || client !== ownerNameOf(editing) || JSON.stringify(photos) !== JSON.stringify(photosOf(editing)) || JSON.stringify(card) !== JSON.stringify(itemToDraft(editing)))
+  const saveEdit = () => {
+    if (!editing) return
+    const miss = editMiss(editing, card, owned?.name ?? client, photos)
+    setCardMiss(miss ?? {})
+    if (miss) return showMiss(miss)
+    const patch = editPatch(editing, card, client, photos, titleNow)
+    if (Object.keys(patch).length) {
+      updateCrm(editing.id, { ...patch, updated: 'עודכן עכשיו' }, postFollows(editing, patch))
+      // the line under the owner's name was written from the property's title: it follows it
+      if (owned && patch.title && owned.about.startsWith(`${editing.title}, `)) clientActions.patch(owned.id, { about: owned.about.replace(editing.title, patch.title) })
+    }
+    close()
+    toast('נשמר')
+  }
   const freshCard = () => {
     clearCrmDraft()
     setCard(emptyDraft)
@@ -312,8 +351,17 @@ export default function GreenActions() {
   return (
     <>
       {/* ------------------------------------------------------------ a new CRM card */}
-      <Modal open={ask?.kind === 'card'} onClose={close} title="כרטיס חדש ב-CRM" subtitle="הכרטיס נשמר בלוח שלך.">
-        <div className="modal-body ga">
+      {/* it stands before the form, so that closing the two together gives the page its scrolling back */}
+      <Confirm kind="leave" open={leaving} title="לצאת בלי לשמור?" text="השינויים בנכס לא יישמרו." safe="להמשיך לערוך" go="לצאת בלי לשמור" onSafe={stay} onGo={drop} />
+      <Modal open={ask?.kind === 'card' || !!editing} onClose={editing ? leave : close} title={editing ? 'עריכת נכס' : 'כרטיס חדש ב-CRM'} subtitle={editing ? 'משנים מה שצריך ולוחצים שמירה.' : 'הכרטיס נשמר בלוח שלך.'}>
+        <div className="modal-body ga" data-form={editing ? 'edit-property' : 'new-property'}>
+          {editing ? (
+            <label className="field">
+              <span className="field-label">כותרת</span>
+              <input className="input" value={titleNow} onChange={(e) => setTitle(e.target.value)} maxLength={90} autoComplete="off" data-f="title" />
+            </label>
+          ) : (
+          <>
           <div className="ga-draft" data-draft={savedAt ? 'saved' : 'idle'} aria-live="polite">
             <Save />
             <span>{restored ? 'המשכנו מהטיוטה ששמרתם' : savedAt ? 'הטיוטה נשמרה אוטומטית' : 'הטיוטה נשמרת אוטומטית בזמן שממלאים'}</span>
@@ -407,18 +455,20 @@ export default function GreenActions() {
               )}
             </div>
           )}
+          </>
+          )}
           <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} />
-          {card.kind === 'property' && <DescField desc={card.desc} owner={client} onChange={(desc) => {
+          {card.kind === 'property' && <DescField desc={card.desc} owner={owned?.name ?? client} onChange={(desc) => {
                 setCard((c) => ({ ...c, desc }))
                 // the message about the owner's name belongs to the try that was stopped: writing again starts clean
                 if (cardMiss.desc) setCardMiss((m) => ({ ...m, desc: false }))
               }}
               showProblem={!!cardMiss.desc}
             />}
-          {card.kind === 'property' && (adDone || card.notes) && (
+          {card.kind === 'property' && (adDone || card.notes || editing) && (
             <label className="field">
-              <span className="field-label">עוד מהמודעה (נשאר אצלכם בכרטיס)</span>
-              <textarea className="textarea" rows={4} value={card.notes} onChange={(e) => setCard((c) => ({ ...c, notes: e.target.value }))} placeholder="קומה, גודל, כניסה ותיאור" data-f="ad-notes" />
+              <span className="field-label">{editing ? 'הערות (נשארות אצלכם, לא מתפרסמות)' : 'עוד מהמודעה (נשאר אצלכם בכרטיס)'}</span>
+              <textarea className="textarea" rows={4} value={card.notes} onChange={(e) => setCard((c) => ({ ...c, notes: e.target.value }))} placeholder={editing ? 'למשל: מפתח אצל השכנים' : 'קומה, גודל, כניסה ותיאור'} data-f="ad-notes" />
             </label>
           )}
           {card.kind === 'property' && adDone && (
@@ -426,7 +476,7 @@ export default function GreenActions() {
               <ImagePlus /> מוסיפים כאן את התמונות שלכם. את התמונות מהמודעה ביד2 אנחנו לא לוקחים.
             </p>
           )}
-          {card.kind === 'property' && <PhotoPicker photos={photos} onChange={setPhotos} />}
+          {card.kind === 'property' && <PhotoPicker photos={photos} onChange={setPhotos} swap={!!editing} />}
           {/* a property goes up as a post in the feed; in the row of stories too only when the broker asks for it */}
           {card.kind === 'property' && (
             <Toggle
@@ -438,13 +488,30 @@ export default function GreenActions() {
               warn={cardMiss.story && card.asStory && photos.length === 0 ? 'סטורי הוא תמונה. מוסיפים תמונה אחת לפחות, או מכבים את המתג.' : undefined}
             />
           )}
+          {owned ? (
+            <p className="ga-owner-note" data-note="owner">
+              <UserRound aria-hidden /> בעל הנכס: {owned.name}. את הפרטים שלו עורכים בכרטיס הלקוח.
+            </p>
+          ) : (
           <label className="field">
             <span className="field-label">{card.kind === 'property' ? 'שם בעל הנכס' : 'שם הלקוח'} (נשאר אצלכם, לא מתפרסם)</span>
             <input className="input" value={client} onChange={(e) => setClient(e.target.value)} placeholder="לדוגמה: משפחת כהן" />
           </label>
+          )}
+          {editing ? (
+            <div className="ga-edit-foot">
+              <button type="button" className="btn cf-safe" onClick={saveEdit} data-act="save-edit">
+                <Check aria-hidden /> שמירה
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={leave} data-act="cancel-edit">
+                ביטול
+              </button>
+            </div>
+          ) : (
           <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard}>
             הוספה ל-CRM <ArrowLeft />
           </button>
+          )}
         </div>
       </Modal>
 

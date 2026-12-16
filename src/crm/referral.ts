@@ -362,6 +362,19 @@ export const referralActions = {
   mark(id: string, status: 'closed' | 'declined') {
     patch(id, { status })
   },
+  /** prompt 54: deletes a referral, and gives back what puts it in the same place again */
+  remove(id: string) {
+    const at = list.findIndex((x) => x.id === id)
+    if (at < 0) return () => {}
+    const gone = list[at]
+    if (chatId === id) openChat(null)
+    save(list.filter((x) => x.id !== id))
+    return () => {
+      if (list.some((x) => x.id === id)) return
+      save([...list.slice(0, at), gone, ...list.slice(at)])
+      run()
+    }
+  },
   reset() {
     try {
       localStorage.removeItem(KEY)

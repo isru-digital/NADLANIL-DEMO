@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, Handshake, Lock, MessageCircle, X } from 'lucide-react'
+import { ChevronDown, Handshake, Lock, MessageCircle, Trash2, X } from 'lucide-react'
 import { brokerById } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar, EASE } from '../components/ui'
 import { useClients } from './clients'
 import ReferralChat from './ReferralChat'
+import { ConfirmDelete } from './Confirm'
 import { OfferCard, StatusPill, Summary } from './ReferClient'
 import { REFERRAL_NOTE, agoText, agreed, budgetText, openChat, referralActions, roomsText, sideText, useReferrals, whenAnswered } from './referral'
 import type { Referral } from './referral'
@@ -86,6 +87,29 @@ export default function ReferralInbox({ open = false }: { open?: boolean }) {
   )
 }
 
+/** prompt 54: the bin of a referral: a yes first, and "ביטול" in the message puts it back */
+function Bin({ r, name }: { r: Referral; name: string }) {
+  const { toast } = useStore()
+  const [asking, setAsking] = useState(false)
+  const no = useCallback(() => setAsking(false), [])
+  return (
+    <>
+      <button type="button" className="cr-bin" onClick={() => setAsking(true)} aria-label={`מחיקת ${name}`} title="מחיקה" data-act="delete-ref">
+        <Trash2 aria-hidden />
+      </button>
+      <ConfirmDelete
+        name={name}
+        open={asking}
+        onNo={no}
+        onYes={() => {
+          setAsking(false)
+          toast('נמחק', { label: 'ביטול', run: referralActions.remove(r.id) })
+        }}
+      />
+    </>
+  )
+}
+
 /** An offer to me, not answered yet: what the client looks for, and the two answers. No name and no phone. */
 function Offer({ r }: { r: Referral }) {
   const { toast } = useStore()
@@ -99,6 +123,7 @@ function Offer({ r }: { r: Referral }) {
           <small>{agoText(r.at)}</small>
         </span>
         <StatusPill status={r.status} />
+        <Bin r={r} name={`ההפניה מ${b.name}`} />
       </div>
       <OfferCard r={r} from={`הפניה מ${b.name}`} />
       <p className="rfi-locked">
@@ -146,6 +171,7 @@ function Row({ r, clientName }: { r: Referral; clientName?: string }) {
           </small>
         </span>
         <StatusPill status={r.status} />
+        <Bin r={r} name={r.dir === 'out' ? `ההפניה אל ${b.name}` : `ההפניה מ${b.name}`} />
       </div>
       {chat ? (
         <button type="button" className="rfi-chat" onClick={() => openChat(r.id)} data-act="open-ref-chat">

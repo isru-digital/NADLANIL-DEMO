@@ -34,7 +34,20 @@ type State = {
   onboarded: boolean
   builder: BuilderState
   pagePublished: boolean
+  /** prompt 54: the cards the broker deleted from the CRM, so the demo does not put its own examples back */
+  removedCrm: string[]
 }
+
+/**
+ * The posts of mine that came from a CRM card, each with its place in the community. A deleted property takes them
+ * down with it, and "ביטול" puts them back where they were, with their likes and their comments.
+ */
+export type CardPost = { post: CommunityItem; at: number }
+export const postsOfCard = (items: CommunityItem[], id: string): CardPost[] =>
+  items.map((post, at) => ({ post, at })).filter(({ post }) => post.sourceId === id && post.authorId === CURRENT_BROKER_ID)
+
+/** prompt 54: a button inside the message that rises from the bottom ("ביטול" after a delete) */
+export type ToastAction = { label: string; run: () => void }
 
 const STORAGE_KEY = 'brokers-demo-state-v5'
 
@@ -51,6 +64,7 @@ const initial = (): State => ({
   onboarded: false,
   builder: builderDefaults,
   pagePublished: false,
+  removedCrm: [],
 })
 
 /**
@@ -113,6 +127,12 @@ type Store = State & {
   toggleInterested: (itemId: string) => void
   moveCrm: (id: string, status: CrmStatus) => void
   addCrm: (item: CrmItem) => void
+  /** prompt 54: what changed in a card, and the same change on the posts that came from it (when there are any) */
+  updateCrm: (id: string, patch: Partial<CrmItem>, onPost?: (post: CommunityItem) => CommunityItem) => void
+  /** deletes a card; a property goes down from the community too */
+  removeCrm: (id: string) => void
+  /** puts a deleted card back where it was, and the posts that went down with it */
+  restoreCrm: (item: CrmItem, at: number, posts?: CardPost[]) => void
   toggleReminder: (id: string) => void
   addNotice: (notice: Notice) => void
   markNoticesRead: () => void
@@ -122,8 +142,10 @@ type Store = State & {
   setBuilder: (patch: Partial<BuilderState>) => void
   setPagePublished: (v: boolean) => void
   reset: () => void
-  toast: (message: string) => void
+  toast: (message: string, action?: ToastAction) => void
   toastMessage: string | null
+  toastAction: ToastAction | null
+  closeToast: () => void
   matchAlert: MatchAlert | null
   showMatch: (alert: MatchAlert | null) => void
 }
@@ -133,22 +155,32 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [toastAction, setToastAction] = useState<ToastAction | null>(null)
   const [matchAlert, setMatchAlert] = useState<MatchAlert | null>(null)
   const toastTimer = useRef<number>()
+  // a card was just edited: when the browser has no room left, "נשמר" would not be true, so it is said
+  const edited = useRef(false)
+
+  const closeToast = useCallback(() => {
+    window.clearTimeout(toastTimer.current)
+    setToastMessage(null)
+  }, [])
+  const toast = useCallback((message: string, action?: ToastAction) => {
+    setToastMessage(message)
+    setToastAction(action ?? null)
+    window.clearTimeout(toastTimer.current)
+    // with a button in it the message waits longer, so there is time to press it
+    toastTimer.current = window.setTimeout(() => setToastMessage(null), action ? 7000 : 3400)
+  }, [])
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slim(state)))
     } catch {
-      /* ignore */
+      if (edited.current) toast('אין מקום בדפדפן, והשינוי לא נשמר. מסירים תמונה מאחד הנכסים ומנסים שוב.')
     }
-  }, [state])
-
-  const toast = useCallback((message: string) => {
-    setToastMessage(message)
-    window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToastMessage(null), 3400)
-  }, [])
+    edited.current = false
+  }, [state, toast])
 
   const actions = useMemo(
     () => ({
@@ -205,6 +237,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           crm: s.crm.map((it) => (it.id === id ? { ...it, status, updated: 'עודכן עכשיו' } : it)),
         })),
       addCrm: (item: CrmItem) => setState((s) => ({ ...s, crm: [item, ...s.crm] })),
+      updateCrm: (id: string, patch: Partial<CrmItem>, onPost?: (post: CommunityItem) => CommunityItem) => {
+        edited.current = true
+        setState((s) => ({
+          ...s,
+          crm: s.crm.map((it) => (it.id === id ? { ...it, ...patch } : it)),
+          items: onPost ? s.items.map((p) => (p.sourceId === id && p.authorId === CURRENT_BROKER_ID ? onPost(p) : p)) : s.items,
+        }))
+      },
+      removeCrm: (id: string) =>
+        setState((s) => {
+          const down = new Set(s.crm.some((it) => it.id === id && it.kind === 'property') ? postsOfCard(s.items, id).map((p) => p.post.id) : [])
+          return {
+            ...s,
+            crm: s.crm.filter((it) => it.id !== id),
+            items: down.size ? s.items.filter((p) => !down.has(p.id)) : s.items,
+            removedCrm: [...s.removedCrm.filter((x) => x !== id), id],
+          }
+        }),
+      restoreCrm: (item: CrmItem, at: number, posts: CardPost[] = []) =>
+        setState((s) => {
+          if (s.crm.some((it) => it.id === item.id)) return s
+          const items = [...s.items]
+          for (const { post, at: place } of posts) if (!items.some((p) => p.id === post.id)) items.splice(place, 0, post)
+          return { ...s, items, crm: [...s.crm.slice(0, at), item, ...s.crm.slice(at)], removedCrm: s.removedCrm.filter((x) => x !== item.id) }
+        }),
       toggleReminder: (id: string) =>
         setState((s) => ({ ...s, remindersDone: { ...s.remindersDone, [id]: !s.remindersDone[id] } })),
       addNotice: (notice: Notice) => setState((s) => ({ ...s, notices: [notice, ...s.notices] })),
@@ -227,8 +284,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ ...state, ...actions, toast, toastMessage, matchAlert, showMatch: setMatchAlert }),
-    [state, actions, toast, toastMessage, matchAlert],
+    () => ({ ...state, ...actions, toast, toastMessage, toastAction, closeToast, matchAlert, showMatch: setMatchAlert }),
+    [state, actions, toast, toastMessage, toastAction, closeToast, matchAlert],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

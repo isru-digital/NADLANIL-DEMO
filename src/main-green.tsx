@@ -57,6 +57,7 @@ import { clientActions, clientById } from './crm/clients'
 import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
 import { OwnerOfProperty } from './crm/Linked'
+import { CardFrame, CardTools } from './crm/PropertyCard'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
 import ZoneShell from './zone/ZoneShell'
@@ -115,6 +116,8 @@ registerCrm({ Owner: OwnerOfProperty, ownerName: (item) => clientById(item.owner
 registerCrm({ categories: CATEGORIES.map(({ id, label }) => ({ id, label })), categoryOf, kindOf: cardKind, noRooms: (item) => !hasRooms(categoryOf(item), cardKind(item)) })
 // the community's properties have no stages: one list of cards (Itzik 17.11.2026)
 registerCrm({ flatProperties: true })
+// prompt 54: every card one size, with its picture or the logo, and "עריכה" and delete at its foot
+registerCrm({ Frame: CardFrame, Tools: CardTools })
 // the top bar (the view switch with the wallet or the quota), the office member's mark, and the lab in three layers
 registerShell({ bar: MemberBar, badge: MemberBadge, lab: TieredLab })
 // the community under its own name: its name at the top for a community member, no dashboard and two locked lines

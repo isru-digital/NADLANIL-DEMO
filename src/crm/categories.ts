@@ -76,18 +76,19 @@ export const commercialSeedIds = commercialSeed.map((x) => x.id)
  * The shared demo data is not touched. Renders nothing.
  */
 export function CommercialSeed() {
-  const { crm, addCrm } = useStore()
+  const { crm, addCrm, removedCrm } = useStore()
   useEffect(() => {
     // last one first: each is added to the top of the list
     ;[...commercialSeed].reverse().forEach((item) => {
-      if (!crm.some((x) => x.id === item.id) && !adding.has(item.id)) {
+      // one the broker deleted stays deleted (prompt 54)
+      if (!crm.some((x) => x.id === item.id) && !adding.has(item.id) && !removedCrm.includes(item.id)) {
         adding.add(item.id)
         addCrm(item)
       }
     })
     // once they are in, they can be added again after a reset
     commercialSeedIds.forEach((id) => crm.some((x) => x.id === id) && adding.delete(id))
-  }, [crm, addCrm])
+  }, [crm, addCrm, removedCrm])
   return null
 }
 const adding = new Set<string>()

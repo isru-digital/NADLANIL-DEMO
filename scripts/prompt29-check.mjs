@@ -239,8 +239,8 @@ check('code: one shared message for the site (the Toaster in ui.tsx), with its o
 check('code: the green theme sets the message by day and by night, in one place', /html\[data-theme='green'\] \.toast \{[^}]*color: #fff;/.test(tg) && /html\[data-theme='green'\]\[data-mode='night'\] \.toast \{[^}]*color: #0b2a1f;/.test(tg))
 check('code: the list of my properties keeps room under its last row', /\.modal-body\.pk \{\s*padding-bottom: calc\(96px/.test(pk))
 check('code: the words for a property, and the old words for anything else', /post\.property \? 'הנכס הוקפץ לראש הפיד' : 'הפוסט עלה לראש הפיד'/.test(pp))
-const stamp = /toastTimer\.current = window\.setTimeout\(\(\) => setToastMessage\(null\), (\d+)\)/.exec(read('src/store.tsx'))
-check('code: the message goes by itself, after 3 to 5 seconds', !!stamp && +stamp[1] >= 3000 && +stamp[1] <= 5000, stamp?.[1])
+const stamp = /toastTimer\.current = window\.setTimeout\(\(\) => setToastMessage\(null\), action \? (\d+) : (\d+)\)/.exec(read('src/store.tsx'))
+check('code: the message goes by itself after 3 to 5 seconds, and one with a "ביטול" button stays 7', !!stamp && +stamp[2] >= 3000 && +stamp[2] <= 5000 && +stamp[1] === 7000, stamp?.slice(1))
 const BASE = 'e9dfce5'
 const changed = execSync(`git diff --name-only ${BASE} 4d28c58`, { encoding: 'utf8' }).split('\n').filter(Boolean)
 const fresh = execSync(`git diff --name-only --diff-filter=A ${BASE} 4d28c58`, { encoding: 'utf8' }).split('\n').filter(Boolean)

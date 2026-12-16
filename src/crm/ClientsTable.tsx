@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Handshake, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forward, Handshake, Lock, MapPin, Pencil, Phone, Plus, Search, Send, Share2, Sparkles, Star, StickyNote, Trash2, UserRound, Wallet, X } from 'lucide-react'
 import { brokerById, formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -20,6 +20,7 @@ import { fromMatch } from './sendProperty'
 import type { SendProp } from './sendProperty'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import NewClient from './NewClient'
+import { ConfirmDelete } from './Confirm'
 import { AskPhone } from './AskPhone'
 import { PropertyOfClient } from './Linked'
 import { found, hasQuery } from './searchText'
@@ -38,7 +39,7 @@ const money = (cl: { sum: number; type?: ClientType }, rent?: boolean) => (rent 
 
 export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem) => void }) {
   const { isOffice } = useMember()
-  const { crm, toast, addCrm, publishedIds } = useStore()
+  const { crm, toast, addCrm, removeCrm, restoreCrm, publishedIds } = useStore()
   const all = useClients()
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<ClientType[]>([])
@@ -97,6 +98,27 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
   const closePull = useCallback(() => setPulling(false), [])
   const closeRefer = useCallback(() => setReferId(null), [])
   const closeSend = useCallback(() => setSending(null), [])
+  // prompt 54: deleting a client, after a yes; "ביטול" in the message puts them back in their place. A search of the
+  // same client on the shared board (the demo's buyers) goes and comes back together with them
+  const [deleting, setDeleting] = useState<Client | null>(null)
+  const [askDelete, setAskDelete] = useState(false)
+  const keepClient = useCallback(() => setAskDelete(false), [])
+  const removeClient = () => {
+    if (!deleting) return
+    const at = crm.findIndex((x) => x.id === deleting.crmId && x.kind === 'client')
+    const twin = crm[at]
+    setAskDelete(false)
+    setOpenId(null)
+    const back = clientActions.remove(deleting.id)
+    if (twin) removeCrm(twin.id)
+    toast('נמחק', {
+      label: 'ביטול',
+      run: () => {
+        back()
+        if (twin) restoreCrm(twin, at)
+      },
+    })
+  }
   const referring = all.find((x) => x.id === referId) ?? null
 
   const basic = TYPES.filter((t) => !t.office)
@@ -316,8 +338,14 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
       </>
       )}
 
+      {/* it stands before the card, so that closing the two together gives the page its scrolling back */}
+      <ConfirmDelete name={deleting?.name ?? ''} open={askDelete} onNo={keepClient} onYes={removeClient} />
       <Details
         client={open}
+        onDelete={(cl) => {
+          setDeleting(cl)
+          setAskDelete(true)
+        }}
         onClose={closeOpen}
         isOffice={isOffice}
         onMatch={(id) => {
@@ -426,6 +454,7 @@ type DetTab = 'details' | 'search' | 'fits' | 'notes'
 function Details({
   client,
   onClose,
+  onDelete,
   isOffice,
   onMatch,
   onRefer,
@@ -435,6 +464,7 @@ function Details({
 }: {
   client: Client | null
   onClose: () => void
+  onDelete: (cl: Client) => void
   isOffice: boolean
   onMatch: (id: string) => void
   onRefer: (id: string) => void
@@ -503,6 +533,9 @@ function Details({
           <span className="ct-det-last">עדכון אחרון: {lastText(cl.lastDays)}</span>
           <button type="button" className="ct-edit" onClick={() => setEditing(true)} data-act="edit-client">
             <Pencil aria-hidden /> עריכה
+          </button>
+          <button type="button" className="cr-bin" onClick={() => onDelete(cl)} aria-label={`מחיקת ${cl.name}`} title="מחיקה" data-act="delete-client">
+            <Trash2 aria-hidden />
           </button>
         </div>
         <div className="ct-tabs" role="tablist" aria-label="כרטיס הלקוח" data-tabs>

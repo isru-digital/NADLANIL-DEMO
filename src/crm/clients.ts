@@ -138,6 +138,16 @@ export const clientActions = {
     save([c({ about: '', cities: [], rooms: 0, sum: 0, ...p, id, stage: 'new', lastDays: 0, createdDays: 0, touched: Date.now() }), ...list])
     return id
   },
+  /** prompt 54: deletes a client, and gives back what puts them in the same place again */
+  remove(id: string) {
+    const at = list.findIndex((x) => x.id === id)
+    if (at < 0) return () => {}
+    const gone = list[at]
+    save(list.filter((x) => x.id !== id))
+    return () => {
+      if (!list.some((x) => x.id === id)) save([...list.slice(0, at), gone, ...list.slice(at)])
+    }
+  },
   reset() {
     try {
       localStorage.removeItem(KEY)

@@ -2,11 +2,12 @@ import { dealOf } from '../config/deal'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BedDouble, Building, Car, Check, ChevronLeft, ChevronRight, Handshake, Layers, Lock, MapPin, MessageCircle, Phone, Ruler, Tag, UserRoundSearch } from 'lucide-react'
+import { BedDouble, Building, Car, Check, ChevronLeft, ChevronRight, Handshake, Layers, Lock, MapPin, MessageCircle, Pencil, Phone, Ruler, Tag, UserRoundSearch } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { brokerById, brokerPhone, formatPrice } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
 import { useStore } from '../store'
+import { greenUi } from '../green/ui'
 import { nameSlots } from '../config/navExtras'
 import { Avatar, EASE, Modal } from '../components/ui'
 import ChatWindow from './ChatWindow'
@@ -18,6 +19,7 @@ import { coopFits, coopShekels, coopText, monthText, shekels } from '../config/c
 import '../styles/property.css'
 import '../styles/post-form.css'
 import '../styles/crm-15.css'
+import '../styles/crm-edit.css'
 
 /** The price as it is said: an asking price, or a monthly rent. */
 export const priceText = (p: NonNullable<CommunityItem['property']>) => (dealOf(p) === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPrice(p.price))
@@ -249,6 +251,12 @@ export default function PropertyPage() {
 
           {mine ? (
             <div className="pp-mine-wrap">
+              {/* prompt 54: the property's own card in the CRM, opened for editing from its page too */}
+              {own && (
+                <button type="button" className="btn btn-ghost pp-edit" onClick={() => greenUi.open({ kind: 'edit', item: own })} data-act="edit-property">
+                  <Pencil aria-hidden /> עריכה
+                </button>
+              )}
               <p className="pp-mine">
                 {/* prompt 26: on a property for rent the broker has a renter */}
                 <Check /> {rent ? 'זה נכס שלך. מתווך שיש לו שוכר ילחץ "יש לי שוכר לנכס", ותקבל התראה בפעמון.' : 'זה נכס שלך. מתווך שיש לו קונה ילחץ "יש לי קונה לנכס", ותקבל התראה בפעמון.'}

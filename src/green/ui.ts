@@ -1,10 +1,10 @@
-import type { CommunityItem } from '../data/demo'
+import type { CommunityItem, CrmItem } from '../data/demo'
 
 /**
  * The actions the green version makes work in the browser (stage D): a new CRM card, sharing a post, and pasting a
  * message from WhatsApp. Shared screens only ask for one of them to open; the pop-ups live in GreenActions.
  */
-export type GreenAsk = { kind: 'card' } | { kind: 'share'; item: CommunityItem } | { kind: 'whatsapp' }
+export type GreenAsk = { kind: 'card' } | { kind: 'edit'; item: CrmItem } | { kind: 'share'; item: CommunityItem } | { kind: 'whatsapp' }
 
 let open: ((ask: GreenAsk) => void) | null = null
 const watchers = new Set<() => void>()
