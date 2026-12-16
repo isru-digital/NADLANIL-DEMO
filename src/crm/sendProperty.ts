@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
@@ -70,7 +71,7 @@ const firstName = (name: string) => {
 /** The message, as the buyer reads it in WhatsApp. */
 export function messageFor(p: SendProp, cl: Pick<Client, 'name'> | null, link: string, me?: string) {
   const hi = cl && firstName(cl.name) ? `היי ${firstName(cl.name)},` : 'היי,'
-  const where = p.hood ? `${p.city}, ${p.hood}` : p.city
+  const where = addressLine({ hood: p.hood, city: p.city })
   const size = p.rooms ? `${p.rooms} חדרים` : p.sqm ? `${p.sqm} מ"ר` : ''
   return [
     `${hi} יש לי נכס שיכול להתאים לך:`,

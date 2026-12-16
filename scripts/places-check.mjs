@@ -239,7 +239,7 @@ for (const [dev, vp] of DEVICES) {
   p = await picker(page, 'property')
   check(`${dev}: one street and one neighbourhood, two blue chips`, p.chips.join() === `hood:${north},street:אבן גבירול` && p.hood === north, p.chips)
   const seen = await page.evaluate(() => document.querySelector('[data-seen] b')?.textContent.trim())
-  check(`${dev}: "כך יראו המתווכים" follows the list's names`, seen === `תל אביב - ${north}, רחוב אבן גבירול`, seen)
+  check(`${dev}: "כך יראו המתווכים" follows the list's names`, seen === `רחוב אבן גבירול, ${north}, תל אביב`, seen)
   await t.shot(`${dev}-2-two-chips`)
   // X removes; a name by hand
   await page.evaluate(() => document.querySelector('[data-places="property"] [data-chip="street"] [data-act="remove-chip"]').click())

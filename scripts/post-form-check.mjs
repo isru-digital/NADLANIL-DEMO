@@ -393,10 +393,10 @@ for (const [dev, vp] of DEVICES) {
     fields: [!!document.querySelector('.ga [data-places="property"]'), ...['house', 'apt'].map((f) => !!document.querySelector(`.ga [data-f="${f}"]`))],
   }))
   check(`${dev}: a small switch "להציג מספר בניין" next to the address, off by default, a full finger high`, addr.label === 'להציג מספר בניין' && addr.toggle === 'false' && addr.role === 'switch' && addr.h >= 44 && addr.fields.every(Boolean), addr)
-  check(`${dev}: off: "כך יראו המתווכים" shows the city, the neighbourhood and the street, without the number`, addr.seen === 'חיפה - נווה שאנן, רחוב הרצל' && addr.note.includes('מספר הדירה והכתובת המלאה נשמרים רק אצלכם'), addr)
+  check(`${dev}: off: "כך יראו המתווכים" shows the city, the neighbourhood and the street, without the number`, addr.seen === 'רחוב הרצל, נווה שאנן, חיפה' && addr.note.includes('מספר הדירה והכתובת המלאה נשמרים רק אצלכם'), addr)
   await t.click('[data-toggle="house-no"]')
   addr = await page.evaluate(() => ({ toggle: document.querySelector('[data-toggle="house-no"]').getAttribute('aria-checked'), seen: document.querySelector('[data-seen] b').textContent.trim() }))
-  check(`${dev}: on: the building's number joins it; the flat's number never does`, addr.toggle === 'true' && addr.seen === 'חיפה - נווה שאנן, רחוב הרצל 12', addr)
+  check(`${dev}: on: the building's number joins it; the flat's number never does`, addr.toggle === 'true' && addr.seen === 'רחוב הרצל 12, נווה שאנן, חיפה', addr)
   await t.shot(`${dev}-4-address-number-on`)
   await t.click('[data-toggle="house-no"]')
   await page.$eval('.ga [data-f="address"]', (el) => el.scrollIntoView({ block: 'center' }))
@@ -446,7 +446,7 @@ for (const [dev, vp] of DEVICES) {
     const c = [...document.querySelectorAll('.kan-card')].find((x) => x.querySelector('h3')?.textContent.trim() === title)
     return c ? { tag: c.querySelector('.kan-top .tag')?.dataset.kind, cat: c.querySelector('.kan-top .tag')?.dataset.cat, exact: c.querySelector('[data-exact]')?.textContent.replace(/\s+/g, ' ').trim(), note: c.innerText.includes('ממ"ק') } : null
   }, TITLE)
-  check(`${dev}: the CRM card: its tag is the kind, and the broker's own line has the full address with the flat`, card && card.tag === 'פנטהאוז' && card.cat === 'home' && card.exact === 'הרצל 12, דירה 7, נווה שאנן' && card.note, card)
+  check(`${dev}: the CRM card: its tag is the kind, and the broker's own line has the full address with the flat`, card && card.tag === 'פנטהאוז' && card.cat === 'home' && card.exact === 'הרצל 12, דירה 7, נווה שאנן, חיפה' && card.note, card)
   const crmCoop = await page.evaluate((title) => [...document.querySelectorAll('.kan-card')].find((x) => x.querySelector('h3')?.textContent.trim() === title)?.querySelector('.coop-badge')?.textContent.replace(/\s+/g, ' ').trim() ?? null, TITLE)
   check(`${dev}: the CRM card shows "עמלת שת"פ 0.5%"`, crmCoop === 'עמלת שת"פ 0.5%', crmCoop)
   await t.shot(`${dev}-6-crm-card`)
@@ -454,7 +454,7 @@ for (const [dev, vp] of DEVICES) {
   await page.goto(green + '/app/community?topic=coop', { waitUntil: 'networkidle0' })
   await wait(800)
   let post = await myPost(page, TITLE)
-  check(`${dev}: in the feed: the city, the neighbourhood and the street; no building number, no flat`, post && post.place.includes('חיפה - נווה שאנן, רחוב הרצל') && post.street === ', רחוב הרצל' && !/הרצל\s*12/.test(post.text) && !post.text.includes('דירה 7'), post)
+  check(`${dev}: in the feed: the city, the neighbourhood and the street; no building number, no flat`, post && post.place.includes('רחוב הרצל, נווה שאנן, חיפה') && post.street === 'רחוב הרצל' && !/הרצל\s*12/.test(post.text) && !post.text.includes('דירה 7'), post)
   check(`${dev}: the post carries its kind, and "ממ"ק" among what the property has`, post && post.kind === 'פנטהאוז' && post.extras.includes('ממ"ק') && post.extras.includes('ממ"ד'), post)
   await page.evaluate((id) => document.getElementById(`ci-${id}`)?.scrollIntoView({ block: 'center' }), post?.id)
   await wait(400)
@@ -511,7 +511,7 @@ for (const [dev, vp] of DEVICES) {
     group: document.querySelector('.pp-price [data-kind]')?.dataset.group,
     extra: [...document.querySelectorAll('.pp-extra li')].map((l) => l.textContent.trim()),
   }))
-  check(`${dev}: the property's page: the street for everyone, the full address marked as mine alone`, pp.area === 'חיפה - נווה שאנן, רחוב הרצל' && pp.exact === 'הרצל 12, דירה 7, נווה שאנן, חיפה' && pp.exactNote.includes('רק אתם רואים') && pp.exactNote.includes('בלי מספר הבניין'), pp)
+  check(`${dev}: the property's page: the street for everyone, the full address marked as mine alone`, pp.area === 'רחוב הרצל, נווה שאנן, חיפה' && pp.exact === 'הרצל 12, דירה 7, נווה שאנן, חיפה' && pp.exactNote.includes('רק אתם רואים') && pp.exactNote.includes('בלי מספר הבניין'), pp)
   check(`${dev}: the property's page shows the kind and "ממ"ק"`, pp.kind === 'פנטהאוז' && pp.group === 'home' && pp.extra.includes('ממ"ק'), pp)
   const ppCoop = await page.evaluate(() => ({ tag: document.querySelector('.pp-main .coop-badge')?.textContent.replace(/\s+/g, ' ').trim() ?? null, line: document.querySelector('[data-coop-line]')?.textContent.replace(/\s+/g, ' ').trim() ?? null, old: document.body.innerText.includes('חלוקת עמלה') }))
   check(`${dev}: the property's page: the red tag on the main picture, and "עמלת שת"פ 0.5%, בערך 21,000 ₪" in place of "חלוקת עמלה"`, ppCoop.tag === 'עמלת שת"פ 0.5%' && ppCoop.line === 'עמלת שת"פ 0.5%, בערך 21,000 ₪' && !ppCoop.old, ppCoop)
@@ -544,13 +544,13 @@ for (const [dev, vp] of DEVICES) {
   await wait(150)
   await t.click('[data-toggle="house-no"]')
   const seen2 = await page.evaluate(() => document.querySelector('[data-seen] b').textContent.trim())
-  check(`${dev}: a street that already says what it is ("שדרות...") is not called "רחוב" again`, seen2 === 'חיפה - הדר, שדרות הנשיא 40', seen2)
+  check(`${dev}: a street that already says what it is ("שדרות...") is not called "רחוב" again`, seen2 === 'שדרות הנשיא 40, הדר, חיפה', seen2)
   await saveCard(t)
   const OFFICE = 'משרד 120 מ"ר בחיפה'
   await page.goto(green + '/app/community?topic=coop', { waitUntil: 'networkidle0' })
   await wait(800)
   const office = await myPost(page, OFFICE)
-  check(`${dev}: with the switch on, the feed shows the building's number too, and still not the flat`, office && office.street === ', שדרות הנשיא 40' && office.kind === 'משרד' && !office.text.includes('דירה 3'), office)
+  check(`${dev}: with the switch on, the feed shows the building's number too, and still not the flat`, office && office.street === 'שדרות הנשיא 40' && office.kind === 'משרד' && !office.text.includes('דירה 3'), office)
 
   const officeCoop = await page.evaluate((title) => [...document.querySelectorAll('article')].find((a) => a.querySelector('h3')?.textContent.trim() === title)?.querySelector('.coop-badge')?.textContent.replace(/\s+/g, ' ').trim() ?? null, OFFICE)
   check(`${dev}: a commercial property carries its own fee: "עמלת שת"פ 0.75%"`, officeCoop === 'עמלת שת"פ 0.75%', officeCoop)

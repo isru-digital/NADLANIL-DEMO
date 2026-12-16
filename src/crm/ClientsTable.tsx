@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -916,7 +917,7 @@ function Yad2({ open, onClose, onTake }: { open: boolean; onClose: () => void; o
                   <span>
                     <strong>{y.title}</strong>
                     <small>
-                      {y.area} · <span className="num">{y.rooms}</span> חדרים · <span className="num">{y.sqm}</span> מ"ר
+                      {addressLine({ area: y.area, city: y.city })} · <span className="num">{y.rooms}</span> חדרים · <span className="num">{y.sqm}</span> מ"ר
                     </small>
                     <b className="num">{formatPriceShort(y.price)}</b>
                   </span>

@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useEffect } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BedDouble, Lock, MapPin, MessageCircle, Ruler } from 'lucide-react'
@@ -57,7 +58,7 @@ export default function BuyerPage() {
             <li>
               <MapPin aria-hidden />
               <span>מיקום</span>
-              <b>{hood ? `${city}, ${hood}` : city}</b>
+              <b>{addressLine({ hood, city })}</b>
             </li>
             {(rooms || sqm > 0) && (
               <li>

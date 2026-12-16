@@ -41,7 +41,7 @@ import '../styles/post-form.css'
 import '../styles/crm-15.css'
 import { propertyKind } from '../community/match'
 import { searchGroup } from '../config/propertyTypes'
-import { streetOf } from '../community/place'
+import { PlaceLine } from './PlaceLine'
 import { CoopBadge } from './CoopBadge'
 import OfferProperty from '../community/OfferProperty'
 import type { PropCard } from '../community/OfferProperty'
@@ -356,21 +356,6 @@ export default function CommunityCard({
           })()}
           <div className="fb-embed-body">
             <div className="fb-embed-main">
-              <span className="fb-embed-kicker">
-                <MapPin />
-                {/* the city and the neighbourhood, then the street, for every broker in the community; the building's
-                    number only when the broker chose to show it (one run of words, so the comma sits where it should) */}
-                <span className="pf-place">
-                  {item.property.area}
-                  {streetOf(item.property) && <span data-street>, {streetOf(item.property)}</span>}
-                </span>
-                {dealOf(item.property) === 'rent' && <em className="fb-deal">להשכרה</em>}
-                {item.property.renewal && (
-                  <em className="fb-renew" data-renewal>
-                    התחדשות עירונית
-                  </em>
-                )}
-              </span>
               {preview ? (
                 <h3>{item.title}</h3>
               ) : (
@@ -378,6 +363,18 @@ export default function CommunityCard({
                   <h3>{item.title}</h3>
                 </Link>
               )}
+              <span className="fb-embed-kicker">
+                <MapPin />
+                {/* under the title: the street, the neighbourhood, the city, for every broker in the community; the
+                    building's number only when the broker chose to show it */}
+                <PlaceLine property={item.property} city={item.city} />
+                {dealOf(item.property) === 'rent' && <em className="fb-deal">להשכרה</em>}
+                {item.property.renewal && (
+                  <em className="fb-renew" data-renewal>
+                    התחדשות עירונית
+                  </em>
+                )}
+              </span>
               <div className="fb-facts">
                 <span className="fb-kind" data-kind={propertyKind(item.property, item.title).kind}>
                   {propertyKind(item.property, item.title).kind}

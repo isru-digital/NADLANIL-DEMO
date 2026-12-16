@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -327,7 +328,7 @@ export default function Builder() {
                             {p.image && <img src={asset(p.image)} alt="" loading="lazy" />}
                             <span className="pick-main">
                               <strong>{p.title}</strong>
-                              <em>{p.area}</em>
+                              <em>{addressLine({ area: p.area })}</em>
                             </span>
                             <b className="num">{propPriceShort(p)}</b>
                           </button>

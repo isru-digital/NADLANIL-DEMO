@@ -1,3 +1,4 @@
+import { addressLine } from './place'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUp, BedDouble, Check, ChevronLeft, Globe2, Home, MapPin, MessageCircle, Plus, Search, UserRound, UserRoundSearch } from 'lucide-react'
@@ -145,7 +146,7 @@ export function PropertyPicker({ open, onClose }: { open: boolean; onClose: () =
                   <span className="pk-text">
                     <b>{it.title}</b>
                     <small>
-                      <MapPin /> {it.area}
+                      <MapPin /> {addressLine({ area: it.area, hood: it.neighborhood, city: it.city })}
                       {it.rooms && it.rooms !== '-' && (
                         <>
                           {' · '}

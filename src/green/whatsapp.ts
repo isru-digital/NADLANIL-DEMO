@@ -1,3 +1,4 @@
+import { kindTitle } from '../config/propertyTypes'
 import { dealOf } from '../config/deal'
 import { cities } from '../data/demo'
 import { nameKey } from '../config/places'
@@ -205,5 +206,6 @@ export function placeFromText(text: string, city: string, lists: Lists): FoundPl
 export const titleOf = (kind: Parsed['kind'], rooms: number | null, city: string) => {
   const r = rooms ? `${rooms} חדרים` : ''
   const where = city ? ` ב${city}` : ''
-  return kind === 'property' ? `דירת ${r || 'מגורים'}${where}` : `מחפשים ${r || 'דירה'}${where}`
+  // a property's title is written in one place (prompt 57)
+  return kind === 'property' ? kindTitle('home', 'דירה', { rooms, city }) : `מחפשים ${r || 'דירה'}${where}`
 }

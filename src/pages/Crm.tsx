@@ -1,3 +1,4 @@
+import { addressLine, fullAddress } from '../community/place'
 import { dealOf } from '../config/deal'
 import { CoopBadge } from '../components/CoopBadge'
 import { CoopField } from '../green/PriceCoop'
@@ -247,36 +248,22 @@ export default function Crm() {
               )}
             </div>
             <h3>{it.title}</h3>
-            {(it.renewal || it.condition) && (
-              <div className="kan-tags">
-                {it.condition && (
-                  <span className="kan-cond" data-condition={it.condition}>
-                    {it.condition}
-                  </span>
-                )}
-                {it.renewal && (
-                  <span className="kan-renew" data-renewal>
-                    התחדשות עירונית
-                  </span>
-                )}
-              </div>
-            )}
             {it.street && (
               <p className="kan-address" data-exact title="רק אתם רואים את הכתובת המלאה">
                 <Lock />
                 <span>
-                  {it.street}
-                  {it.houseNo && ` ${it.houseNo}`}
-                  {it.aptNo && `, דירה ${it.aptNo}`}
-                  {it.neighborhood && `, ${it.neighborhood}`}
+                  {fullAddress(it)}
                 </span>
               </p>
             )}
             <div className="kan-meta">
-              <span>
-                <MapPin />
-                {it.area}
-              </span>
+              {/* the street's line above already says the neighbourhood and the city */}
+              {!it.street && (
+                <span>
+                  <MapPin />
+                  {addressLine({ area: it.area, hood: isProperty ? it.neighborhood : undefined, city: it.city })}
+                </span>
+              )}
               {(crmSlots.noRooms ? crmSlots.noRooms(it) : it.category && it.category !== 'home') ? (
                 <span>
                   <Ruler />
@@ -297,6 +284,20 @@ export default function Crm() {
                 </>
               )}
             </div>
+            {(it.renewal || it.condition) && (
+              <div className="kan-tags">
+                {it.condition && (
+                  <span className="kan-cond" data-condition={it.condition}>
+                    {it.condition}
+                  </span>
+                )}
+                {it.renewal && (
+                  <span className="kan-renew" data-renewal>
+                    התחדשות עירונית
+                  </span>
+                )}
+              </div>
+            )}
             <div className="kan-price">
               <span>{isProperty ? (dealOf(it) === 'rent' ? 'השכרה' : 'מחיר') : 'תקציב עד'}</span>
               <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>

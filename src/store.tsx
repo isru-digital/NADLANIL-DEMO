@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react'
 import type { TopicId } from './config/topics'
 import { CURRENT_BROKER_ID } from './config'
+import { cityOnce } from './config/propertyTypes'
 import { builderDefaults, canBump, communityItems as seedItems, crmItems as seedCrm, notices as seedNotices } from './data/demo'
 import type { BuilderState, Comment, CommunityItem, CrmItem, CrmStatus, Notice } from './data/demo'
 
@@ -103,12 +104,19 @@ const full = (s: State): State => {
   return { ...s, crm, items: s.items.map((it) => (it.image === FROM_CARD ? { ...it, image: it.sourceId ? photoOf.get(it.sourceId) : undefined } : it)) }
 }
 
+/** prompt 57: a saved automatic title that says its city twice says it once, on the card and on its post */
+const titlesOnce = (s: State): State => ({
+  ...s,
+  crm: s.crm.map((c) => (c.kind === 'property' ? { ...c, title: cityOnce({ title: c.title, city: c.city, group: c.category && (c.category === 'home' ? 'home' : 'business'), kind: c.ptype, rooms: c.rooms, sqm: c.sqm }) ?? c.title } : c)),
+  items: s.items.map((it) => (it.property ? { ...it, title: cityOnce({ title: it.title, city: it.city, group: it.property.group, kind: it.property.kind, rooms: it.property.rooms, sqm: it.property.sqm }) } : it)),
+})
+
 const load = (): State => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const kept = full({ ...initial(), ...(JSON.parse(raw) as Partial<State>) })
-      return { ...kept, items: withSamples(kept.items) }
+      return titlesOnce({ ...kept, items: withSamples(kept.items) })
     }
   } catch {
     /* storage unavailable: start clean */

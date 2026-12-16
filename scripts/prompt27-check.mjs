@@ -188,7 +188,7 @@ for (const dev of [
     p = await picker('property')
     check(`${t}: one neighbourhood and one street, two chips`, p.chips === `hood:${north},street:דיזנגוף`, p.chips)
     const seen = await page.evaluate(() => document.querySelector('[data-seen] b')?.textContent.trim())
-    check(`${t}: "כך יראו המתווכים" says the neighbourhood and the street`, seen === `תל אביב - ${north}, רחוב דיזנגוף`, seen)
+    check(`${t}: "כך יראו המתווכים" says the neighbourhood and the street`, seen === `רחוב דיזנגוף, ${north}, תל אביב`, seen)
     // a street already there: picking a neighbourhood again does not move the box away from it
     await click('[data-places="property"] [data-kind="hood"]')
     await typeIn('property', 'hood', 'בבלי')

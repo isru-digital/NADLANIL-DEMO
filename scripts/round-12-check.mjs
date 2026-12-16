@@ -225,7 +225,7 @@ for (const dev of [
     p = await picker('property')
     check(`${tag}: 3. property form: the chips are in the same order, neighbourhood then street`, p.chips.join() === `hood:${hood},street:דיזנגוף`, p.chips)
     const seenAs = await page.evaluate(() => document.querySelector('[data-seen] b')?.textContent ?? '')
-    check(`${tag}: 3. property form: what the community sees is city, neighbourhood, street`, seenAs.indexOf('תל אביב') === 0 && seenAs.indexOf(hood) > 0 && seenAs.indexOf('דיזנגוף') > seenAs.indexOf(hood), seenAs)
+    check(`${tag}: 3. property form: what the community sees is street, neighbourhood, city`, seenAs.indexOf('דיזנגוף') >= 0 && seenAs.indexOf(hood) > seenAs.indexOf('דיזנגוף') && seenAs.endsWith('תל אביב'), seenAs)
     // another city: what was picked for the first one goes
     if (!(await page.$('.ga [data-city="רמת גן"]'))) await click('.ga [data-act="more-cities"]')
     await click('.ga [data-city="רמת גן"]')

@@ -13,6 +13,7 @@ import { Avatar, EASE, Modal } from '../components/ui'
 import ChatWindow from './ChatWindow'
 import { IconHome } from './KhIcons'
 import { propertyKind } from './match'
+import { PlaceLine } from '../components/PlaceLine'
 import { fullAddress, streetOf } from './place'
 import { CoopBadge } from '../components/CoopBadge'
 import { coopFits, coopShekels, coopText, monthText, shekels } from '../config/coop'
@@ -144,14 +145,10 @@ export default function PropertyPage() {
 
         {/* ----------------------------------------------------------- the details */}
         <section className="pp-info">
-          <span className="pp-area">
-            <MapPin />{' '}
-            <span className="pf-place">
-              {p.area}
-              {street && <span data-street>, {street}</span>}
-            </span>
-          </span>
           <h1>{item.title}</h1>
+          <span className="pp-area">
+            <MapPin /> <PlaceLine property={p} city={item.city} />
+          </span>
           <div className="pp-price">
             {p.price > 0 && <strong className="num">{priceText(p)}</strong>}
             <span className="tag" data-kind={kind.kind} data-group={kind.group}>

@@ -1,3 +1,4 @@
+import { addressLine } from './place'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -153,7 +154,7 @@ export default function ChatWindow({
           {item.image ? <img src={asset(item.image)} alt="" /> : <span className="cw-prop-ph" aria-hidden />}
           <span>
             <b>{item.title}</b>
-            <small>{p.area}</small>
+            <small>{addressLine({ area: p.area, city: item.city })}</small>
             {p.price > 0 && <small className="cw-prop-price num">{priceText(p)}</small>}
           </span>
         </div>
@@ -209,7 +210,7 @@ export default function ChatWindow({
                       <span>
                         <b>{m.card.title}</b>
                         <small>
-                          {m.card.area}
+                          {addressLine({ area: m.card.area })}
                           {m.card.rooms ? ` · ${m.card.rooms} חדרים` : ''}
                         </small>
                         <strong className="num">{m.card.price}</strong>

@@ -214,7 +214,7 @@ for (const [tag, vp] of [
     text: document.querySelector('main')?.innerText.includes(`${street} 12`),
     mine: [...document.querySelectorAll('.fb-prop')].find((c) => c.textContent.includes('נווה שאנן') && c.querySelector('[data-renewal]'))?.querySelector('.fb-embed-kicker')?.textContent,
   }), STREET)
-  check(`${tag}: in the feed: "חיפה - נווה שאנן", the street without its number, and the tag`, !feed.text && /חיפה - נווה שאנן, סמטת הכרמים/.test(feed.mine ?? '') && /התחדשות עירונית/.test(feed.mine ?? ''), feed)
+  check(`${tag}: in the feed: the street without its number, "נווה שאנן, חיפה", and the tag`, !feed.text && /סמטת הכרמים, נווה שאנן, חיפה/.test(feed.mine ?? '') && /התחדשות עירונית/.test(feed.mine ?? ''), feed)
 
   // ---- the feed filter (a tap on the button itself: on a phone the bottom bar was taken for it once the filter grew a
   // "שכונה" row, 22.11.2026; by hand the button is reached as before)
@@ -256,7 +256,7 @@ for (const [tag, vp] of [
   await page.goto(green + '/app/property/p12', { waitUntil: 'networkidle0' })
   await wait(700)
   const other = await page.evaluate(() => ({ nophoto: !!document.querySelector('[data-nophoto]'), exact: !!document.querySelector('[data-exact]'), renewal: !!document.querySelector('.pp [data-renewal]'), area: document.querySelector('.pp-area')?.textContent }))
-  check(`${tag}: another broker's property page: the tag, the city and neighbourhood, no exact address (and its own photos)`, !other.nophoto && !other.exact && other.renewal && /ראשון לציון - רמז/.test(other.area ?? ''), other)
+  check(`${tag}: another broker's property page: the tag, the city and neighbourhood, no exact address (and its own photos)`, !other.nophoto && !other.exact && other.renewal && /רמז, ראשון לציון/.test(other.area ?? ''), other)
   await page.screenshot({ path: `${out}/${tag}-other-property.png` })
 
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { Link } from 'react-router-dom'
 import { Check, ChevronLeft, Clock, Home, Lock, UserRound } from 'lucide-react'
 import { asset } from '../config'
@@ -42,7 +43,7 @@ export function OwnerOfProperty({ item }: { item: CrmItem }) {
 }
 
 export function PropertyOfClient({ item, published, onOpen }: { item: CrmItem; published: boolean; onOpen: () => void }) {
-  const facts = [item.area, item.sqm ? `${item.sqm} מ"ר` : ''].filter(Boolean).join(' · ')
+  const facts = [addressLine({ area: item.area, hood: item.neighborhood, city: item.city }), item.sqm ? `${item.sqm} מ"ר` : ''].filter(Boolean).join(' · ')
   return (
     <Link to={`/app/crm?v=properties&p=${encodeURIComponent(item.id)}`} className="lk" onClick={onOpen} data-property-of={item.id}>
       <span className="lk-ico" aria-hidden>

@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useEffect } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { BadgeCheck, CalendarDays, Lock, MapPin, Users } from 'lucide-react'
@@ -63,7 +64,7 @@ export default function OwnerPage() {
           <div>
             <strong>{v.title}</strong>
             <span>
-              <MapPin /> {v.area || v.city}
+              <MapPin /> {addressLine({ area: v.area, city: v.city })}
             </span>
             <span>
               {v.rooms ? (

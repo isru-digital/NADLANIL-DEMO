@@ -41,7 +41,7 @@ import { RangeSlider } from '../components/RangeSlider'
 import { RENT_LADDER, SALE_LADDER, hasCoop } from '../config/coop'
 import { ShareBanner } from '../community/ShareBanner'
 import { nameKey } from '../config/places'
-import { streetOf } from '../community/place'
+import { addressLine, streetOf } from '../community/place'
 import { Toggle } from '../components/Toggle'
 import { findCities } from '../config/cities'
 import { shrinkPhoto } from '../green/PhotoPicker'
@@ -1567,7 +1567,7 @@ function StoryViewer({
               {(s.title ?? s.body) && <h3>{s.title ?? s.body}</h3>}
               {s.property && (
                 <p className="num">
-                  {[s.property.area, streetOf(s.property), s.property.rooms ? `${s.property.rooms} חדרים` : '', propPriceShort(s.property)].filter(Boolean).join(' · ')}
+                  {[addressLine({ street: streetOf(s.property), area: s.property.area, city: s.city }), s.property.rooms ? `${s.property.rooms} חדרים` : '', propPriceShort(s.property)].filter(Boolean).join(' · ')}
                 </p>
               )}
               {/* a story that is a story only has no post to open */}

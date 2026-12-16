@@ -11,7 +11,7 @@ import { CATEGORIES, commercialExtras } from '../crm/categories'
 import type { PropCategory } from '../crm/categories'
 import { DEFAULT_KIND, KINDS, hasRooms, isKind, kindTitle } from '../config/propertyTypes'
 import { DESC_MAX, cleanDesc, descProblem } from '../config/propDesc'
-import { streetName } from '../community/place'
+import { addressLine, streetOf } from '../community/place'
 import { Toggle } from '../components/Toggle'
 import { CityFind } from '../components/CityFind'
 import { PlacePicker } from '../components/PlacePicker'
@@ -113,7 +113,7 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
   // the CRM card asks for parking as a number, so "חניה" leaves the list of extras there
   const extras = (business ? commercialExtras : allExtras).filter((x) => !(full && property && x === 'חניה'))
   // what every broker in the community will see of the address, as it is being typed
-  const seen = [draft.hood.trim() ? `${draft.city} - ${draft.hood.trim()}` : draft.city, draft.street.trim() ? `${streetName(draft.street)}${draft.showHouseNo && draft.houseNo.trim() ? ` ${draft.houseNo.trim()}` : ''}` : ''].filter(Boolean).join(', ')
+  const seen = addressLine({ street: streetOf({ street: draft.street.trim(), houseNo: draft.showHouseNo ? draft.houseNo.trim() : '' }), hood: draft.hood, city: draft.city })
   const roomsOn = (r: string) => (r === '6+' ? num(draft.rooms) >= 6 : draft.rooms === r)
   return (
     <div className="ga-fields">
@@ -200,7 +200,7 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
         </div>
       )}
 
-      <CityPick city={draft.city} onPick={(city) => set(city === draft.city ? { city } : { city, street: '', hood: '', placeManual: [] })} />
+      <CityPick city={draft.city} onPick={(city) => set(city === draft.city ? { city } : { city, street: '', hood: '', houseNo: '', aptNo: '', placeManual: [] })} />
 
       {/* prompt 32: the WhatsApp window shows the neighbourhood and the street it read, to check or change */}
       {place && !full && (

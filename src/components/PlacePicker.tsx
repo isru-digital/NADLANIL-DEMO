@@ -43,7 +43,7 @@ export function PlacePicker({
   const cities = useMemo(() => given.filter(Boolean), [given.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
   const [kind, setKind] = useState<Kind>('hood')
   const [typed, setTyped] = useState('')
-  const [data, setData] = useState<CityPlaces[]>([])
+  const [loaded, setData] = useState<CityPlaces[]>([])
   // which cities the lists were asked for and have answered: a city with no list says so, and is added by hand
   const [loadedFor, setLoadedFor] = useState('')
   // the locked field was tapped before a city was picked
@@ -51,6 +51,16 @@ export function PlacePicker({
   const [mapOf, setMapOf] = useState<CityPlaces | null>(null)
   const box = useRef<HTMLInputElement>(null)
   const key = cities.join('|')
+  // prompt 57: only the lists of the cities picked now. While the next city's list is on its way, the last city's
+  // streets and neighbourhoods are not offered
+  const data = useMemo(() => loaded.filter((d) => cities.includes(d.city)), [loaded, cities])
+  // a property moved to another city starts again from its neighbourhood, with nothing typed
+  useEffect(() => {
+    if (many) return
+    setTyped('')
+    setKind('hood')
+    setMapOf(null)
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true
     Promise.all(cities.map(loadPlaces)).then((all) => {

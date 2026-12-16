@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useState } from 'react'
 import { BedDouble, Building2, CalendarCheck, Download, FileText, Heart, MapPin, Ruler } from 'lucide-react'
 import { CURRENT_BROKER_ID, PLATFORM_NAME, asset } from '../config'
@@ -86,7 +87,7 @@ export default function FolderView() {
             <div className="folder-prop-body">
               <span className="folder-prop-area">
                 <MapPin />
-                {p.area}
+                {addressLine({ area: p.area })}
               </span>
               <h2>{p.title}</h2>
               <ul className="folder-specs">
@@ -184,7 +185,7 @@ export default function FolderView() {
                 <div>
                   <span className="num">0{i + 1}</span>
                   <strong>{p.title}</strong>
-                  <em>{p.area}</em>
+                  <em>{addressLine({ area: p.area })}</em>
                   <i />
                   <i />
                   <i className="short" />

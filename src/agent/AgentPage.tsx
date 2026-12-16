@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
@@ -521,7 +522,7 @@ function Page({ p }: { p: AgentProfile }) {
                 </div>
                 <h3>{x.title}</h3>
                 <p>
-                  <MapPin /> {x.area}, {x.rooms} חדרים
+                  <MapPin /> {addressLine({ area: x.area })}, {x.rooms} חדרים
                 </p>
               </Reveal>
             ))}

@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { dealOf } from '../config/deal'
 import { ArrowLeft, BedDouble, MapPin, Phone, Quote, Ruler } from 'lucide-react'
 import { PLATFORM_NAME, asset } from '../config'
@@ -137,7 +138,7 @@ export default function LandingTemplate({
                     <h3>{p.title}</h3>
                     <span className="lp-prop-area">
                       <MapPin />
-                      {p.area}
+                      {addressLine({ area: p.area })}
                     </span>
                     <div className="lp-prop-specs">
                       <span>

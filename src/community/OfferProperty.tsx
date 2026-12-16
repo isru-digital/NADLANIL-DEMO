@@ -1,3 +1,4 @@
+import { addressLine } from './place'
 import { dealOf } from '../config/deal'
 import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -73,7 +74,7 @@ export default function OfferProperty({ buyer, open, onClose, onSend }: { buyer:
         <span className="pk-text">
           <b>{post.title}</b>
           <small>
-            <MapPin /> {post.property?.area}
+            <MapPin /> {addressLine({ area: post.property?.area, city: post.city })}
             {post.property?.rooms && (
               <>
                 {' · '}

@@ -1,3 +1,4 @@
+import { addressLine } from '../community/place'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -137,7 +138,7 @@ export function ReportScreen() {
             <img src={asset(sampleFlat.image)} alt="" />
             <div>
               <b>{sampleFlat.title}</b>
-              <small>{sampleFlat.area}</small>
+              <small>{addressLine({ area: sampleFlat.area })}</small>
               <em>לכבוד {sampleFlat.seller}</em>
             </div>
           </div>
@@ -271,7 +272,7 @@ export function PitchScreen() {
         <img className="of-slide-logo" src={asset('brand/nadlanup-ongreen.png')} alt={PLATFORM_NAME} />
         <small>הצעה לשיווק בבלעדיות</small>
         <h3>{item.title}</h3>
-        <p>{item.area}</p>
+        <p>{addressLine({ area: item.area })}</p>
       </div>
     </div>,
     <div className="of-slide" key="price">
@@ -348,7 +349,7 @@ export function PitchScreen() {
                   <span>
                     <b>{p.title}</b>
                     <small>
-                      {p.area} <i /> {formatPriceShort(p.price)}
+                      {addressLine({ area: p.area })} <i /> {formatPriceShort(p.price)}
                     </small>
                   </span>
                 </button>
@@ -495,7 +496,7 @@ export function DealScreen() {
           <small>העסקה</small>
           <b>{sampleFlat.title}</b>
           <span>
-            {sampleFlat.area} <i /> {formatPriceShort(sampleFlat.price)}
+            {addressLine({ area: sampleFlat.area })} <i /> {formatPriceShort(sampleFlat.price)}
           </span>
         </div>
         <div className="of-deal-who">

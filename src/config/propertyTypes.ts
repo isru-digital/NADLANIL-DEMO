@@ -119,6 +119,19 @@ export function kindTitle(group: PropGroup, kind: string, o: { rooms?: number | 
   return `${kind}${rooms ? ` ${rooms}` : ''}${where}`
 }
 
+/**
+ * Prompt 57: the city is said once. A title that is the automatic one with the city written again after it ("דירת 4
+ * חדרים בראשון לציון, ראשון לציון") goes back to the automatic one. Any other title is the broker's own and stays.
+ */
+export function cityOnce(x: { title?: string; city: string; group?: PropGroup | null; kind?: string | null; rooms?: string; sqm?: number }) {
+  const { title, city } = x
+  if (!title || !city || !title.endsWith(city)) return title
+  const { group, kind } = kindOf({ group: x.group, kind: x.kind, title })
+  const o = { rooms: parseFloat(x.rooms ?? '') || null, sqm: x.sqm ?? null, city }
+  const auto = [kindTitle(group, kind, o), kindTitle('home', 'דירה', o)]
+  return auto.find((t) => title.slice(t.length).replace(/[\s,-]+/g, ' ').trim() === city && title.startsWith(t)) ?? title
+}
+
 /** Does a property of this group and kind answer a search for these kinds? An empty search takes every kind of its group. */
 export function kindFits(p: { group: PropGroup; kind: string }, wanted: string[] | undefined, wantedGroup: PropGroup): boolean {
   if (p.group !== wantedGroup) return false
