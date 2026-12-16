@@ -7,6 +7,7 @@ import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME, COMMUNITY_SUB, OFFICE_ONLY } from '../config/community'
 import { DemoTag, EASE, Reveal } from '../components/ui'
 import CommunityBrand from './CommunityBrand'
+import CommunityLine from './CommunityLine'
 import { hasAccess } from '../auth/session'
 import OfficePitch from './OfficePitch'
 import { KhBackdrop, KhCollage, KhNow } from './KhHero'
@@ -83,6 +84,7 @@ export default function CommunityHome() {
           <motion.span className="kh-from" {...rise(2)}>
             מבית <bdi dir="ltr">{PLATFORM_NAME}</bdi>
           </motion.span>
+          <CommunityLine />
           <motion.ul className="kh-sub" aria-label={COMMUNITY_SUB.join(', ')} {...rise(3)}>
             {COMMUNITY_SUB.map((s) => (
               <li key={s}>{s}</li>

@@ -1,0 +1,53 @@
+/* The community's sentence (prompt 55): a small slogan under the name, with a short thin gold line above it, like a
+   signature. No ground and no frame; every colour here is already one of the brand's. */
+.cline {
+  --cline-strong: #0b5a3c;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 1.3vw, 19px);
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--text-dim);
+  text-align: center;
+  animation: cline-in 620ms 280ms var(--ease) both;
+}
+html[data-mode='night'] .cline {
+  --cline-strong: #e8b75a;
+}
+.cline::before {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 1px;
+  margin: 0 auto 10px;
+  background: #d6982a;
+}
+/* each part stays whole: one line where there is room, two on a phone */
+.cline span,
+.cline em {
+  display: inline-block;
+  font-style: normal;
+}
+.cline em {
+  font-weight: 500;
+  color: var(--cline-strong);
+}
+.cline.is-small {
+  font-size: 14px;
+  text-align: start;
+}
+.cline.is-small::before {
+  margin-inline: 0;
+}
+/* only opacity and transform, so nothing around it moves */
+@keyframes cline-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cline {
+    animation: none;
+  }
+}

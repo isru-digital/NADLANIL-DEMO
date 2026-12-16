@@ -7,6 +7,7 @@ import { cities as knownCities } from '../data/demo'
 import { CityFind } from '../components/CityFind'
 import { PlacePicker } from '../components/PlacePicker'
 import CommunityBrand from '../community/CommunityBrand'
+import CommunityLine from '../community/CommunityLine'
 import { call, pending } from './session'
 import '../styles/join-green.css'
 import '../styles/auth.css'
@@ -226,6 +227,7 @@ export default function SignUp() {
           <form ref={form} className="au-card" onSubmit={submit} noValidate>
             <span className="au-kicker">הרשמה לקהילה, בחינם</span>
             <h1>מצטרפים ל{COMMUNITY_NAME}</h1>
+            <CommunityLine small />
             <p className="au-lead">ממלאים את הפרטים, והצוות שלנו מאשר כל מתווך. אחרי האישור מקבלים מייל עם כניסה.</p>
 
             <div className="au-grid">

@@ -10,6 +10,9 @@ export const COMMUNITY_FROM = `מבית ${PLATFORM_NAME}`
 export const COMMUNITY_SUB = ['נכסים', 'קונים', 'שיתופי פעולה']
 export const COMMUNITY_DESC = 'הקהילה החינמית שמחברת בין מתווכים מכל הארץ, לשיתוף נכסים, איתור קונים, התייעצויות ויצירת הזדמנויות עסקיות.'
 
+/** prompt 55: the community's strong sentence, in its two parts (the quiet one, and the one in colour). Word for word. */
+export const COMMUNITY_LINE = ['בוואטסאפ ההודעה שלך נעלמת.', 'אצלנו היא ממשיכה לעבוד בשבילך.'] as const
+
 /** The community's own home: stands for its own address. */
 export const COMMUNITY_HOME = '/kehila'
 export const COMMUNITY_JOIN = '/kehila/join'
