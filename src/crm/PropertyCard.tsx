@@ -6,6 +6,7 @@ import { postsOfCard, useStore } from '../store'
 import { greenUi } from '../green/ui'
 import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
 import { ConfirmDelete } from './Confirm'
+import { LogButton } from './ActivityLog'
 import { postFollows } from './editProperty'
 import '../styles/crm-edit.css'
 
@@ -96,6 +97,7 @@ export function CardTools({ item }: { item: CrmItem }) {
         <Pencil aria-hidden />
         עריכה
       </button>
+      <LogButton where="property" note={item.title} />
       <button type="button" className="cr-bin" onClick={() => setAsking(true)} aria-label={`מחיקת ${item.title}`} title="מחיקה" data-act="delete-property">
         <Trash2 aria-hidden />
       </button>

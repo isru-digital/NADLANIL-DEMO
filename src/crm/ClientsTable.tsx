@@ -24,6 +24,7 @@ import type { SendProp } from './sendProperty'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import NewClient from './NewClient'
 import { ConfirmDelete } from './Confirm'
+import { LogButton } from './ActivityLog'
 import { AskPhone } from './AskPhone'
 import { PropertyOfClient } from './Linked'
 import { found, hasQuery } from './searchText'
@@ -588,6 +589,8 @@ function Details({
             </button>
           </div>
         )}
+        {/* prompt 61: the zone's window, with the kind of client and the city as its note (never the name) */}
+        <LogButton where="client" note={[typeOf(cl.type).one, cl.cities[0]].filter(Boolean).join(', ')} />
         {property && <PropertyOfClient item={property} published={!!published} onOpen={onClose} />}
         {sideOf(cl.type) === 'wants' && outsideMine(cl.cities, myCities) && (
           <button type="button" className="ct-send ct-refer" onClick={() => onRefer(cl.id)} data-act="refer-client">

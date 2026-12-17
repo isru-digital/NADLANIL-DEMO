@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -160,43 +160,9 @@ type Toast = { text: string; undoId?: string; key: number }
  */
 export function ActivityLogger({ className = '' }: { className?: string }) {
   const [open, setOpen] = useState(false)
-  const [details, setDetails] = useState(false)
-  const [tried, setTried] = useState(false)
-  const today = dayKey()
-  const [draft, setDraft] = useState<Draft>({ type: null, date: today, note: '' })
-  const [toast, setToast] = useState<Toast | null>(null)
-  const timer = useRef<number | undefined>(undefined)
   // one function for the whole life of the button: the window keeps its place while a note is typed
   const close = useCallback(() => setOpen(false), [])
-
-  const show = (t: Omit<Toast, 'key'>, ms: number) => {
-    window.clearTimeout(timer.current)
-    setToast({ ...t, key: Date.now() })
-    timer.current = window.setTimeout(() => setToast(null), ms)
-  }
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const start = () => {
-    setDetails(false)
-    setTried(false)
-    setDraft({ type: null, date: dayKey(), note: '' })
-    setOpen(true)
-  }
-  const write = async (type: ActivityType, date: string, note: string) => {
-    const entry = await zoneActions.addActivity({ type, date, note, agentId: CURRENT_BROKER_ID })
-    setOpen(false)
-    if (entry) show({ text: `נרשם: ${TYPES[type].one}`, undoId: entry.id }, UNDO_MS)
-  }
-  const undo = async () => {
-    if (!toast?.undoId) return
-    await zoneActions.removeActivity(toast.undoId)
-    show({ text: 'הרישום בוטל' }, 2500)
-  }
-  const pick = (t: ActivityType) => (details ? setDraft({ ...draft, type: t }) : write(t, dayKey(), ''))
-  const save = () => {
-    setTried(true)
-    if (draftOk(draft, today)) write(draft.type, draft.date, draft.note)
-  }
+  const start = () => setOpen(true)
 
   const label = (
     <>
@@ -214,9 +180,65 @@ export function ActivityLogger({ className = '' }: { className?: string }) {
         </button>,
         document.body,
       )}
+      <ActivitySheet open={open} onClose={close} />
+    </>
+  )
+}
 
-      <Modal open={open} onClose={close} title="רישום פעילות" subtitle={details ? 'בוחרים סוג, מעדכנים פרטים ושומרים.' : 'נגיעה על סוג, וזה נרשם להיום.'}>
+/**
+ * The window of "רישום פעילות" and its short "נרשם" with "ביטול". Prompt 61 (17.12.2026): the same window opens from
+ * the CRM too, and writes through the same `zoneActions.addActivity`, so a record written there is the same record
+ * the zone and its report read. `note` fills the note in advance (the property or the kind of client it was opened
+ * from); a quick tap on a kind keeps it. `quietToast`: the toast's area is put on the page only while it shows.
+ */
+export function ActivitySheet({ open, onClose, note = '', quietToast = false }: { open: boolean; onClose: () => void; note?: string; quietToast?: boolean }) {
+  const [details, setDetails] = useState(false)
+  const [tried, setTried] = useState(false)
+  const today = dayKey()
+  const [draft, setDraft] = useState<Draft>({ type: null, date: today, note })
+  const [toast, setToast] = useState<Toast | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+
+  // every opening starts clean: quick mode, today, and the note it was opened with
+  useLayoutEffect(() => {
+    if (!open) return
+    setDetails(false)
+    setTried(false)
+    setDraft({ type: null, date: dayKey(), note })
+  }, [open, note])
+
+  const show = (t: Omit<Toast, 'key'>, ms: number) => {
+    window.clearTimeout(timer.current)
+    setToast({ ...t, key: Date.now() })
+    timer.current = window.setTimeout(() => setToast(null), ms)
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const write = async (type: ActivityType, date: string, text: string) => {
+    const entry = await zoneActions.addActivity({ type, date, note: text, agentId: CURRENT_BROKER_ID })
+    onClose()
+    if (entry) show({ text: `נרשם: ${TYPES[type].one}`, undoId: entry.id }, UNDO_MS)
+  }
+  const undo = async () => {
+    if (!toast?.undoId) return
+    await zoneActions.removeActivity(toast.undoId)
+    show({ text: 'הרישום בוטל' }, 2500)
+  }
+  const pick = (t: ActivityType) => (details ? setDraft({ ...draft, type: t }) : write(t, dayKey(), draft.note))
+  const save = () => {
+    setTried(true)
+    if (draftOk(draft, today)) write(draft.type, draft.date, draft.note)
+  }
+
+  return (
+    <>
+      <Modal open={open} onClose={onClose} title="רישום פעילות" subtitle={details ? 'בוחרים סוג, מעדכנים פרטים ושומרים.' : 'נגיעה על סוג, וזה נרשם להיום.'}>
         <div className="modal-body ac-sheet" data-log="sheet" data-details={details ? 'on' : 'off'}>
+          {!details && draft.note && (
+            <p className="ac-about" data-log-about>
+              יירשם עם ההערה: <strong>{draft.note}</strong>
+            </p>
+          )}
           <TypeGrid picked={details ? draft.type : undefined} onPick={pick} />
           {!details ? (
             <button type="button" className="ac-more" data-act="log-details" aria-expanded={false} onClick={() => setDetails(true)}>
@@ -233,7 +255,7 @@ export function ActivityLogger({ className = '' }: { className?: string }) {
         </div>
       </Modal>
 
-      {createPortal(
+      {(!quietToast || toast) && createPortal(
         <div className="ac-toast-wrap" aria-live="polite" data-log="toast-area">
           {toast && (
             <div className="ac-toast" key={toast.key} data-toast={toast.undoId ? 'logged' : 'undone'}>

@@ -392,6 +392,7 @@ export default function Crm() {
         )}
       </PageHead>
 
+      {crmSlots.Top && <crmSlots.Top />}
       {table && Clients && <Clients onPublish={(item) => setPublishing({ item, topicId: item.kind === 'property' ? 'coop' : 'seeking' })} />}
       {!table && (
         <>

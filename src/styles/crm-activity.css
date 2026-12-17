@@ -1,0 +1,265 @@
+/* Prompt 61 (17.12.2026): "רישום פעילות" in the CRM. The page's own tokens: the dark green of the site and the gold of
+   the fee's tag and the photo frame (rgb 184 145 63). Nothing new. Short and quiet, like a feed on a phone. */
+
+/* ------------------------------------------------------------ the strip at the top of the CRM */
+.crm-act {
+  display: grid;
+  gap: 8px;
+  margin-block: 4px 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.crm-act-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crm-act-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.crm-act-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: rgb(var(--g) / 0.1);
+  color: var(--gold-soft);
+}
+.crm-act-ico svg {
+  width: 19px;
+  height: 19px;
+}
+.crm-act-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.crm-act-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+.crm-act-row-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgb(184 145 63 / 0.55);
+  color: #9a7428;
+}
+html[data-mode='night'] .crm-act-row-ico {
+  color: #e3c27a;
+}
+.crm-act-row-ico svg {
+  width: 15px;
+  height: 15px;
+}
+.crm-act-row-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.35;
+}
+.crm-act-row-main strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.crm-act-row-main small {
+  overflow: hidden;
+  font-size: 13.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+.crm-act-day {
+  flex: none;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.crm-act-empty {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.crm-act-all {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  text-decoration: none;
+}
+html[data-mode='night'] .crm-act-all {
+  color: var(--gold-hi4);
+}
+.crm-act-all:hover {
+  text-decoration: underline;
+}
+.crm-act-all svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ------------------------------------------------------------ the button, at the top and on a card */
+.crm-log {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 99px;
+  border: 1px solid #086a43;
+  background: #086a43;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fff;
+  touch-action: manipulation;
+}
+.crm-log:hover {
+  background: #064d31;
+}
+.crm-log svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.4;
+}
+.crm-log:focus-visible,
+.crm-act-all:focus-visible,
+.crm-teaser-go:focus-visible {
+  outline: 2px solid rgb(184 145 63);
+  outline-offset: 2px;
+}
+/* on a card it is a quiet second action, beside "עריכה" */
+.crm-log.is-property,
+.crm-log.is-client {
+  border: 1px solid rgb(184 145 63 / 0.7);
+  background: transparent;
+  color: var(--text);
+}
+.crm-log.is-property svg,
+.crm-log.is-client svg {
+  color: #9a7428;
+}
+html[data-mode='night'] .crm-log.is-property svg,
+html[data-mode='night'] .crm-log.is-client svg {
+  color: #e3c27a;
+}
+.crm-log.is-property:hover,
+.crm-log.is-client:hover {
+  background: rgb(184 145 63 / 0.1);
+}
+.cr-tools .crm-log {
+  margin-inline-end: auto;
+}
+.cr-tools .cr-edit + .crm-log {
+  margin-inline-start: 0;
+}
+/* in the client's card: a full row, like the other actions there */
+.crm-log.is-client {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 14px;
+}
+
+/* ------------------------------------------------------------ a community member: closed, with a lock */
+.crm-act.is-locked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crm-act-lock-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.35;
+}
+.crm-act-lock-text strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.crm-act-lock-text small {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.crm-log.is-locked {
+  border: 1px solid rgb(184 145 63 / 0.7);
+  background: transparent;
+  color: var(--text);
+}
+.crm-log.is-locked:hover {
+  background: rgb(184 145 63 / 0.1);
+}
+.crm-teaser {
+  display: grid;
+  gap: 12px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.crm-teaser p {
+  margin: 0;
+}
+.crm-teaser-fee {
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+html[data-mode='night'] .crm-teaser-fee {
+  color: var(--gold-hi4);
+}
+.crm-teaser-go {
+  min-height: 50px;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------ the window: the note it was opened with */
+.ac-about {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(var(--g) / 0.07);
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.ac-about strong {
+  color: var(--text);
+}
+
+@media (max-width: 560px) {
+  .crm-act {
+    padding: 10px 12px;
+  }
+  /* on a phone two records are enough; the report has them all */
+  .crm-act-row:nth-child(n + 3) {
+    display: none;
+  }
+  .crm-act.is-locked .crm-log {
+    padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-log {
+    transition: none;
+  }
+}

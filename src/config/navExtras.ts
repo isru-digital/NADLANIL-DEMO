@@ -130,6 +130,8 @@ export const crmSlots: {
   Tools?: ComponentType<{ item: import('../data/demo').CrmItem }>
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
+  /** prompt 61: a strip under the page's head, in both views (the green version: "רישום פעילות" and the last records) */
+  Top?: ComponentType
 } = {}
 export function registerCrm(slots: typeof crmSlots) {
   Object.assign(crmSlots, slots)
