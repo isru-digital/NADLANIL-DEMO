@@ -80,19 +80,6 @@ const readKind = (key: string) => {
   const [group, kind] = key.split('|') as [PropGroup, string]
   return { group, kind }
 }
-/** the quick ranges beside the two boxes: [what it is called, the least, the most] ("" = no end on that side) */
-const SALE_BANDS: [label: string, min: string, max: string][] = [
-  ['עד 2 מיליון', '', '2000000'],
-  ['2 עד 4 מיליון', '2000000', '4000000'],
-  ['4 עד 7 מיליון', '4000000', '7000000'],
-  ['7 מיליון ומעלה', '7000000', ''],
-]
-const RENT_BANDS: [label: string, min: string, max: string][] = [
-  ['עד 4,000', '', '4000'],
-  ['4,000 עד 6,000', '4000', '6000'],
-  ['6,000 עד 9,000', '6000', '9000'],
-  ['9,000 ומעלה', '9000', ''],
-]
 /** the ladders of the slider above the two boxes: 0 to 100,000,000 ₪ for a price, 0 to 30,000 ₪ for a rent,
     with small steps where the prices are (config/coop.ts). An amount written by hand may be between two rungs. */
 const ROOMS = ['2', '3', '4', '5']
@@ -289,7 +276,8 @@ export default function Community() {
     else if (i === 'win') openComposer('wins')
     else openComposer('posts', i === 'photo')
   }
-  const newProperty = () => (actionSlots.newCard ? actionSlots.newCard() : setPick('property'))
+  // prompt 65: a new property added from the community page goes up to the community as soon as it is saved
+  const newProperty = () => (actionSlots.newCard ? actionSlots.newCard({ publish: true }) : setPick('property'))
   const openComposer = (topicId?: TopicId, photo?: boolean, story?: boolean) =>
     setComposer({ topicId: topicId ?? (topic?.compose ? topic.id : 'posts'), photo, story })
 
@@ -972,7 +960,6 @@ export default function Community() {
 function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'properties' | 'buyers'; filter: Filter; onChange: (f: Filter) => void; count: number; cities: string[]; hoods: { value: string; label: string; city: string }[] }) {
   const set = (patch: Partial<Filter>) => onChange({ ...filter, ...patch })
   const rentNow = filter.deal === 'rent'
-  const bands = rentNow ? RENT_BANDS : SALE_BANDS
   const money = rentNow ? 'שכירות לחודש' : kind === 'buyers' ? 'תקציב' : 'מחיר'
   // what the handles say, short, for a screen reader: "עד 4 מ' ₪", "מ-2 מ' ₪ ומעלה"
   const short = (s: string) => (rentNow ? `${Number(s).toLocaleString('he-IL')} ₪` : formatPriceShort(Number(s)))
@@ -1097,20 +1084,8 @@ function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'pr
             <MoneyInput value={Number(filter.priceMax) || 0} onValue={(n) => set({ priceMax: n ? String(n) : '' })} label={`${money}, עד`} placeholder="הכול" name="price-max" />
           </label>
         </div>
-        {/* the quick ranges are for properties only: in "קונים" the slider and the two boxes are enough
-            (Ofek and Ariel, 26.11.2026) */}
-        {kind === 'properties' && (
-        <div className="flt-bands" role="group" aria-label={`טווחים של ${money}`}>
-          {bands.map(([label, min, max]) => {
-            const on = filter.priceMin === min && filter.priceMax === max
-            return (
-              <button key={label} type="button" aria-pressed={on} data-band={label} onClick={() => set(on ? { priceMin: '', priceMax: '' } : { priceMin: min, priceMax: max })}>
-                {label}
-              </button>
-            )
-          })}
-        </div>
-        )}
+        {/* prompt 65 (17.12.2026): the four quick ranges ("עד 2 מיליון"...) are gone; the slider and the two boxes
+            do it all */}
       </div>
       <div className="flt-deal" role="group" aria-label="מכירה או השכרה">
         {(

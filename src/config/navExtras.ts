@@ -90,7 +90,8 @@ export function registerNames(slots: typeof nameSlots) {
  * and otherwise does what it always did (a note that the demo does not do this).
  */
 export const actionSlots: {
-  newCard?: () => void
+  /** prompt 65: `publish` when it is opened from the community page: the new property goes up there at once */
+  newCard?: (opts?: { publish?: boolean }) => void
   share?: (item: { id: string }) => void
   /** what the folder says after its link is copied, also where the browser has no clipboard */
   copied?: string

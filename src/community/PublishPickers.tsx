@@ -97,7 +97,8 @@ export function PropertyPicker({ open, onClose }: { open: boolean; onClose: () =
   }
   const fresh = () => {
     onClose()
-    if (actionSlots.newCard) actionSlots.newCard()
+    // prompt 65: "נכס חדש" here is saved in the CRM and goes up to the community at once, as the row says
+    if (actionSlots.newCard) actionSlots.newCard({ publish: true })
     else navigate('/app/crm?v=properties')
   }
   return (

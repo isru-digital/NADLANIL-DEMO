@@ -27,6 +27,7 @@ import { topicById } from '../config/topics'
 import { coopFits } from '../config/coop'
 import { DescField, Fields, cardToItem, emptyDraft, missOf, num, showMiss } from './PropertyFields'
 import { MyPostPicker, myPostsForCard, postToDraft } from '../crm/fromMyPost'
+import { postOf } from '../owner/OwnerPublish'
 import type { FromPost } from '../crm/fromMyPost'
 import type { Draft, Miss } from './PropertyFields'
 import '../styles/green-actions.css'
@@ -132,6 +133,8 @@ export default function GreenActions() {
 
   // ---- a property that is already in the CRM, opened in the same form (prompt 54)
   const editing = ask?.kind === 'edit' ? ask.item : null
+  // prompt 65: the new card was opened from the community page
+  const publishNow = ask?.kind === 'card' && !!ask.publish
   const [title, setTitle] = useState('')
   const [leaving, setLeaving] = useState(false)
   const dirty = useRef(false)
@@ -271,6 +274,17 @@ export default function GreenActions() {
     addCrm(item)
     if (fromPost && item.kind === 'property') linkPost(fromPost.id, item.id)
     clearCrmDraft()
+    // prompt 65: opened from the community page, the property goes up there at once, as a share from the CRM would
+    // put it (the post never carries the owner's name, a phone or the private note). Already up (filled from my own
+    // post), it is not put up a second time.
+    if (publishNow && item.kind === 'property' && !fromPost) {
+      const post = postOf(item, me.id)
+      addItem(post, item.id)
+      close()
+      toast('הנכס נשמר ב-CRM ופורסם בקהילה')
+      navigate(`/app/community?topic=coop&item=${post.id}`)
+      return
+    }
     // a client who is looking also joins the clients table (the board holds properties only)
     if (item.kind === 'client') clientActions.add({ name: item.client, type: searchDeal({ budget: item.price }) === 'rent' ? 'renter' : 'buyer', phone: '', about: item.title, cities: [item.city], rooms: Math.round(rooms) || 0, sum: item.price, crmId: item.id })
     close()
@@ -379,7 +393,7 @@ export default function GreenActions() {
       {/* ------------------------------------------------------------ a new CRM card */}
       {/* it stands before the form, so that closing the two together gives the page its scrolling back */}
       <Confirm kind="leave" open={leaving} title="לצאת בלי לשמור?" text="השינויים בנכס לא יישמרו." safe="להמשיך לערוך" go="לצאת בלי לשמור" onSafe={stay} onGo={drop} />
-      <Modal open={ask?.kind === 'card' || !!editing} onClose={editing ? leave : close} title={editing ? 'עריכת נכס' : 'כרטיס חדש ב-CRM'} subtitle={editing ? 'משנים מה שצריך ולוחצים שמירה.' : 'הכרטיס נשמר בלוח שלך.'}>
+      <Modal open={ask?.kind === 'card' || !!editing} onClose={editing ? leave : close} title={editing ? 'עריכת נכס' : 'כרטיס חדש ב-CRM'} subtitle={editing ? 'משנים מה שצריך ולוחצים שמירה.' : publishNow && !fromPost ? 'הכרטיס נשמר בלוח שלך ומתפרסם מיד בקהילה.' : 'הכרטיס נשמר בלוח שלך.'}>
         <div className="modal-body ga" data-form={editing ? 'edit-property' : 'new-property'}>
           {editing ? (
             <label className="field">
@@ -548,8 +562,8 @@ export default function GreenActions() {
               </button>
             </div>
           ) : (
-          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard}>
-            הוספה ל-CRM <ArrowLeft />
+          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard} data-publish={publishNow ? 'now' : undefined}>
+            {publishNow && !fromPost ? 'שמירה ופרסום בקהילה' : 'הוספה ל-CRM'} <ArrowLeft />
           </button>
           )}
         </div>

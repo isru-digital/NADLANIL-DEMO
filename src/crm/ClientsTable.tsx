@@ -28,6 +28,7 @@ import { LogButton } from './ActivityLog'
 import { AskPhone } from './AskPhone'
 import { PropertyOfClient } from './Linked'
 import { found, hasQuery } from './searchText'
+import { knownCities } from '../green/whatsapp'
 import { groupLabel } from '../config/propertyTypes'
 import '../styles/green-actions.css'
 import '../styles/clients.css'
@@ -451,6 +452,17 @@ function Stars({ value, onPick }: { value: number; onPick?: (n: number) => void 
  */
 export const outsideMine = (cities: string[], mine: string[]) => cities.some((c) => !mine.includes(c))
 
+/**
+ * Prompt 65 (17.12.2026): the cities the broker works in. "הערים שלי" when they were saved; otherwise the cities named
+ * in the broker's own profile ("תל אביב ורמת גן"), so a client in my own city is never offered for a referral. Only
+ * when neither says anything is every city another one.
+ */
+export const workCities = (saved: string[]) => {
+  if (saved.length) return saved
+  const area = brokerById(CURRENT_BROKER_ID).area ?? ''
+  return knownCities.filter((c) => area.includes(c))
+}
+
 /** the tabs of the client's card (27.11.2026) */
 type DetTab = 'details' | 'search' | 'fits' | 'notes'
 
@@ -477,7 +489,8 @@ function Details({
   /** the property this seller or landlord was opened with */
   property?: CrmItem
 }) {
-  const { toast, myCities } = useStore()
+  const { toast, myCities: saved } = useStore()
+  const myCities = workCities(saved)
   // keep the last client mounted while the window animates out
   const [last, setLast] = useState<Client | null>(client)
   // an action that needs a phone, waiting for one to be written (23.11.2026: the phone is not a must any more)

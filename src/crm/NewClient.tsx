@@ -18,6 +18,7 @@ import { DescField, Fields, bySize, cardToItem, emptyDraft, missOf, num, showMis
 import type { Draft, Miss } from '../green/PropertyFields'
 import PhotoPicker from '../green/PhotoPicker'
 import '../styles/linked.css'
+import { BudgetSum } from './BudgetSum'
 
 /**
  * A new client. For a buyer or a renter it is a full search, like the property card: buy or rent, a budget from and
@@ -70,8 +71,12 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
   const [sumText, setSumText] = useState('')
   const [roomsText1, setRoomsText1] = useState('')
   const [note, setNote] = useState('')
-  // the sums as they were saved: the scale has fixed steps, so a budget that is not touched keeps its own number
-  const [orig, setOrig] = useState<{ lo: number; hi: number; min?: number; max: number; rent: boolean } | null>(null)
+  // the sums as they were saved, or typed by hand (prompt 65): the scale has fixed steps, so a handle that stands where
+  // that sum put it keeps the sum's own number; moving the handle goes back to the scale's steps
+  const [exactLo, setExactLo] = useState<{ idx: number; sum: number } | null>(null)
+  const [exactHi, setExactHi] = useState<{ idx: number; sum: number } | null>(null)
+  // a short word when a typed sum moved the other one too
+  const [sumNote, setSumNote] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [type, setType] = useState<ClientType>('buyer')
@@ -126,7 +131,9 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
     setSumText('')
     setRoomsText1('')
     setNote('')
-    setOrig(null)
+    setExactLo(null)
+    setExactHi(null)
+    setSumNote('')
     setHome(emptyDraft)
     setPhotos([])
     setMiss({})
@@ -144,7 +151,9 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
     setType(cl.type)
     setErr('')
     setRange([Math.min(low, hiIdx - 1), hiIdx])
-    setOrig(cl.sum > 0 ? { lo: Math.min(low, hiIdx - 1), hi: hiIdx, min: cl.budgetMin, max: cl.sum, rent: isRent } : null)
+    setExactLo(cl.sum > 0 && cl.budgetMin ? { idx: Math.min(low, hiIdx - 1), sum: cl.budgetMin } : null)
+    setExactHi(cl.sum > 0 ? { idx: hiIdx, sum: cl.sum } : null)
+    setSumNote('')
     setCities(cl.cities)
     setAllCities(false)
     setHoods(cl.neighborhoods ?? [])
@@ -170,14 +179,56 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
 
   // buying and renting are two scales: switching sets the budget back to a sensible range of the other
   const pickType = (t: ClientType) => {
-    if ((t === 'renter') !== rent) setRange(t === 'renter' ? [...DEFAULTS.rent] : [...DEFAULTS.sale])
+    if ((t === 'renter') !== rent) {
+      setRange(t === 'renter' ? [...DEFAULTS.rent] : [...DEFAULTS.sale])
+      setExactLo(null)
+      setExactHi(null)
+      setSumNote('')
+    }
     setType(t)
   }
   // a handle that was not moved since the client was opened for editing stands for the sum that was saved
-  const keepMin = !!orig && orig.rent === rent && orig.lo === lo
-  const keepMax = !!orig && orig.rent === rent && orig.hi === hi
-  const sumLo = (keepMin ? orig?.min : undefined) ?? steps[lo]
-  const sumHi = keepMax && orig ? orig.max : steps[hi]
+  const keepMin = !!exactLo && exactLo.idx === lo
+  const keepMax = !!exactHi && exactHi.idx === hi
+  const sumLo = keepMin ? exactLo!.sum : steps[lo]
+  const sumHi = keepMax ? exactHi!.sum : steps[hi]
+  /**
+   * Prompt 65: a sum typed by hand. The handle goes to the closest step of the scale and the sum stays as it was
+   * typed. A "מ-" above "עד" (or an "עד" under "מ-") moves the other one to the same sum, and says so.
+   */
+  const last = steps.length - 1
+  const typeLo = (n: number) => {
+    const idx = Math.min(near(steps, n), last - 1)
+    if (n > sumHi) {
+      const top = Math.max(near(steps, n), idx + 1)
+      setRange([idx, top])
+      setExactLo({ idx, sum: n })
+      setExactHi({ idx: top, sum: n })
+      setSumNote('"מ-" היה גבוה מ"עד", אז גם "עד" עודכן לאותו סכום.')
+      return
+    }
+    const top = Math.max(hi, idx + 1)
+    setRange([idx, top])
+    setExactLo({ idx, sum: n })
+    if (top !== hi) setExactHi(keepMax ? { idx: top, sum: sumHi } : null)
+    setSumNote('')
+  }
+  const typeHi = (n: number) => {
+    const idx = Math.max(near(steps, n), 1)
+    if (n < sumLo) {
+      const low = Math.min(near(steps, n), idx - 1)
+      setRange([low, idx])
+      setExactLo({ idx: low, sum: n })
+      setExactHi({ idx, sum: n })
+      setSumNote('"עד" היה נמוך מ"מ-", אז גם "מ-" עודכן לאותו סכום.')
+      return
+    }
+    const low = Math.min(lo, idx - 1)
+    setRange([low, idx])
+    setExactHi({ idx, sum: n })
+    if (low !== lo) setExactLo(keepMin ? { idx: low, sum: sumLo } : null)
+    setSumNote('')
+  }
   const flip = (list: string[], v: string, set: (l: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -213,7 +264,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
       return
     }
     const allHoods = hoods
-    const min = keepMin ? orig?.min : steps[lo]
+    const min = sumLo
     const max = sumHi
     onAdd({
       name: name.trim(),
@@ -288,21 +339,17 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
               <div className="ct-field" data-f="budget">
                 <span className="ct-label">{rent ? 'שכירות לחודש' : 'תקציב'}</span>
                 <div className="nc-amounts" aria-live="polite">
-                  <span>
-                    <small>מ-</small>
-                    <b className="num" data-budget="min">
-                      {money(sumLo, rent, false)}
-                    </b>
-                  </span>
+                  {/* prompt 65: a tap on a sum opens it for typing */}
+                  <BudgetSum which="min" label={rent ? 'שכירות מינימלית' : 'תקציב מינימלי'} word="מ-" value={sumLo} shown={money(sumLo, rent, false)} onType={typeLo} />
                   <i aria-hidden />
-                  <span>
-                    <small>עד</small>
-                    <b className="num" data-budget="max">
-                      {money(sumHi, rent, !keepMax && hi === steps.length - 1)}
-                    </b>
-                  </span>
+                  <BudgetSum which="max" label={rent ? 'שכירות מקסימלית' : 'תקציב מקסימלי'} word="עד" value={sumHi} shown={money(sumHi, rent, !keepMax && hi === steps.length - 1)} onType={typeHi} />
                   {rent && <em>לחודש</em>}
                 </div>
+                {sumNote && (
+                  <p className="nc-sum-note" role="status" data-sum-note>
+                    {sumNote}
+                  </p>
+                )}
                 <div className="nc-range" style={fill}>
                   <span className="nc-track" aria-hidden>
                     <span className="nc-fill" />
@@ -313,7 +360,10 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                     max={steps.length - 1}
                     step={1}
                     value={lo}
-                    onChange={(e) => setRange([Math.min(Number(e.target.value), hi - 1), hi])}
+                    onChange={(e) => {
+                      setRange([Math.min(Number(e.target.value), hi - 1), hi])
+                      setSumNote('')
+                    }}
                     aria-label={rent ? 'שכירות מינימלית' : 'תקציב מינימלי'}
                     aria-valuetext={money(steps[lo], rent, false)}
                     data-range="min"
@@ -324,7 +374,10 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                     max={steps.length - 1}
                     step={1}
                     value={hi}
-                    onChange={(e) => setRange([lo, Math.max(Number(e.target.value), lo + 1)])}
+                    onChange={(e) => {
+                      setRange([lo, Math.max(Number(e.target.value), lo + 1)])
+                      setSumNote('')
+                    }}
                     aria-label={rent ? 'שכירות מקסימלית' : 'תקציב מקסימלי'}
                     aria-valuetext={money(steps[hi], rent, hi === steps.length - 1)}
                     data-range="max"

@@ -254,7 +254,7 @@ for (const dev of [
     await closeCard()
     const k2 = await referOn('k2')
     await closeCard()
-    check(`${t}: with no cities saved, a buyer has the button`, k1c?.startsWith('העבר למתווך בקהילה'), k1c)
+    check(`${t}: with no cities saved, a buyer in תל אביב (the broker's own profile city, prompt 65) has no button`, k1c === null, k1c)
     check(`${t}: a seller never has it`, k2 === null, k2)
 
     check(`${t}: no page errors`, errors.length === 0, errors)

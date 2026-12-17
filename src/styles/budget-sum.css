@@ -1,0 +1,79 @@
+/* Prompt 65 (17.12.2026): the budget's sums in the client form open for typing. The page's own tokens only. */
+.nc-sum-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: text;
+  touch-action: manipulation;
+}
+.nc-sum-btn svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--text-dim);
+}
+.nc-sum-btn:hover svg {
+  color: var(--text);
+}
+.nc-sum-btn:focus-visible {
+  outline: 2px solid var(--gold-lo2);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+html[data-mode='night'] .nc-sum-btn:focus-visible {
+  outline-color: var(--gold-hi3);
+}
+/* the whole box of a sum answers the tap, not only its digits */
+.nc-amounts > .nc-sum {
+  position: relative;
+  min-height: 44px;
+}
+.nc-sum.is-typing {
+  border-color: rgb(var(--g) / 0.7);
+}
+.nc-sum-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.nc-sum-box input {
+  width: 100%;
+  min-width: 0;
+  max-width: 150px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--gold-lo2);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  direction: ltr;
+  text-align: right;
+  outline: none;
+}
+html[data-mode='night'] .nc-sum-box input {
+  border-bottom-color: var(--gold-hi3);
+}
+.nc-sum-box > span {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+.nc-sum-note {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
