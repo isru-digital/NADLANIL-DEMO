@@ -1,0 +1,176 @@
+/* Prompt 64 (17.12.2026): "למלא ממודעה שפרסמתי ב-NadlanUP". The list of my own posts in the new CRM card. Only the
+   page's own tokens, no new colours. */
+
+/* the third way to fill the card spans the whole row, under the two that were there */
+.ga-fill-from .ga-from-mine {
+  grid-column: 1 / -1;
+}
+
+.fmp-head {
+  display: grid;
+  gap: 2px;
+}
+.fmp-head b {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  color: var(--text);
+}
+.fmp-head span {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.fmp-list {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.fmp-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.fmp-row:hover {
+  border-color: rgb(var(--g) / 0.6);
+  background: rgb(var(--g) / 0.06);
+}
+.fmp-row:focus-visible {
+  outline: 2px solid var(--gold-lo2);
+  outline-offset: 2px;
+}
+html[data-mode='night'] .fmp-row:focus-visible {
+  outline-color: var(--gold-hi3);
+}
+.fmp-row:active {
+  transform: scale(0.99);
+}
+.fmp-thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgb(var(--g) / 0.12);
+  color: var(--gold-soft);
+}
+.fmp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fmp-thumb svg {
+  width: 22px;
+  height: 22px;
+}
+.fmp-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.fmp-text b {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.fmp-text small {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.fmp-text small svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 3px;
+}
+.fmp-text strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.fmp-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgb(var(--g) / 0.45);
+  background: rgb(var(--g) / 0.1);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.fmp-go svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fmp-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.fmp-empty b {
+  display: block;
+  font-size: 14.5px;
+  color: var(--text);
+}
+.fmp-empty svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--gold-soft);
+}
+
+@media (max-width: 420px) {
+  .fmp-row {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .fmp-thumb {
+    width: 56px;
+    height: 52px;
+  }
+  .fmp-go {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fmp-row {
+    transition: none;
+  }
+  .fmp-row:active {
+    transform: none;
+  }
+}

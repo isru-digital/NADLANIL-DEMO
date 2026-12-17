@@ -132,6 +132,8 @@ type Store = State & {
   bumpItem: (id: string) => void
   /** prompt 63: what I changed in a post of my own, from the feed or from the property's page; no one else's post */
   editItem: (id: string, patch: Partial<CommunityItem>) => void
+  /** prompt 64: a post of mine that a new CRM card was filled from now belongs to that card, as if it was shared from it */
+  linkPost: (postId: string, cardId: string) => void
   addComment: (itemId: string, comment: Comment, parentIndex?: number) => void
   clearFresh: () => void
   toggleInterested: (itemId: string) => void
@@ -225,6 +227,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         edited.current = true
         setState((s) => ({ ...s, items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID ? { ...it, ...patch } : it)) }))
       },
+      linkPost: (postId: string, cardId: string) =>
+        setState((s) => {
+          const post = s.items.find((it) => it.id === postId && it.authorId === CURRENT_BROKER_ID)
+          if (!post) return s
+          return { ...s, items: s.items.map((it) => (it.id === postId ? { ...it, sourceId: cardId } : it)), publishedIds: { ...s.publishedIds, [cardId]: post.topicId } }
+        }),
       addComment: (itemId: string, comment: Comment, parentIndex?: number) =>
         setState((s) => ({
           ...s,

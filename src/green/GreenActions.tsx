@@ -26,6 +26,8 @@ import CommunityCard from '../components/CommunityCard'
 import { topicById } from '../config/topics'
 import { coopFits } from '../config/coop'
 import { DescField, Fields, cardToItem, emptyDraft, missOf, num, showMiss } from './PropertyFields'
+import { MyPostPicker, myPostsForCard, postToDraft } from '../crm/fromMyPost'
+import type { FromPost } from '../crm/fromMyPost'
 import type { Draft, Miss } from './PropertyFields'
 import '../styles/green-actions.css'
 import '../styles/post-form.css'
@@ -119,7 +121,7 @@ export const clearCrmDraft = () => {
 const isEmpty = (d: Draft, client: string, photos: string[]) => !client.trim() && !photos.length && JSON.stringify(d) === JSON.stringify(emptyDraft)
 
 export default function GreenActions() {
-  const { addCrm, addItem, updateCrm, toast, items } = useStore()
+  const { addCrm, addItem, updateCrm, toast, items, crm, linkPost } = useStore()
   const navigate = useNavigate()
   const me = brokerById(CURRENT_BROKER_ID)
   const [ask, setAsk] = useState<GreenAsk | null>(null)
@@ -155,6 +157,9 @@ export default function GreenActions() {
   const [adText, setAdText] = useState('')
   const [adOpen, setAdOpen] = useState(false)
   const [adDone, setAdDone] = useState<(ReturnType<typeof adReport> & { rent: boolean; hadPhone: boolean; hadLink: boolean }) | null>(null)
+  // ---- prompt 64: a property I already put up in the community, as the new card
+  const [mineOpen, setMineOpen] = useState(false)
+  const [fromPost, setFromPost] = useState<(FromPost & { id: string }) | null>(null)
   // ---- a message from WhatsApp
   const [wa, setWa] = useState('')
   const [waDraft, setWaDraft] = useState<Draft | null>(null)
@@ -183,6 +188,8 @@ export default function GreenActions() {
     setAdText('')
     setAdOpen(false)
     setAdDone(null)
+    setMineOpen(false)
+    setFromPost(null)
     setWa('')
     setWaDraft(null)
     setWaPhone(false)
@@ -229,12 +236,23 @@ export default function GreenActions() {
     setRestored(false)
     setSavedAt(null)
     setAdDone(null)
+    setFromPost(null)
     setCardMiss({})
+  }
+  const fillFromPost = (post: CommunityItem) => {
+    const got = postToDraft(post)
+    setCard(got.draft)
+    setPhotos(got.photos)
+    setFromPost({ ...got, id: post.id })
+    setAdDone(null)
+    setCardMiss({})
+    setMineOpen(false)
   }
   const fillFromAd = () => {
     const ad = parseYad2(adText)
     setCard(fromAd(ad, adText))
     setAdDone({ ...adReport(ad), rent: ad.deal === 'rent', hadPhone: ad.hadPhone, hadLink: ad.hadLink })
+    setFromPost(null)
     setAdOpen(false)
     setAdText('')
   }
@@ -247,8 +265,11 @@ export default function GreenActions() {
       showMiss(miss)
       return
     }
-    const item = cardToItem(card, client, photos)
+    const made = cardToItem(card, client, photos)
+    // prompt 64: a card filled from my post keeps the post's title, and the post is now the card's own
+    const item = fromPost?.title && card.kind === 'property' ? { ...made, title: fromPost.title } : made
     addCrm(item)
+    if (fromPost && item.kind === 'property') linkPost(fromPost.id, item.id)
     clearCrmDraft()
     // a client who is looking also joins the clients table (the board holds properties only)
     if (item.kind === 'client') clientActions.add({ name: item.client, type: searchDeal({ budget: item.price }) === 'rent' ? 'renter' : 'buyer', phone: '', about: item.title, cities: [item.city], rooms: Math.round(rooms) || 0, sum: item.price, crmId: item.id })
@@ -404,6 +425,8 @@ export default function GreenActions() {
                 </span>
               </div>
             </div>
+          ) : mineOpen ? (
+            <MyPostPicker posts={myPostsForCard(items, crm)} onPick={fillFromPost} onBack={() => setMineOpen(false)} />
           ) : pasting ? (
             <div className="ga-paste">
               <label className="field">
@@ -439,6 +462,18 @@ export default function GreenActions() {
               <button type="button" className="ga-from-wa" onClick={() => setPasting(true)}>
                 <ClipboardPaste /> למלא מהודעת וואטסאפ
               </button>
+              {/* prompt 64: from a property I already put up in the community */}
+              <button type="button" className="ga-from-wa ga-from-mine" onClick={() => setMineOpen(true)} data-act="from-nadlanup">
+                <Home /> למלא ממודעה שפרסמתי ב-NadlanUP
+              </button>
+            </div>
+          )}
+          {fromPost && (
+            <div className="ga-ad-done" role="status" data-post-done>
+              <b>
+                <Check /> מילאנו מהמודעה "{fromPost.title}": {fromPost.filled.join(', ')}
+              </b>
+              <span>בודקים את הפרטים, מוסיפים את פרטי בעל הנכס והערה פנימית (נשארים אצלכם, לא מתפרסמים), ושומרים.</span>
             </div>
           )}
           {adDone && (
@@ -470,9 +505,9 @@ export default function GreenActions() {
               }}
               showProblem={!!cardMiss.desc}
             />}
-          {card.kind === 'property' && (adDone || card.notes || editing) && (
+          {card.kind === 'property' && (adDone || fromPost || card.notes || editing) && (
             <label className="field">
-              <span className="field-label">{editing ? 'הערות (נשארות אצלכם, לא מתפרסמות)' : 'עוד מהמודעה (נשאר אצלכם בכרטיס)'}</span>
+              <span className="field-label">{editing ? 'הערות (נשארות אצלכם, לא מתפרסמות)' : fromPost ? 'הערה פנימית (נשארת אצלכם, לא מתפרסמת)' : 'עוד מהמודעה (נשאר אצלכם בכרטיס)'}</span>
               <textarea className="textarea" rows={4} value={card.notes} onChange={(e) => setCard((c) => ({ ...c, notes: e.target.value }))} placeholder={editing ? 'למשל: מפתח אצל השכנים' : 'קומה, גודל, כניסה ותיאור'} data-f="ad-notes" />
             </label>
           )}
