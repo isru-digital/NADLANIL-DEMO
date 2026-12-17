@@ -2,12 +2,11 @@ import { dealOf } from '../config/deal'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BedDouble, Building, Car, Check, ChevronLeft, ChevronRight, Handshake, Layers, Lock, MapPin, MessageCircle, Pencil, Phone, Ruler, Tag, UserRoundSearch } from 'lucide-react'
+import { BedDouble, Building, Car, Check, ChevronLeft, ChevronRight, Handshake, Layers, Lock, MapPin, MessageCircle, Phone, Ruler, Tag, UserRoundSearch } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { brokerById, brokerPhone, formatPrice } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
 import { useStore } from '../store'
-import { greenUi } from '../green/ui'
 import { nameSlots } from '../config/navExtras'
 import { Avatar, EASE, Modal } from '../components/ui'
 import ChatWindow from './ChatWindow'
@@ -16,6 +15,7 @@ import { propertyKind } from './match'
 import { PlaceLine } from '../components/PlaceLine'
 import { fullAddress, streetOf } from './place'
 import { CoopBadge } from '../components/CoopBadge'
+import { EditMine, PriceUpdated } from './EditMine'
 import { coopFits, coopShekels, coopText, monthText, shekels } from '../config/coop'
 import '../styles/property.css'
 import '../styles/post-form.css'
@@ -159,7 +159,15 @@ export default function PropertyPage() {
                 התחדשות עירונית
               </span>
             )}
+            <PriceUpdated item={item} />
           </div>
+          {/* prompt 63: "עריכה" right under the price, where the broker whose property it is sees it at once. A property
+              from the CRM opens in its card's form (prompt 54); one with no card there edits its post */}
+          {mine && (
+            <div className="pp-edit-row">
+              <EditMine item={item} className="pp-edit" />
+            </div>
+          )}
           {exact && (
             <p className="pp-exact" data-exact>
               <Lock /> <span>הכתובת המלאה: <b>{exact}</b></span>
@@ -248,12 +256,6 @@ export default function PropertyPage() {
 
           {mine ? (
             <div className="pp-mine-wrap">
-              {/* prompt 54: the property's own card in the CRM, opened for editing from its page too */}
-              {own && (
-                <button type="button" className="btn btn-ghost pp-edit" onClick={() => greenUi.open({ kind: 'edit', item: own })} data-act="edit-property">
-                  <Pencil aria-hidden /> עריכה
-                </button>
-              )}
               <p className="pp-mine">
                 {/* prompt 26: on a property for rent the broker has a renter */}
                 <Check /> {rent ? 'זה נכס שלך. מתווך שיש לו שוכר ילחץ "יש לי שוכר לנכס", ותקבל התראה בפעמון.' : 'זה נכס שלך. מתווך שיש לו קונה ילחץ "יש לי קונה לנכס", ותקבל התראה בפעמון.'}

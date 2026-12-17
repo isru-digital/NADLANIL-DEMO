@@ -119,7 +119,7 @@ export const clearCrmDraft = () => {
 const isEmpty = (d: Draft, client: string, photos: string[]) => !client.trim() && !photos.length && JSON.stringify(d) === JSON.stringify(emptyDraft)
 
 export default function GreenActions() {
-  const { addCrm, addItem, updateCrm, toast } = useStore()
+  const { addCrm, addItem, updateCrm, toast, items } = useStore()
   const navigate = useNavigate()
   const me = brokerById(CURRENT_BROKER_ID)
   const [ask, setAsk] = useState<GreenAsk | null>(null)
@@ -211,13 +211,15 @@ export default function GreenActions() {
     setCardMiss(miss ?? {})
     if (miss) return showMiss(miss)
     const patch = editPatch(editing, card, client, photos, titleNow)
+    // prompt 63: a new price on a property that is in the community lifts it, and the broker is told so
+    const repriced = patch.price !== undefined && items.some((p) => p.sourceId === editing.id && p.authorId === CURRENT_BROKER_ID && p.property)
     if (Object.keys(patch).length) {
       updateCrm(editing.id, { ...patch, updated: 'עודכן עכשיו' }, postFollows(editing, patch))
       // the line under the owner's name was written from the property's title: it follows it
       if (owned && patch.title && owned.about.startsWith(`${editing.title}, `)) clientActions.patch(owned.id, { about: owned.about.replace(editing.title, patch.title) })
     }
     close()
-    toast('נשמר')
+    toast(repriced ? 'נשמר. המחיר עודכן והנכס הוקפץ לראש הפיד' : 'נשמר')
   }
   const freshCard = () => {
     clearCrmDraft()

@@ -709,6 +709,11 @@ export type CommunityItem = {
    */
   bumpedAt?: number
   /**
+   * Prompt 63 (17.12.2026): when its writer last changed the property's price by editing it. The card and the property's
+   * page say "עודכן מחיר", and the change lifted the property to the top of the feed.
+   */
+  priceUpdatedAt?: number
+  /**
    * Where it shows (22.11.2026): a post is in the feed only, a story in the row of stories only, unless its writer
    * turned on "להעלות גם כסטורי" / "לפרסם גם כפוסט בפיד". What was published before this had no such choice and
    * stays where it was: in the feed, and in the stories when it has a photo.

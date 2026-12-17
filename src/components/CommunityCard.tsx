@@ -43,6 +43,7 @@ import '../styles/crm-15.css'
 import { propertyKind } from '../community/match'
 import { searchGroup } from '../config/propertyTypes'
 import { PlaceLine } from './PlaceLine'
+import { EditMine, PriceUpdated } from '../community/EditMine'
 import { CoopBadge } from './CoopBadge'
 import OfferProperty from '../community/OfferProperty'
 import type { PropCard } from '../community/OfferProperty'
@@ -254,6 +255,9 @@ export default function CommunityCard({
             )}
             <Globe2 aria-label="גלוי לחברי הקהילה" />
             {mine && !preview && <em className="ci-mine">הפרסום שלך</em>}
+            {/* prompt 63: the writer edits a post of their own right from the feed, beside "הפרסום שלך"; nobody else
+                sees the button */}
+            {mine && !preview && <EditMine item={item} className="ci-edit" />}
           </div>
         </div>
         {!preview && (
@@ -376,6 +380,7 @@ export default function CommunityCard({
                 )}
                 {/* the price in full, in a line of its own right under the title (prompt 56); no price, no line */}
                 {item.property.showPrice !== false && item.property.price > 0 && <strong className="num">{priceText(item.property)}</strong>}
+                {item.property.showPrice !== false && <PriceUpdated item={item} />}
                 {/* no photo to carry the tag: it stands in the line of facts */}
                 {!item.image && <CoopBadge pct={item.property.coopPct} at="line" sample={item.property.sample} deal={dealOf(item.property)} />}
               </div>

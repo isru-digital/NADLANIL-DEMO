@@ -130,6 +130,8 @@ type Store = State & {
   addItem: (item: CommunityItem, sourceId?: string) => void
   /** "הקפצה למעלה" (22.11.2026): my own post goes to the top of the feed, once in two days */
   bumpItem: (id: string) => void
+  /** prompt 63: what I changed in a post of my own, from the feed or from the property's page; no one else's post */
+  editItem: (id: string, patch: Partial<CommunityItem>) => void
   addComment: (itemId: string, comment: Comment, parentIndex?: number) => void
   clearFresh: () => void
   toggleInterested: (itemId: string) => void
@@ -219,6 +221,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...s,
           items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID && canBump(it) ? { ...it, bumpedAt: Date.now() } : it)),
         })),
+      editItem: (id: string, patch: Partial<CommunityItem>) => {
+        edited.current = true
+        setState((s) => ({ ...s, items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID ? { ...it, ...patch } : it)) }))
+      },
       addComment: (itemId: string, comment: Comment, parentIndex?: number) =>
         setState((s) => ({
           ...s,

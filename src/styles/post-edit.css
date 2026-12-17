@@ -1,0 +1,105 @@
+/* Prompt 63 (17.12.2026): "עריכה" on my own post and property, "עודכן מחיר" after a new price, and the street said
+   clearly. Only the page's own tokens: the gold of "הוקפץ", the text colour, the lines. No new colours. */
+
+/* "עריכה": a quiet outlined button, big enough for a thumb */
+.edit-mine {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+.edit-mine svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.edit-mine:hover {
+  border-color: rgb(var(--g) / 0.6);
+  background: rgb(var(--g) / 0.1);
+}
+.edit-mine:focus-visible {
+  outline: 2px solid var(--gold-lo2);
+  outline-offset: 2px;
+}
+html[data-mode='night'] .edit-mine:focus-visible {
+  outline-color: var(--gold-hi3);
+}
+.edit-mine:active {
+  transform: scale(0.97);
+}
+/* in the line under the writer's name, right after "הפרסום שלך" */
+.ci-edit {
+  flex: none;
+  margin-inline-start: 8px;
+  padding: 0 12px;
+  font-size: 13.5px;
+}
+/* on the property's page, right under the price */
+.pp-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* "עודכן מחיר": the gold of "הוקפץ", as a small tag beside the price */
+.price-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border: 1px solid rgb(var(--g) / 0.45);
+  border-radius: 99px;
+  background: rgb(var(--g) / 0.12);
+  color: var(--gold-lo3, var(--gold-lo2));
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.price-new svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+html[data-mode='night'] .price-new {
+  color: var(--gold-hi3);
+}
+
+/* the street, said clearly: in the text colour and a little heavier than the rest of the address */
+.fb-embed-kicker [data-street],
+.pp-area [data-street] {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.post-edit .field-label small {
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.post-edit-miss {
+  display: block;
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-mine {
+    transition: none;
+  }
+  .edit-mine:active {
+    transform: none;
+  }
+}

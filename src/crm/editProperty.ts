@@ -97,8 +97,12 @@ export function postFollows(item: CrmItem, patch: Partial<CrmItem>): (post: Comm
   const me = brokerById(CURRENT_BROKER_ID).id
   const was = postOf(item, me)
   const next = postOf({ ...item, ...patch }, me)
+  // prompt 63: a new price on a property that is in the community is news: the card says "עודכן מחיר" and goes up
+  const repriced = !!was.property && !!next.property && was.property.price !== next.property.price && next.property.price > 0
+  const now = Date.now()
   return (post) => ({
     ...post,
+    ...(repriced && post.property && post.property.price !== next.property!.price ? { priceUpdatedAt: now, bumpedAt: now } : {}),
     city: was.city === next.city ? post.city : next.city,
     title: post.title === was.title ? next.title : post.title,
     desc: was.desc === next.desc ? post.desc : next.desc,
