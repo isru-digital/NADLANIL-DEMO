@@ -8,6 +8,7 @@ import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
 import { ConfirmDelete } from './Confirm'
 import { LogButton } from './ActivityLog'
 import { postFollows } from './editProperty'
+import { BumpButton } from '../community/BumpButton'
 import '../styles/crm-edit.css'
 
 /**
@@ -104,4 +105,15 @@ export function CardTools({ item }: { item: CrmItem }) {
       <ConfirmDelete name={item.title} note={posts.length ? 'הנכס יירד גם מהקהילה' : undefined} open={asking} onNo={no} onYes={remove} />
     </div>
   )
+}
+
+/**
+ * Prompt 62: on a property already in the community, beside "פורסם בקהילה": "הקפצה", or while it waits the countdown
+ * to the next lift. It is the same button as in the community, on the same post, so the two always agree.
+ */
+export function CardBump({ item }: { item: CrmItem }) {
+  const { items } = useStore()
+  const post = postsOfCard(items, item.id).find((p) => p.post.property)?.post
+  if (!post) return null
+  return <BumpButton post={post} className="ci-bump cr-bump" done="הנכס הוקפץ לראש הפיד" />
 }

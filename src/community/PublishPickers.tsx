@@ -1,14 +1,15 @@
 import { addressLine } from './place'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUp, BedDouble, Check, ChevronLeft, Globe2, Home, MapPin, MessageCircle, Plus, Search, UserRound, UserRoundSearch } from 'lucide-react'
+import { BedDouble, Check, ChevronLeft, Globe2, Home, MapPin, MessageCircle, Plus, Search, UserRound, UserRoundSearch } from 'lucide-react'
 import { PlacePicker } from '../components/PlacePicker'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { REFERRAL_TERMS } from '../config/topics'
 import { knownCities } from '../green/whatsapp'
 import { CityFind } from '../components/CityFind'
 import { actionSlots } from '../config/navExtras'
-import { brokerById, bumpReadyAt, canBump, formatPriceShort, roomsLabel, waitWords, propPriceShort } from '../data/demo'
+import { brokerById, formatPriceShort, roomsLabel, propPriceShort } from '../data/demo'
+import { BumpButton } from './BumpButton'
 import type { CommunityItem, CrmItem, SearchSpec } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar, Modal } from '../components/ui'
@@ -77,25 +78,8 @@ export const outsideMyCities = (cities: string[]) => (signedIn && !signedIn.citi
  * from the list itself, once in 24 hours. Pressed before that, it says when it will be possible again.
  */
 function BumpHere({ post }: { post: CommunityItem }) {
-  const { bumpItem, toast } = useStore()
-  const ready = canBump(post)
-  return (
-    <button
-      type="button"
-      className={`pk-bump${ready ? '' : ' is-waiting'}`}
-      aria-disabled={!ready}
-      data-act="bump"
-      data-ready={ready ? '1' : '0'}
-      onClick={() => {
-        if (!ready) return toast(`אפשר להקפיץ שוב ${waitWords(bumpReadyAt(post) - Date.now())}`)
-        bumpItem(post.id)
-        // prompt 29: short and plain, by what was lifted
-        toast(post.property ? 'הנכס הוקפץ לראש הפיד' : 'הפוסט עלה לראש הפיד')
-      }}
-    >
-      <ArrowUp aria-hidden /> הקפצה
-    </button>
-  )
+  // prompt 29: short and plain, by what was lifted. Prompt 62: while it waits, the button counts down to the next lift
+  return <BumpButton post={post} className="pk-bump" done={post.property ? 'הנכס הוקפץ לראש הפיד' : 'הפוסט עלה לראש הפיד'} />
 }
 
 /* ============================================================ my properties */

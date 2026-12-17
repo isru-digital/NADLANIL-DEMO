@@ -1,0 +1,89 @@
+/* ------------------------------------------------------------ prompt 62: the countdown to the next "הקפצה"
+   The waiting button keeps its quiet grey ground (feed.css, offer.css); only its words change to the countdown.
+   The time is in the gold-green of the brand, in even figures, so it reads at a glance and does not jump each minute. */
+.bump-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.bump-clock svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+  color: var(--gold-lo2);
+}
+.bump-clock-words {
+  font-weight: 600;
+}
+.bump-clock-time {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--gold-lo2);
+  unicode-bidi: isolate;
+}
+html[data-mode='night'] .bump-clock svg,
+html[data-mode='night'] .bump-clock-time {
+  color: var(--gold-hi3);
+}
+/* the waiting button may be pressed: it then says when, so it looks like a quiet button and not like dead text */
+.pk-bump.is-waiting,
+.ci-bump.is-waiting {
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ in the CRM card, beside "פורסם בקהילה" */
+.kan-actions .cr-bump {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.kan-actions .cr-bump svg {
+  width: 15px;
+  height: 15px;
+}
+.kan-actions .kan-published {
+  flex: none;
+}
+/* ------------------------------------------------------------ in the list "הנכסים הקיימים שלי"
+   The row is narrow on a phone, so the waiting button stands on two short lines, the words small and the time big:
+   about as wide as "שיתוף", and it never lies over the address or the price. */
+.pk-bump.is-waiting {
+  flex: none;
+  min-width: 0;
+  padding: 5px 12px;
+  border-radius: 14px;
+}
+.pk-bump .bump-clock {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    'words words'
+    'icon time';
+  justify-content: center;
+  align-items: center;
+  gap: 2px 4px;
+  line-height: 1.15;
+}
+.pk-bump .bump-clock-words {
+  grid-area: words;
+  font-size: 11.5px;
+  text-align: center;
+}
+.pk-bump .bump-clock svg {
+  grid-area: icon;
+  justify-self: end;
+  width: 14px;
+  height: 14px;
+}
+.pk-bump .bump-clock-time {
+  grid-area: time;
+  justify-self: start;
+  font-size: 16px;
+}

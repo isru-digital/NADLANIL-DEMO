@@ -315,10 +315,13 @@ export default function Crm() {
             <p className="kan-note">{it.note}</p>
             <div className="kan-actions">
               {publishedTo ? (
-                <Link to={`/app/community?topic=${publishedTo}`} className="tag tag-green kan-published">
-                  <Check />
-                  פורסם בקהילה
-                </Link>
+                <>
+                  <Link to={`/app/community?topic=${publishedTo}`} className="tag tag-green kan-published">
+                    <Check />
+                    פורסם בקהילה
+                  </Link>
+                  {isProperty && crmSlots.Bump && <crmSlots.Bump item={it} />}
+                </>
               ) : (
                 <button
                   className="btn btn-sm kan-publish"

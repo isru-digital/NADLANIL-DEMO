@@ -172,7 +172,7 @@ for (const [label, vp] of DEVICES) {
     check(`${label}: the lift puts the property at the top of the feed`, after.first === 'ci-p14', after.first)
     check(`${label}: and says so, quietly`, after.toast === 'הפוסט עלה לראש הפיד', after.toast)
     check(`${label}: the lift updates the time (it was "${was}", now "פורסם עכשיו"), and the post is marked as lifted`, was !== 'פורסם עכשיו' && after.date === 'פורסם עכשיו' && after.mark === 'הוקפץ', after)
-    check(`${label}: right after a lift the button is grey`, after.ready === '0' && after.disabled === 'true' && after.text === 'הקפצה', after)
+    check(`${label}: right after a lift the button is grey and counts down to the next lift (prompt 62)`, after.ready === '0' && after.disabled === 'true' && /^הקפצה הבאה בעוד\d\d:\d\d$/.test(after.text ?? ''), after)
     await d.click('[data-act="bump"]')
     const again = await d.page.evaluate(() => ({ toast: document.querySelector('.toast')?.textContent.trim(), first: document.querySelector('.ci-list article')?.id }))
     check(`${label}: pressed again, it says when it will be possible`, again.toast === 'אפשר להקפיץ שוב בעוד 24 שעות', again)
@@ -211,7 +211,7 @@ for (const [label, vp] of DEVICES) {
       return { first: document.querySelector('.ci-list article')?.id, text: b?.textContent.trim(), ready: b?.dataset.ready, disabled: b?.getAttribute('aria-disabled') }
     })
     check(`${label}: a property published now is at the top of the feed`, fresh.first === 'ci-p99', fresh.first)
-    check(`${label}: and before 24 hours it cannot be lifted: the button is grey`, fresh.ready === '0' && fresh.disabled === 'true' && fresh.text === 'הקפצה', fresh)
+    check(`${label}: and before 24 hours it cannot be lifted: the button is grey and counts down (prompt 62)`, fresh.ready === '0' && fresh.disabled === 'true' && /^הקפצה הבאה בעוד\d\d:\d\d$/.test(fresh.text ?? ''), fresh)
     const press = await d.page.evaluate(() => {
       const before = JSON.parse(localStorage.getItem('brokers-demo-state-v5')).items.find((x) => x.id === 'p99').bumpedAt ?? null
       document.querySelector('#ci-p99 [data-act="bump"]').click()

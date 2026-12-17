@@ -302,7 +302,7 @@ for (const [device, vp] of DEVICES) {
       const b = r.querySelector('[data-act="bump"]')
       return { text: r.textContent, bump: b.textContent.trim(), ready: b.dataset.ready, h: b.getBoundingClientRect().height, old: /כבר בקהילה/.test(document.querySelector('[data-picker="buyer"]').textContent) }
     })
-    check(`${t}: "הקפצה" is there in place of the "כבר בקהילה" mark`, row.bump === 'הקפצה' && row.old === false && row.h >= 44, row)
+    check(`${t}: "הקפצה" is there in place of the "כבר בקהילה" mark, counting down to the next lift (prompt 62)`, /^הקפצה הבאה בעוד\d\d:\d\d$/.test(row.bump ?? '') && row.old === false && row.h >= 44, row)
     const bumpC = await d.contrast('[data-picker="buyer"] [data-pick="k4"] [data-act="bump"]')
     check(`${t}: "הקפצה" reads (4.5:1 or more)`, bumpC >= 4.5, bumpC)
     await d.shot(name('8-bump-in-list'))

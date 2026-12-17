@@ -27,7 +27,8 @@ import { CURRENT_BROKER_ID } from '../config'
 import { reactionById, reactions, topicReactions } from '../config/reactions'
 import type { ReactionId } from '../config/reactions'
 import { ctaOf, topicById } from '../config/topics'
-import { brokerById, brokers, bumpReadyAt, canBump, formatPrice, postedWords, roomsLabel, waitWords } from '../data/demo'
+import { brokerById, brokers, formatPrice, postedWords, roomsLabel } from '../data/demo'
+import { BumpButton } from '../community/BumpButton'
 import { priceText } from '../community/PropertyPage'
 import type { Comment, CommunityItem } from '../data/demo'
 import { useStore } from '../store'
@@ -62,7 +63,7 @@ export default function CommunityCard({
   /** shown when this post fits something of mine (a saved search or a property) */
   match?: string
 }) {
-  const { liked, react, interested, toggleInterested, toast, addComment, bumpItem } = useStore()
+  const { liked, react, interested, toggleInterested, toast, addComment } = useStore()
   const topic = topicById(item.topicId)
   const author = brokerById(item.authorId)
   const me = brokerById(CURRENT_BROKER_ID)
@@ -135,25 +136,8 @@ export default function CommunityCard({
    */
   // "הקפצה" (27.11.2026): on every post of mine that has this line (a property, a buyer, a referral), once in 24 hours.
   // The button can always be pressed: before the 24 hours are up it says when it will be possible again.
-  const ready = canBump(item)
-  const bump = mine && !preview && (
-    <button
-      type="button"
-      className={`ci-bump${ready ? '' : ' is-waiting'}`}
-      onClick={() => {
-        if (!ready) return toast(`אפשר להקפיץ שוב ${waitWords(bumpReadyAt(item) - Date.now())}`)
-        bumpItem(item.id)
-        toast('הפוסט עלה לראש הפיד')
-      }}
-      aria-disabled={!ready}
-      title={ready ? 'הפוסט יחזור לראש הפיד' : 'אפשר להקפיץ פעם ב-24 שעות'}
-      data-act="bump"
-      data-ready={ready ? '1' : '0'}
-    >
-      <ArrowUp aria-hidden />
-      הקפצה
-    </button>
-  )
+  // prompt 62: while it waits, the button counts down to the next lift ("הקפצה הבאה בעוד 23:59")
+  const bump = mine && !preview && <BumpButton post={item} className="ci-bump" done="הפוסט עלה לראש הפיד" />
 
   const cta = topic.cta && !preview && (
     <div className={`fb-embed-cta${!mine && item.search ? ' has-offer' : ''}`}>
