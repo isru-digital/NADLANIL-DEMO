@@ -76,7 +76,7 @@ for (const [label, vp, phone] of [
   await clickText(page, '.ga-paste .btn', 'למלא מההודעה')
   await wait(500)
   let f = await fields(page)
-  check(`${tag}: the card can be filled from a WhatsApp message (kind, city, rooms, price, extras)`, f?.kind === 'דירה' && f.city === 'פתח תקווה' && f.rooms === '4' && f.price === '2650000' && ['מרפסת שמש', 'מעלית', 'משופצת'].every((x) => f.extras.includes(x)) && f.parking === '1', JSON.stringify(f))
+  check(`${tag}: the card can be filled from a WhatsApp message (kind, city, rooms, price, extras)`, f?.kind === 'דירה' && f.city === 'פתח תקווה' && f.rooms === '4' && f.price === '2650000' && ['מרפסת שמש', 'מעלית'].every((x) => f.extras.includes(x)) && !f.extras.includes('משופצת') && f.parking === '1', JSON.stringify(f))
   await shot('1-new-card')
   // "עמלת שת"פ" is a must since 22.11.2026: its "+" picks 0.5% (post-form-check walks the slider itself)
   await page.evaluate(() => document.querySelector('[data-slider="coop"] [data-step="more"]')?.click())

@@ -111,7 +111,9 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
   const commercial = categories && bySize(draft)
   const business = categories && property && draft.category === 'business'
   // the CRM card asks for parking as a number, so "חניה" leaves the list of extras there
-  const extras = (business ? commercialExtras : allExtras).filter((x) => !(full && property && x === 'חניה'))
+  // prompt 60: "משופצת" is no longer offered for a property (its state is the "מצב הנכס" field). A card that already
+  // has it keeps it: the word stays in draft.extras and is saved as it was, it is only not shown as a choice here.
+  const extras = (business ? commercialExtras : allExtras).filter((x) => !(full && property && x === 'חניה') && !(property && x === 'משופצת'))
   // what every broker in the community will see of the address, as it is being typed
   const seen = addressLine({ street: streetOf({ street: draft.street.trim(), houseNo: draft.showHouseNo ? draft.houseNo.trim() : '' }), hood: draft.hood, city: draft.city })
   const roomsOn = (r: string) => (r === '6+' ? num(draft.rooms) >= 6 : draft.rooms === r)

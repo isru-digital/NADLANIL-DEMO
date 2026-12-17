@@ -373,3 +373,63 @@ html[data-mode='night'] .cr-frame.is-empty {
     transition: none;
   }
 }
+
+/* ------------------------------------------------------------ prompt 60 (17.12.2026): tighter, like a feed on a phone
+   The cards keep one size and the 4 by 3 picture on top; only the air inside them and between them is less.
+   (html[data-theme] in front: crm.css and theme-green.css load after this file and set the same things.) */
+html[data-theme] .kan-flat {
+  gap: 12px;
+}
+html[data-theme] .kan-flat .kan-body {
+  gap: 8px;
+  padding: 12px 14px;
+}
+html[data-theme] .kan-flat .kan-price {
+  padding-top: 8px;
+}
+html[data-theme] .kan-flat .kan-actions {
+  padding-top: 0;
+  margin-top: auto;
+}
+html[data-theme] .kan-flat .sh-card-btn {
+  margin-top: 0;
+}
+html[data-theme] .kan-flat .cr-tools {
+  padding-top: 6px;
+}
+.cr-frame.is-empty::before {
+  inset: 8px;
+  border-radius: 12px;
+}
+.cr-frame.is-empty > .cr-frame-logo {
+  margin-bottom: 26px;
+}
+.cr-add {
+  inset-block-end: 18px;
+}
+@media (max-width: 560px) {
+  html[data-theme] .kan-flat {
+    gap: 10px;
+  }
+  html[data-theme] .kan-flat .kan-card {
+    border-radius: 18px;
+  }
+}
+/* on a wide screen the place takes its own line and the rooms and the size share the next one: two lines on every
+   card, so no card keeps an empty strip above its buttons */
+@media (min-width: 561px) {
+  html[data-theme] .kan-flat .kan-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 14px;
+  }
+  html[data-theme] .kan-flat .kan-meta > span:first-child {
+    flex-basis: 100%;
+  }
+}
+/* the note is one line on the board (the whole note is in "עריכה"): a card with a long note does not make every
+   other card taller with an empty strip */
+html[data-theme] .kan-flat .kan-note {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
