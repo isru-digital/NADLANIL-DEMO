@@ -107,7 +107,7 @@ for (const dev of [
       const budget = k1.lines.find((l) => l.fact === 'budget')?.text ?? ''
       check(`${tag}: a buyer's card shows the name, the type and short lines with icons`, k1.shown && k1.name === 'רון ומיכל ק.' && k1.type === 'קונה' && k1.lines.length >= 3 && k1.lines.every((l) => l.svg), k1)
       check(`${tag}: the city and two neighbourhoods, then "+2 עוד" (of four)`, /תל אביב/.test(where) && where.includes('לב העיר, הצפון הישן') && !where.includes('נווה צדק') && /\+2\s*עוד/.test(where), where)
-      check(`${tag}: rooms with the kind, and the budget`, /3 חדרים/.test(what) && /דירה/.test(what) && /3\.2/.test(budget), { what, budget })
+      check(`${tag}: rooms with the kind, and the budget`, /3 חדרים/.test(what) && /דירה/.test(what) && /3,200,000 ₪/.test(budget), { what, budget })
       check(`${tag}: no line of the card is cut, and the page does not scroll sideways`, k1.lines.every((l) => !l.cut) && over <= 0, { over, cut: k1.lines.filter((l) => l.cut) })
       check(`${tag}: "נכסים מתאימים" stays on the card, at least 44px high`, k1.btnText === 'נכסים מתאימים' && k1.btnH >= 44, k1.btnH)
       check(`${tag}: a seller's card has no buyer lines`, !seller)
@@ -157,7 +157,10 @@ for (const dev of [
     await page.type('.ct-det input.input', 'לבדוק שוב בשבוע הבא')
     await wait(300)
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('nadlanup-clients-v1') ?? '[]').find((c) => c.id === 'k3'))
-    check(`${tag}: what was saved in the stage and the marks stays in the client's data`, kept && kept.stage === 'tour' && kept.tourSet === true && kept.note === 'לבדוק שוב בשבוע הבא', kept && { stage: kept.stage, tourSet: kept.tourSet, note: kept.note })
+    // prompt 59: the note is saved a second after the typing stops, and the list is first written then: read it again
+    await page.waitForFunction((n) => JSON.parse(localStorage.getItem('nadlanup-clients-v1') ?? '[]').find((c) => c.id === 'k3')?.note === n, { timeout: 5000 }, 'לבדוק שוב בשבוע הבא').catch(() => {})
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('nadlanup-clients-v1') ?? '[]').find((c) => c.id === 'k3'))
+    check(`${tag}: what was saved in the stage and the marks stays in the client's data`, saved && saved.stage === 'tour' && saved.tourSet === true && saved.note === 'לבדוק שוב בשבוע הבא', { before: kept?.note, stage: saved?.stage, tourSet: saved?.tourSet, note: saved?.note })
 
     // ------------------------------------------------------------ 3. urban renewal on a renter (k3)
     check(`${tag}: a renter's window has the urban renewal switch, off`, det.renewal === 'false', det)

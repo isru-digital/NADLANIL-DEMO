@@ -192,7 +192,16 @@ for (const dev of devices) {
   // ------------------------------------------------------------ handing my client to another broker
   await click('.ct-table tr[data-id="k1"] .ct-name button')
   const referBtn = await page.evaluate(() => document.querySelector('[data-act="refer-client"]')?.textContent.trim() ?? '')
-  check(`${d}: a buyer's window has "העבר למתווך בקהילה"`, referBtn.startsWith('העבר למתווך בקהילה'), referBtn)
+  check(`${d}: a buyer who looks in my own city has no "העבר למתווך בקהילה" (prompt 65)`, referBtn === '' && !!(await page.$('.ct-det')), referBtn)
+  // the referral itself is for a client outside my cities: from here on the broker works in אילת only
+  await page.evaluate(() => {
+    const k = 'brokers-demo-state-v5'
+    localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), myCities: ['אילת'] }))
+  })
+  await page.goto(green + '/app/crm', { waitUntil: 'load' })
+  await click('.ct-table tr[data-id="k1"] .ct-name button')
+  const referOut = await page.evaluate(() => document.querySelector('[data-act="refer-client"]')?.textContent.trim() ?? '')
+  check(`${d}: a buyer outside my cities has "העבר למתווך בקהילה"`, referOut.startsWith('העבר למתווך בקהילה'), referOut)
   await click('[data-act="refer-client"]')
   await page.waitForSelector('[data-sheet="refer"]', { visible: true, timeout: 5000 }).catch(() => {})
   st = await page.evaluate(() => ({

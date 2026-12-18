@@ -139,7 +139,7 @@ for (const dev of [
     // ================================================================ 2. no quick price buttons for buyers
     const bandsHere = () => page.evaluate(() => ({ bands: [...document.querySelectorAll('.flt-bands button')].map((b) => b.textContent.trim()), slider: !!document.querySelector('[data-filter="price"] input[type="range"], [data-filter="price"] [role="slider"]'), min: !!document.querySelector('[data-f="price-min"]'), max: !!document.querySelector('[data-f="price-max"]'), words: document.querySelector('[data-filters]')?.textContent ?? '' }))
     st = await bandsHere()
-    check(`${tag}: 2. the properties' tab keeps its quick ranges`, st.bands.join() === BANDS.join() && st.slider && st.min && st.max, st.bands)
+    check(`${tag}: 2. the properties' tab has no quick price buttons either (prompt 65), the slider and the two boxes stay`, st.bands.length === 0 && st.slider && st.min && st.max, st.bands)
     await go('/app/community?topic=seeking', 1900)
     st = await bandsHere()
     check(`${tag}: 2. the buyers' tab has no quick price buttons`, st.bands.length === 0 && BANDS.every((b) => !st.words.includes(b)), st.bands)

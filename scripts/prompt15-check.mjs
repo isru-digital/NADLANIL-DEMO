@@ -318,7 +318,7 @@ for (const dev of [
       edit: document.querySelector('.ct-det [data-act="edit-client"]')?.textContent.trim(),
       editH: Math.round(document.querySelector('.ct-det [data-act="edit-client"]')?.getBoundingClientRect().height ?? 0),
     }))
-    check(`${t}: the card opens on "פרטים": the phone, "שליחה ללקוח" and the referral, and nothing of the other tabs`, JSON.stringify(first.on) === JSON.stringify(['details']) && first.panel === 'details' && det.phone === '050-555-0101' && det.send && det.refer && !det.summary && !det.note, { first, det })
+    check(`${t}: the card opens on "פרטים": the phone, "שליחה ללקוח", no referral for a client in my own city (prompt 65), and nothing of the other tabs`, JSON.stringify(first.on) === JSON.stringify(['details']) && first.panel === 'details' && det.phone === '050-555-0101' && det.send && !det.refer && !det.summary && !det.note, { first, det })
     check(`${t}: the head keeps the kind of client and an "עריכה" button, 44px high`, det.type === 'קונה' && det.edit === 'עריכה' && det.editH >= 44, det)
     const selC = await contrastOf(page, '.ct-det [role="tab"][aria-selected="true"]')
     const restC = await contrastOf(page, '.ct-det [role="tab"][aria-selected="false"]')
@@ -355,7 +355,10 @@ for (const dev of [
     await write('.ct-det input.input', 'לחזור אחרי החג')
     await wait(300)
     const noted = await clientOf('k1')
-    check(`${t}: "הערות" holds the note, and it is saved while typing (the cursor stays in the box)`, noteOn.on === 'notes' && noteOn.input && noteOn.h >= 44 && noted?.note === 'לחזור אחרי החג' && (await page.evaluate(() => document.activeElement?.matches('.ct-det input.input'))), { noteOn, note: noted?.note })
+    // prompt 59: the note is saved a second after the typing stops
+    await page.waitForFunction((n) => JSON.parse(localStorage.getItem('nadlanup-clients-v1') ?? '[]').find((c) => c.id === 'k1')?.note === n, { timeout: 5000 }, 'לחזור אחרי החג').catch(() => {})
+    const noteKept = (await clientOf('k1'))?.note
+    check(`${t}: "הערות" holds the note, and it is saved while typing (the cursor stays in the box)`, noteOn.on === 'notes' && noteOn.input && noteOn.h >= 44 && noteKept === 'לחזור אחרי החג' && (await page.evaluate(() => document.activeElement?.matches('.ct-det input.input'))), { noteOn, before: noted?.note, note: noteKept })
     check(`${t}: the tab stays where it was while the note is typed`, (await tabOn()).panel === 'notes')
 
     // the arrows of the keyboard walk the tabs (Hebrew: the left arrow is the next tab)
@@ -392,7 +395,7 @@ for (const dev of [
         add: !!document.querySelector('[data-act="add-client"]'),
       }
     })
-    check(`${t}: "עריכה" opens "עריכת לקוח", filled with the client: name, phone, kind, city, kind of property, budget and note`, form.title === 'עריכת לקוח' && form.name === 'רון ומיכל ק.' && form.phone === '050-555-0101' && form.type === 'buyer' && form.cities.includes('תל אביב') && JSON.stringify(form.kinds) === JSON.stringify(['דירה']) && /3\.2/.test(form.max ?? '') && form.note === 'לחזור אחרי החג', form)
+    check(`${t}: "עריכה" opens "עריכת לקוח", filled with the client: name, phone, kind, city, kind of property, budget and note`, form.title === 'עריכת לקוח' && form.name === 'רון ומיכל ק.' && form.phone === '050-555-0101' && form.type === 'buyer' && form.cities.includes('תל אביב') && JSON.stringify(form.kinds) === JSON.stringify(['דירה']) && form.max === '3,200,000 ₪' && form.note === 'לחזור אחרי החג', form)
     check(`${t}: its button says "שמירת השינויים" (not "הוספת הלקוח")`, form.save === 'שמירת השינויים' && !form.add, form)
     await shot('8-client-edit')
 
@@ -455,7 +458,7 @@ for (const dev of [
     await tab('search')
     const sAbout = await page.evaluate(() => ({ about: document.querySelector('.ct-det [data-about]')?.innerText.replace(/\s+/g, ' ') ?? '', renewal: !!document.querySelector('.ct-det [data-f="client-renewal"]') }))
     check(`${t}: a seller's card has no "קונים מתאימים" button at its foot`, await page.evaluate(() => !!document.querySelector('.ct-det-foot') && !document.querySelector('.ct-det-foot [data-act="match"]') && !/מתאימים/.test(document.querySelector('.ct-det-foot').textContent)))
-    check(`${t}: a seller's card: פרטים, על הנכס, קונים מתאימים, הערות; "על הנכס" says what there is, with no renewal switch`, JSON.stringify(sTabs) === JSON.stringify(['פרטים', 'על הנכס', 'קונים מתאימים', 'הערות']) && /גבעתיים/.test(sAbout.about) && /3\.65/.test(sAbout.about) && !sAbout.renewal, { sTabs, sAbout })
+    check(`${t}: a seller's card: פרטים, על הנכס, קונים מתאימים, הערות; "על הנכס" says what there is, with no renewal switch`, JSON.stringify(sTabs) === JSON.stringify(['פרטים', 'על הנכס', 'קונים מתאימים', 'הערות']) && /גבעתיים/.test(sAbout.about) && /3,650,000 ₪/.test(sAbout.about) && !sAbout.renewal, { sTabs, sAbout })
     await click('.ct-det [data-act="edit-client"]')
     await page.waitForSelector('[data-form="edit-client"]', { visible: true, timeout: 8000 })
     await wait(450)

@@ -144,7 +144,7 @@ for (const [t, vp, mode] of [
   )
   await go('/app/crm?v=properties', 1400)
   const board = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.kan-card')].map((c) => [c.querySelector('h3').textContent, c.querySelector('.kan-price').innerText.replace(/\s+/g, ' ')])))
-  check(`${t}: an old card with no mark keeps the 60,000 rule: 5,200 is a rent by the month, 2,200,000 a sale`, /5,200 ₪ לחודש/.test(board['ישן בשכירות'] ?? '') && /2\.2 מ/.test(board['ישן במכירה'] ?? '') && !/לחודש/.test(board['ישן במכירה'] ?? ''), board)
+  check(`${t}: an old card with no mark keeps the 60,000 rule: 5,200 is a rent by the month, 2,200,000 a sale`, /5,200 ₪ לחודש/.test(board['ישן בשכירות'] ?? '') && /2,200,000 ₪/.test(board['ישן במכירה'] ?? '') && !/לחודש/.test(board['ישן במכירה'] ?? ''), board)
   const s1 = await state()
   const kept = s1.crm.filter((c) => c.id.startsWith('old-'))
   check(`${t}: what was saved in the browser stays, and the old cards are not rewritten`, kept.length === 2 && kept.every((c) => !c.deal) && s1.crm.length === (s0.crm?.length ?? 0) + 2, [kept, s1.crm.length, s0.crm?.length])

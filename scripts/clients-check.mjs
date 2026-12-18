@@ -75,7 +75,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} the office's fields are marked "זמין במשרד NadlanUP", with the way to the office`, st.office.includes('זמין במשרד NadlanUP') && st.office.includes('דירוג') && st.office.includes('פולואפ') && st.office.includes('תאריך יצירה') && st.office.includes('בדיקת התאמה למשרד') && !st.office.includes('שדרג'), st.office)
   let r = await rows(page)
   check(`${d} eleven clients, none of the office's types`, r.length === 11 && r.every((x) => ['buyer', 'seller', 'renter', 'landlord'].includes(x.type)), `${r.length}`)
-  check(`${d} the button follows the type`, r.every((x) => x.btn === (x.type === 'buyer' || x.type === 'renter' ? 'נכסים מתאימים' : 'קונים מתאימים')), JSON.stringify(r.map((x) => [x.kind, x.btn])))
+  check(`${d} the button follows the type`, r.every((x) => x.btn === (x.type === 'buyer' || x.type === 'renter' ? 'נכסים מתאימים' : x.type === 'landlord' ? 'שוכרים מתאימים' : 'קונים מתאימים')), JSON.stringify(r.map((x) => [x.kind, x.btn])))
   check(`${d} sorted by the last update, newest first`, r[0].id === 'k1' && r.at(-1).id === 'k11', r.map((x) => x.id).join())
   check(`${d} nothing scrolls sideways`, (await overflow(page)) <= 1)
   if (phone) {

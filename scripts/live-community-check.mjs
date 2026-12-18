@@ -108,12 +108,23 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} properties: 5 rooms and up, up to 2 million: Beer Sheva only`, c.n === 1 && written === '2,000,000' && (await page.evaluate(() => document.querySelector('.ci .fb-city').textContent.trim())) === 'באר שבע', JSON.stringify({ ...c, written }))
   await shot('2-properties-filter', '.flt')
   // a quick range: the two boxes are filled by it, and only what is inside the range is left
-  await page.evaluate(() => [...document.querySelectorAll('.flt-bands button')].find((b) => b.textContent.trim() === '2 עד 4 מיליון').click())
+  // prompt 65: the quick ranges are gone, so the same range is written into the two boxes
+  const write = async (f, v) => {
+    await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), `[data-f="${f}"]`)
+    await page.focus(`[data-f="${f}"]`)
+    await page.evaluate((s) => document.querySelector(s).select(), `[data-f="${f}"]`)
+    await page.keyboard.press('Backspace')
+    if (v) await page.keyboard.type(v)
+    await wait(400)
+  }
+  await write('price-max', '4000000')
+  await write('price-min', '2000000')
   await wait(1400)
   c = await count()
-  const band = await page.evaluate(() => ({ min: document.querySelector('[data-f="price-min"]').value, max: document.querySelector('[data-f="price-max"]').value, on: document.querySelector('.flt-bands button[aria-pressed="true"]')?.textContent.trim() ?? null, prices: [...document.querySelectorAll('.ci .fb-facts > strong')].map((s) => Number(s.textContent.replace(/\D/g, ''))) }))
-  check(`${d} properties: the quick range "2 עד 4 מיליון" fills both boxes, and leaves only what is inside it`, band.min === '2,000,000' && band.max === '4,000,000' && band.on === '2 עד 4 מיליון' && band.prices.every((p) => p >= 2000000 && p <= 4000000), JSON.stringify({ ...c, band }))
-  await page.evaluate(() => document.querySelector('.flt-bands button[aria-pressed="true"]').click())
+  const band = await page.evaluate(() => ({ min: document.querySelector('[data-f="price-min"]').value, max: document.querySelector('[data-f="price-max"]').value, buttons: document.querySelectorAll('.flt-bands button').length, prices: [...document.querySelectorAll('.ci .fb-facts > strong')].map((s) => Number(s.textContent.replace(/\D/g, ''))) }))
+  check(`${d} properties: no quick range buttons; 2 to 4 million written in the boxes leaves only what is inside it`, band.buttons === 0 && band.min === '2,000,000' && band.max === '4,000,000' && band.prices.length > 0 && band.prices.every((p) => p >= 2000000 && p <= 4000000), JSON.stringify({ ...c, band }))
+  await write('price-min', '')
+  await write('price-max', '')
   await wait(1200)
   const cleared = await page.evaluate(() => ({ min: document.querySelector('[data-f="price-min"]').value, max: document.querySelector('[data-f="price-max"]').value, on: !!document.querySelector('.flt-bands button[aria-pressed="true"]') }))
   check(`${d} properties: tapping the same range again empties both boxes`, cleared.min === '' && cleared.max === '' && !cleared.on, JSON.stringify(cleared))
