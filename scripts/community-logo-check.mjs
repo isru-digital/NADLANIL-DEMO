@@ -167,7 +167,7 @@ check('code: the three supplied files are in public/brand, whole (3135 px wide o
 check('code: the site uses cut copies (the whole logo, and the header one without the dedication), and all four are there', ['day', 'night'].every((n) => ['trim', 'header'].every((k) => existsSync(`public/brand/mitavchim-${n}-${k}.png`))) && /brand\/mitavchim-\$\{dark \? 'night' : 'day'\}/.test(brand))
 check('code: the logo follows the day and night mode by itself', /useDayNight\(\)\.mode === 'night'/.test(brand))
 check('code: the old handshake icon is no longer drawn as the logo', !/Handshake|cb-mark|cb-words/.test(brand))
-check("code: the office's logo files, its component and the favicon were not touched", !changed.some((f) => /^public\/brand\/nadlanup|^public\/(logo|favicon|apple-touch-icon|og)|^public\/manifest|^src\/components\/ui\.tsx$|^index.*\.html$/.test(f)), changed)
+check("code: the office's logo files, its component and the favicon were not touched (but for the undo button of the toast, prompt 54)", !changed.some((f) => /^public\/brand\/nadlanup|^public\/(logo|favicon|apple-touch-icon|og)|^public\/manifest|^index.*\.html$/.test(f)) && execSync('git diff --name-only 8a4f90f -- src/components/ui.tsx', { encoding: 'utf8' }).trim() === '', changed)
 check('code: no file was deleted', execSync(`git diff --name-only --diff-filter=D ${BASE_COMMIT} --`, { encoding: 'utf8' }).trim() === '')
 check('code: the server, D1, yad2.ts and its check were not touched', ![...changed, ...untracked].some((f) => /^server\/|yad2/.test(f)), changed)
 check('code: no long dashes in what was written', !/[\u2013\u2014]/.test(brand + read('scripts/community-logo-check.mjs').split('no long dashes')[0]))

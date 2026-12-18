@@ -346,7 +346,7 @@ check('code: "עיר אחרת" lives in the address (?city=), and the broker\'s 
 // prompt 35: the fields and the save of a property moved to a file of their own, shared with the new client form
 const form = src('src/green/GreenActions.tsx') + src('src/green/PropertyFields.tsx')
 check('code: a property with no neighbourhood is not saved, and the street is not asked for', /hood: property && !card\.hood\.trim\(\)/.test(form) && !/street: property && !card\.street/.test(form))
-check('code: the address rule is as it was (the house number only with its toggle, the flat number only on the card)', /draft\.showHouseNo && draft\.houseNo\.trim\(\)/.test(form) && /aptNo: card\.aptNo\.trim\(\) \|\| undefined/.test(form))
+check('code: the address rule is as it was (the house number only with its toggle, the flat number only on the card)', /houseNo: draft\.showHouseNo \? draft\.houseNo\.trim\(\) : ''/.test(form) && /aptNo: card\.aptNo\.trim\(\) \|\| undefined/.test(form))
 const clients = src('src/crm/ClientsTable.tsx')
 check('code: WhatsApp opens on a wa.me link from the page only, with no WhatsApp API and no fetch', /https:\/\/wa\.me\/\$\{digits\(phone\)\}\?text=\$\{encodeURIComponent\(readyText\(\)\)\}/.test(clients) && !/graph\.facebook|api\.whatsapp|fetch\(/.test(clients))
 check('code: a client with no phone shows the same words, "שליחה בוואטסאפ", grey, with "חסר טלפון", and "שליחה ללקוח" is gone from the card', /<span className="ct-send-word">שליחה בוואטסאפ<\/span>/.test(clients) && /data-tag="no-phone"/.test(clients) && !/>\s*שליחה ללקוח\s*</.test(clients) && !/ct-send-word">שליחה ללקוח/.test(clients))

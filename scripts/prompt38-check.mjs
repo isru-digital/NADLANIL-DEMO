@@ -286,7 +286,7 @@ for (const mode of ['day', 'night']) {
 const BASE = '1e1985b'
 const run = (c) => execSync(c, { encoding: 'utf8' })
 const all = run(`git diff --name-only ${BASE}`).split('\n').concat(run('git ls-files --others --exclude-standard').split('\n')).filter(Boolean)
-check('code: the page of prompt 37 (AgentPage.tsx, agent-page.css) is not touched', !all.some((f) => /AgentPage\.tsx$|agent-page\.css$/.test(f)), all)
+check('code: the page of prompt 37 (AgentPage.tsx, agent-page.css) is not touched (but for the one address line of prompt 57)', !all.some((f) => /agent-page\.css$/.test(f)) && run('git diff --name-only 6327b81 -- src/agent/AgentPage.tsx').trim() === '', all)
 check('code: the server, D1, yad2.ts and the yad2-import check are not touched', !all.some((f) => /^server\/|yad2\.ts$|yad2-import-check/.test(f)), all)
 check('code: no file was deleted', run(`git diff --name-only --diff-filter=D ${BASE}`).trim() === '')
 const added = run(`git diff -U0 ${BASE} fb632b0 -- src`).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++'))
