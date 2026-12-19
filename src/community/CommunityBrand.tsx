@@ -11,10 +11,11 @@ const HEADER = { name: 'header', h: 440 } as const
 
 /**
  * The community's own logo ("מתווכים לעסקאות", מבית NadlanUP): the supplied picture, never a substitute icon.
- * By day the file for light pages, at night the file for dark pages (white words and lines). `tone="white"` is for
- * green and photo backgrounds, where the file for dark pages is always the right one.
+ * By day the file for light pages, at night the file for dark pages (white words, and the left house, the hand and the
+ * arrow filled in white). `tone="white"` is for green and photo backgrounds, where the file for dark pages is always right.
  * The small one (`size="sm"`, the headers) is the mark and the name only, so both are larger; the others are whole.
- * The files are cut copies of public/brand/mitavchim-logo-day.png and -night.png (the originals are untouched).
+ * The files are cut copies of public/brand/mitavchim-logo-day.png and -night.png. Prompt 66: the night one is
+ * mitavchim-logo-green.png with its green background taken out.
  */
 export default function CommunityBrand({ size = 'md', tone = 'ink' }: { size?: 'sm' | 'md' | 'lg'; tone?: 'ink' | 'white' }) {
   const night = useDayNight().mode === 'night'

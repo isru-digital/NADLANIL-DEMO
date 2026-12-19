@@ -341,3 +341,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* prompt 66: the buyer's page follows the night, so its ground is dark then and the night logo is read on it.
+   (the owner's page is always light, see alwaysDay in config/dayNight.ts) */
+html[data-mode='night'] .own {
+  background: var(--bg);
+  color: var(--text);
+}
+html[data-mode='night'] .own-broker {
+  border-color: var(--line);
+  background: var(--card);
+}
+html[data-mode='night'] :is(.own-private, .own-broker small, .own-foot) {
+  color: var(--text-dim);
+}
+html[data-mode='night'] .own-private svg {
+  color: var(--gold-soft);
+}

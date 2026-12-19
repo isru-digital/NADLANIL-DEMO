@@ -106,6 +106,8 @@
   padding-inline: 6px;
 }
 .topbar-brand.is-community {
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
 }
 /* the phone's top bar is low: the logo fits inside it, whole */
