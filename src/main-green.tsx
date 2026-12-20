@@ -13,6 +13,7 @@ import DayNightSwitch, { DayNightCompact } from './components/DayNightSwitch'
 import { PLATFORM_NAME } from './config'
 import { COMMUNITY_HOME, COMMUNITY_JOIN } from './config/community'
 import CommunityHome from './community/CommunityHome'
+import GuestJoin from './community/GuestJoin'
 import { AppIndex, DemoFoot, OfficeOnly, ShellBrand, UpgradePost, useCommunityNav, useQuietShell } from './community/CommunityShell'
 import HomeGreen from './pages/HomeGreen'
 import AgentArea from './agent/AgentArea'
@@ -225,6 +226,8 @@ start(<HomeGreen />, {
       <AutoPublish />
       {/* the match moment: what fits a property or a buyer I share; in the demo the other broker's side is played */}
       <MatchMoment sim={demo} />
+      {/* prompt 67: the invitation to join, for a visitor who walked into the feed and is not signed in */}
+      <GuestJoin />
       {/* the demo's own example data and its start-again tab are not for a real broker's area */}
       {demo && <CommercialSeed />}
       {demo && import.meta.env.VITE_DEMO_RESET !== 'false' ? <DemoReset /> : null}

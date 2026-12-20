@@ -175,15 +175,15 @@ for (const asApp of [false, true]) {
   if (asApp) await page.emulateMediaFeatures([{ name: 'display-mode', value: 'standalone' }]).catch(() => {})
   if (asApp) await page.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
   await page.goto(green + '/app/community', { waitUntil: 'load' })
-  await page.waitForSelector('[data-state="locked"]', { timeout: 15000 })
+  await page.waitForSelector('[data-guest-join] [data-act="guest-login"]', { timeout: 15000 }).then(() => page.goto(green + '/app/crm', { waitUntil: 'load' })).then(() => page.waitForSelector('[data-state="locked"]', { timeout: 15000 })) // prompt 67: the feed opens for a guest, with the invitation; the door stands before every other screen
   await wait(600)
   const door = await page.evaluate(() => {
     const acts = document.querySelector('[data-state="locked"] .au-actions')
     const first = acts.querySelector('a')
     return { first: acts.dataset.first, firstHref: first.getAttribute('href'), firstText: first.textContent.trim() }
   })
-  if (asApp) check('the locked door, inside the installed app: "כניסה עם קוד מהמייל" comes first', door.first === 'login' && door.firstHref.endsWith('/kehila/login') && door.firstText === 'כניסה עם קוד מהמייל', door)
-  else check('the locked door, in a browser: joining comes first, as before', door.first === 'join', door)
+  if (asApp) check('the feed invites a guest to join, and the locked door of the other screens, inside the installed app: "כניסה עם קוד מהמייל" comes first', door.first === 'login' && door.firstHref.endsWith('/kehila/login') && door.firstText === 'כניסה עם קוד מהמייל', door)
+  else check('the feed invites a guest to join, and the locked door of the other screens, in a browser: joining comes first, as before', door.first === 'join', door)
   await page.screenshot({ path: `${out}/phone-locked${asApp ? '-app' : ''}.png` })
   await ctx.close()
 }

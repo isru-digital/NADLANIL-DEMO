@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactElement } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, LoaderCircle, Lock, LogOut, MailCheck, ShieldCheck, X } from 'lucide-react'
 import { COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME } from '../config/community'
 import CommunityBrand from '../community/CommunityBrand'
 import CodeBoxes from './CodeBoxes'
 import { runningAsApp } from '../pwa/pwa'
-import { asMember, call, demo, go, hasAccess, recheck, session, sessionActions, signedIn } from './session'
+import { asMember, call, demo, go, guest, hasAccess, isFeed, recheck, session, sessionActions, signedIn } from './session'
 import type { MemberInfo, StaffInfo } from './session'
 import '../styles/join-green.css'
 import '../styles/auth.css'
@@ -273,13 +273,24 @@ export function Enter() {
   )
 }
 
-/** The door of the community's screens: an approved broker, staff, or a presentation of the demo. */
+/** A visitor who got to the feed from another page of the site: the page loads again, so the feed opens as a guest's. */
+function GuestEnter() {
+  useEffect(() => location.reload(), [])
+  return null
+}
+
+/**
+ * The door of the community's screens: an approved broker, staff, or a presentation of the demo. Prompt 67: a visitor
+ * walks straight into the feed as a guest; every other screen inside stays closed, as it was.
+ */
 export function AppGuard({ children }: { children: ReactElement }) {
   useEffect(() => {
     // the server has the last word on a remembered session
     if (session && !demo) recheck()
   }, [])
+  const { pathname } = useLocation()
   if (hasAccess) return children
+  if (isFeed(pathname)) return guest ? children : <GuestEnter />
   const inApp = runningAsApp()
   return (
     <Frame>

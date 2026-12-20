@@ -85,7 +85,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   // ---------------------------------------------------------------- 1. the door is closed
   await page.goto(green + '/app/community', { waitUntil: 'load' })
   await wait(1200)
-  check(`${d} a visitor cannot open the community: a locked page, with the way to sign up`, (await stateOf(page)) === 'locked' && !(await page.evaluate(() => !!document.querySelector('.fbx-page, .shell'))) && (await text(page)).includes('הקהילה פתוחה למתווכים שאושרו'))
+  check(`${d} a visitor walks into the feed as a guest, and a tap brings the invitation to join (prompt 67)`, await page.evaluate(async () => { const me = document.querySelector('[data-act="open-profile"]')?.getAttribute('aria-label') ?? ''; const feed = document.querySelectorAll('.ci-wrap').length > 0 && !document.querySelector('[data-state="locked"]') && me.includes('אורח'); document.querySelector('.ci-wrap')?.click(); for (let i = 0; i < 30 && !document.querySelector('[data-guest-join]'); i++) await new Promise((r) => setTimeout(r, 50)); return feed && location.pathname.endsWith('/app/community') && !!document.querySelector('[data-guest-join] [data-act="guest-join"]') }))
   await shot('1-locked')
   await page.goto(green + '/app/crm', { waitUntil: 'load' })
   await wait(900)
@@ -140,7 +140,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} the waiting screen is still there after a reload`, (await stateOf(page)) === 'waiting')
   await page.goto(green + '/app/community', { waitUntil: 'load' })
   await wait(1000)
-  check(`${d} until he is approved he cannot enter`, (await stateOf(page)) === 'locked')
+  check(`${d} until he is approved he is only a guest: the feed, and the invitation on a tap`, await page.evaluate(async () => { const me = document.querySelector('[data-act="open-profile"]')?.getAttribute('aria-label') ?? ''; const feed = document.querySelectorAll('.ci-wrap').length > 0 && !document.querySelector('[data-state="locked"]') && me.includes('אורח'); document.querySelector('.ci-wrap')?.click(); for (let i = 0; i < 30 && !document.querySelector('[data-guest-join]'); i++) await new Promise((r) => setTimeout(r, 50)); return feed && location.pathname.endsWith('/app/community') && !!document.querySelector('[data-guest-join] [data-act="guest-join"]') }))
   await page.goto(green + '/kehila/login', { waitUntil: 'load' })
   await wait(900)
   await fill(page, '[data-f="email"]', who.email)
@@ -229,7 +229,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   await page.waitForFunction(() => location.pathname.endsWith('/kehila'), { timeout: 15000 })
   await page.goto(green + '/app/community', { waitUntil: 'load' })
   await wait(1000)
-  check(`${d} after signing out the door is closed again`, (await stateOf(page)) === 'locked')
+  check(`${d} after signing out he is a guest again: the feed, and the invitation on a tap`, await page.evaluate(async () => { const me = document.querySelector('[data-act="open-profile"]')?.getAttribute('aria-label') ?? ''; const feed = document.querySelectorAll('.ci-wrap').length > 0 && !document.querySelector('[data-state="locked"]') && me.includes('אורח'); document.querySelector('.ci-wrap')?.click(); for (let i = 0; i < 30 && !document.querySelector('[data-guest-join]'); i++) await new Promise((r) => setTimeout(r, 50)); return feed && location.pathname.endsWith('/app/community') && !!document.querySelector('[data-guest-join] [data-act="guest-join"]') }))
   await page.goto(enter, { waitUntil: 'load' })
   await page.waitForSelector('[data-state="enter-failed"]', { timeout: 15000 })
   check(`${d} the old entry button does not work a second time`, (await text(page)).includes('כבר שימש'))
@@ -292,7 +292,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
   check(`${d} the broker gets a polite e-mail with the reason`, !!sorry && sorry.html.includes('לא הצלחנו לאמת את מספר הרישיון.') && sorry.html.includes('תודה שביקשת להצטרף'))
   await b.page.goto(green + '/app/community', { waitUntil: 'load' })
   await wait(1000)
-  check(`${d} ... and he stays outside`, (await stateOf(b.page)) === 'locked')
+  check(`${d} ... and he stays a guest: the feed, and the invitation on a tap`, await b.page.evaluate(async () => { const me = document.querySelector('[data-act="open-profile"]')?.getAttribute('aria-label') ?? ''; const feed = document.querySelectorAll('.ci-wrap').length > 0 && !document.querySelector('[data-state="locked"]') && me.includes('אורח'); document.querySelector('.ci-wrap')?.click(); for (let i = 0; i < 30 && !document.querySelector('[data-guest-join]'); i++) await new Promise((r) => setTimeout(r, 50)); return feed && location.pathname.endsWith('/app/community') && !!document.querySelector('[data-guest-join] [data-act="guest-join"]') }))
 
   // the rejection e-mail's "להרשמה מחדש": on the same device, which still remembers the waiting screen
   const againLink = links(sorry.html).find((l) => l.includes('/kehila/join?again=1'))

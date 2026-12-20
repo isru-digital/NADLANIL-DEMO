@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Heart } from 'lucide-react'
 import { PLATFORM_NAME, PLATFORM_TAGLINE, asset } from '../config'
-import { COMMUNITY_DESC, COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
+import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
 import CommunityBrand from '../community/CommunityBrand'
 import { hasAccess } from '../auth/session'
 import { brokers, formatPriceShort } from '../data/demo'
@@ -51,7 +51,7 @@ export default function HomeGreen() {
             <a href="#shift">מה משתנה</a>
             <a href="#agent">הסוכן שלנו</a>
             <Link to="/join/office">המשרד</Link>
-            <Link to={COMMUNITY_HOME}>הקהילה</Link>
+            <Link to={hasAccess ? COMMUNITY_HOME : COMMUNITY_FEED}>הקהילה</Link>
             <a href="#features">מה בפנים</a>
             <a href="#behind">מאחורי הקלעים</a>
             <Link to="/about">אודות</Link>
@@ -326,7 +326,7 @@ export default function HomeGreen() {
             <Link to="/join/office">המשרד</Link>
             <Link to={hasAccess ? '/app' : '/kehila/login'}>אזור החבר</Link>
             <Link to="/app/agent">הסוכן שלנו</Link>
-            <Link to={COMMUNITY_HOME}>הקהילה: {COMMUNITY_NAME}</Link>
+            <Link to={hasAccess ? COMMUNITY_HOME : COMMUNITY_FEED}>הקהילה: {COMMUNITY_NAME}</Link>
             <Link to="/app/brokers">רשימת המתווכים</Link>
             <Link to="/b/demo">דף נחיתה לדוגמה</Link>
             <Link to="/f/demo">פולדר לדוגמה</Link>

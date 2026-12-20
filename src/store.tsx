@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react'
 import type { TopicId } from './config/topics'
 import { CURRENT_BROKER_ID } from './config'
+import { guest } from './auth/session'
+import { feedFor } from './auth/profile'
 import { cityOnce } from './config/propertyTypes'
 import { builderDefaults, canBump, communityItems as seedItems, crmItems as seedCrm, notices as seedNotices } from './data/demo'
 import type { BuilderState, Comment, CommunityItem, CrmItem, CrmStatus, Notice } from './data/demo'
@@ -112,6 +114,8 @@ const titlesOnce = (s: State): State => ({
 })
 
 const load = (): State => {
+  // prompt 67: a guest sees the feed and has nothing of their own: no clients, no properties, no notices
+  if (guest) return { ...initial(), items: feedFor(seedItems), crm: [], notices: [] }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
@@ -186,6 +190,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // and nothing of a guest's visit is written over what this browser keeps
+    if (guest) return
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slim(state)))
     } catch {

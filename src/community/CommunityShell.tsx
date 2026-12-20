@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Check, Home, Lock, UserRound } from 'lucide-react'
 import { useMember } from '../config/member'
 import { useStore } from '../store'
-import { demo } from '../auth/session'
+import { demo, guest } from '../auth/session'
 import { COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_NAME, FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE, UPGRADE_LABEL } from '../config/community'
 import type { ShellNav } from '../config/navExtras'
 import { Logo } from '../components/ui'
@@ -61,7 +61,7 @@ export function ShellBrand({ place }: { place: 'side' | 'top' }) {
 /** The first screen inside: an office member has a dashboard, a community member goes straight to the feed. */
 export function AppIndex() {
   const { isOffice } = useMember()
-  return isOffice ? <Dashboard /> : <Navigate to={COMMUNITY_FEED} replace />
+  return isOffice && !guest ? <Dashboard /> : <Navigate to={COMMUNITY_FEED} replace />
 }
 
 /**

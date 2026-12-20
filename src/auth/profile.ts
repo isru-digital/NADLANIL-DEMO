@@ -1,7 +1,7 @@
 import { brokers, builderDefaults, cities, communityItems } from '../data/demo'
 import type { BuilderState, Comment, CommunityItem } from '../data/demo'
 import { CURRENT_BROKER_ID } from '../config'
-import { signedIn } from './session'
+import { guest, signedIn } from './session'
 import { identity } from '../config/identity'
 import { initials } from '../config/initials'
 
@@ -78,7 +78,7 @@ function withoutHers(list: Comment[] | undefined): Comment[] | undefined {
 }
 
 /** The feed as a real person gets it: the invented brokers' posts, with nothing of the example user's in it. */
-function feedFor(items: CommunityItem[]): CommunityItem[] {
+export function feedFor(items: CommunityItem[]): CommunityItem[] {
   let changed = false
   const out: CommunityItem[] = []
   items.forEach((it) => {
@@ -166,9 +166,11 @@ try {
 
 /** The app's "current broker" is the signed-in person, as they chose to appear (their own picture, or initials). */
 function becomeMe() {
-  if (!signedIn) return
   const me = brokers.find((b) => b.id === CURRENT_BROKER_ID)
   if (!me) return
+  // prompt 67: a guest of the feed is nobody yet, and never the example user
+  if (guest) Object.assign(me, { name: 'אורח', title: 'ביקור בקהילה', area: '', region: '', specialties: [], years: 0, avatar: initials('אורח'), bio: '', phone: '' })
+  if (!signedIn) return
   me.name = signedIn.name
   me.title = signedIn.title
   me.area = signedIn.cities[0] ?? ''
@@ -182,5 +184,3 @@ function becomeMe() {
 becomeMe()
 // "עריכת פרופיל" was saved: the same person, with a new name or picture, before any screen is drawn again
 identity.subscribe(becomeMe)
-
-export {}

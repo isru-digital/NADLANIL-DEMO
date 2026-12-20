@@ -104,6 +104,13 @@ export const demo: boolean = session ? tab.on() : tab.on() || get(DEMO) === '1'
 if (session && !demo && get(DEMO) !== null) set(DEMO, null)
 /** The community's screens open for an approved broker, for staff, and for a presentation of the demo. */
 export const hasAccess: boolean = demo || !!session
+/**
+ * Prompt 67: a visitor who is not signed in and walked into the community. Only the feed opens for a guest (and /app,
+ * which leads to it); the invitation to join comes up over it (community/GuestJoin.tsx). Decided once, when the page
+ * loads, like everything else here: auth/Access.tsx loads the page again when a visitor gets to the feed from inside.
+ */
+export const isFeed = (path: string) => /\/app(\/community)?\/?$/.test(path)
+export const guest: boolean = !hasAccess && isFeed(location.pathname)
 /** A real broker's own view: his name and his own empty area, not the example user's. */
 export const asMember: MemberInfo | null = !demo && session?.member ? session.member : null
 
