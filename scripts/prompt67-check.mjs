@@ -98,9 +98,9 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     await wait(600)
     const scrolled = await v.page.evaluate(() => scrollY)
     check(`${t}: the feed scrolls, and scrolling does not bring the popup`, scrolled > 400 && (await pops(v.page)) === 0, scrolled)
-    await v.page.waitForSelector(POP, { timeout: 8000 })
+    await v.page.waitForSelector(POP, { timeout: 13000 })
     const after = Date.now() - at
-    check(`${t}: with no tap the popup comes up by itself after about 5 seconds`, after > 4000 && after < 6500, after)
+    check(`${t}: with no tap the popup comes up by itself after about 10 seconds`, after > 9000 && after < 11800, after)
     await wait(700)
     await v.page.screenshot({ path: `${out}/${dev}-${mode}-2-popup.png` })
 
@@ -119,7 +119,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
       const worst = (sel) => Math.min(...grounds.map((b) => ratio(rgb(getComputedStyle(card.querySelector(sel)).color), b)))
       const join = card.querySelector('[data-act="guest-join"]')
       const login = card.querySelector('[data-act="guest-login"]')
-      const x = card.querySelector('[data-act="guest-close"]')
+      const x = card.querySelector('[data-act="guest-close"], .gj-x')
       const box = (e) => (({ left, right, top, bottom, width, height }) => ({ left, right, top, bottom, width, height }))(e.getBoundingClientRect())
       const logo = card.querySelector('[data-community-logo]')
       const jb = getComputedStyle(join).backgroundImage.match(/rgba?\([^)]+\)/g).map(rgb)
@@ -142,7 +142,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
         login: login.pathname,
         contrast: { title: worst('h2'), quiet: worst('.cline span'), strong: worst('.cline em'), login: worst('.gj-login'), wa: on('.is-wa h3', '.is-wa'), waFoot: on('.is-wa .gj-foot', '.is-wa'), us: on('.is-us h3', '.is-us'), usFoot: on('.is-us .gj-foot', '.is-us'), prop: on('.gj-prop strong', '.gj-prop'), match: on('.gj-prop em', '.gj-prop em'), join: Math.min(...jb.map((b) => ratio(rgb(getComputedStyle(join).color), b))) },
         card: box(card),
-        tap: [join, login, x].map((e) => box(e)),
+        tap: [join, login].map((e) => box(e)), x: !!x,
         clipped: card.scrollHeight - card.clientHeight,
         wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         w: innerWidth,
@@ -155,7 +155,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     check(`${t}: after 5 seconds the title is the general one`, g.title === TITLE.any, g.title)
     check(`${t}: the sentence, word for word, its second part in gold`, g.line === LINE && g.strong[0] > g.strong[1] && g.strong[1] > g.strong[2] + 40, [g.line, g.strong])
     check(`${t}: the tag "למתווכים בעלי רישיון בלבד", with its shield`, g.tag[0] === 'למתווכים בעלי רישיון בלבד' && g.tag[1], g.tag)
-    check(`${t}: the order: tag, logo, title, the two boxes, the sentence, the button, the link`, g.order === 'guest-close span-tag span-logo h2 div-versus p-line guest-join guest-login', g.order)
+    check(`${t}: no X, and the order: tag, logo, title, the two boxes, the sentence, the button, the link`, !g.x && g.order === 'span-tag span-logo h2 div-versus p-line guest-join guest-login', g.order)
     const [wa, us] = g.boxes
     check(`${t}: the box "בוואטסאפ": the message, and "נעלמת תוך דקות"`, wa.id === 'whatsapp' && wa.words === 'בוואטסאפ דירת 4 חדרים... נעלמת תוך דקות', wa)
     check(`${t}: the box "אצלנו": a property's card, "התאמה אוטומטית", and "ממשיכה לעבוד בשבילך"`, us.id === 'ours' && us.words === 'אצלנו דירת 4 חדרים התאמה אוטומטית ממשיכה לעבוד בשבילך' && g.photo, us)
@@ -167,7 +167,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     check(`${t}: the feed is blurred behind it`, /blur\(/.test(g.blur), g.blur)
     check(`${t}: every word reads well (4.5:1 or more)`, Object.values(g.contrast).every((c) => c >= 4.5), g.contrast)
     check(`${t}: in the middle of the screen, whole, with nothing cut`, g.clipped <= 0 && g.card.top >= 0 && g.card.bottom <= g.h && Math.abs(g.card.left - (g.w - g.card.right)) <= 1 && Math.abs(g.card.top - (g.h - g.card.bottom)) <= 2, [g.card, g.clipped])
-    check(`${t}: the buttons are big enough for a thumb (44)`, g.tap.every((b) => b.height >= 44 && b.width >= 44), g.tap)
+    check(`${t}: the buttons are big enough for a thumb (44)`, g.tap.length === 2 && g.tap.every((b) => b.height >= 44 && b.width >= 44), g.tap)
     check(`${t}: nothing scrolls sideways with it open, and the keyboard is inside it`, g.wide <= 1 && g.focus, [g.wide, g.focus])
     check(`${t}: no errors`, v.errors.length === 0, v.errors)
     await v.close()
@@ -190,6 +190,12 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
       ['a post that is neither', '.ci-post .fb-text', 'any'],
     ]
     for (const [i, [name, sel, why]] of targets.entries()) {
+      // prompt 70: the popup cannot be closed, so each tap is tried on the page loaded again
+      if (i) {
+        await v.page.reload({ waitUntil: 'load' })
+        at = await feedReady(v.page)
+        await wait(400)
+      }
       const el = (await v.page.evaluateHandle((q) => [...document.querySelectorAll(q)].find((e) => e.getClientRects().length) ?? null, sel)).asElement()
       if (!el) {
         check(`${t}: ${name} is in the feed`, false, sel)
@@ -206,20 +212,16 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
       const took = Date.now() - began
       const s = await v.page.evaluate((p) => ({ n: document.querySelectorAll(p).length, dialogs: document.querySelectorAll('[role="dialog"], .modal').length, title: document.querySelector(`${p} h2`)?.textContent.trim() }), POP)
       check(`${t}: a tap on ${name} brings the popup at once, and does nothing else`, came && s.n === 1 && s.dialogs === 1 && (await path(v.page)) === '/app/community', [came, took, s, await path(v.page)])
-      if (i === 0) check(`${t}: that was before the 5 seconds passed`, Date.now() - at < 5000, Date.now() - at)
+      check(`${t}: that was before the 10 seconds passed`, Date.now() - at < 10000, Date.now() - at)
       check(`${t}: ... with the title that fits it`, s.title === TITLE[why], s.title)
       await wait(600)
       const fits = await v.page.evaluate(() => ((c) => c.scrollHeight - c.clientHeight)(document.querySelector('.gj-card')))
       check(`${t}: ... and the whole card still fits`, fits <= 0, fits)
       if (why !== 'any' && i < 5) await v.page.screenshot({ path: `${out}/${dev}-${mode}-3-${why}.png` })
-      if (i % 2) await v.page.keyboard.press('Escape')
-      else await v.page.click('[data-act="guest-close"]')
-      check(`${t}: closed, the feed is there again`, await gone(v.page).then(() => true, () => false))
+      await v.page.keyboard.press('Escape')
+      await wait(300)
+      check(`${t}: Escape does not close it`, (await pops(v.page)) === 1)
     }
-    await wait(5200)
-    check(`${t}: after it was closed it waits for a tap, the clock does not bring it again`, (await pops(v.page)) === 0)
-    await v.page.evaluate(() => document.querySelector('.ci-wrap button').click())
-    await v.page.waitForSelector(POP, { timeout: 1500 })
     await wait(400)
     // the way on, for real
     await Promise.all([v.page.waitForNavigation({ waitUntil: 'load' }), v.page.click(mode === 'day' ? '[data-act="guest-join"]' : '[data-act="guest-login"]')])

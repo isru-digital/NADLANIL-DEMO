@@ -81,27 +81,6 @@ html[data-mode='night'] .gj {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--gj-gold), transparent);
 }
-.gj-x {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  color: var(--gj-dim);
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.gj-x svg {
-  width: 19px;
-  height: 19px;
-}
-.gj-x:hover {
-  background: color-mix(in srgb, var(--gj-ink) 8%, transparent);
-  color: var(--gj-ink);
-}
 /* who it is for: a small seal, like the line at the head of a club card */
 .gj-tag {
   display: inline-flex;
@@ -386,8 +365,7 @@ html[data-mode='night'] .gj {
 }
 @media (prefers-reduced-motion: reduce) {
   .gj-join,
-  .gj-join svg,
-  .gj-x {
+  .gj-join svg {
     transition: none;
   }
 }

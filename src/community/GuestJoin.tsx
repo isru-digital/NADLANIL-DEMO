@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, Clock, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, Clock, ShieldCheck, Sparkles } from 'lucide-react'
 import { asset } from '../config'
 import { COMMUNITY_JOIN } from '../config/community'
 import { guest, isFeed } from '../auth/session'
@@ -14,14 +14,17 @@ import '../styles/guest-join.css'
 
 /**
  * Prompt 67: the invitation to join. A visitor who is not signed in walks straight into the feed and may scroll it.
- * The invitation comes up after five seconds, or at once on the first tap on anything (the tap itself does nothing
- * else). It can be closed, and the next tap brings it back. Whoever is signed in, and a presentation of the demo,
- * never gets here: `guest` is false for them, so nothing is listened to and nothing is timed.
+ * The invitation comes up after ten seconds, or at once on the first tap on anything (the tap itself does nothing
+ * else). Whoever is signed in, and a presentation of the demo, never gets here: `guest` is false for them, so nothing
+ * is listened to and nothing is timed.
+ *
+ * Prompt 70: once it is up it stays. It has no close button, a press on what is behind it or on Escape does nothing,
+ * and the feed behind it does not scroll. The two ways on are its own: joining, or the members' door.
  *
  * The card itself is a members' club card: who it is for, a title that answers what was tapped, and one small picture
  * of the difference, the same message in a WhatsApp group and here.
  */
-const WAIT_MS = 5000
+const WAIT_MS = 10000
 
 const TITLES = {
   property: 'רוצים לפתוח את הנכס ולדבר עם המתווך?',
@@ -95,10 +98,8 @@ function Invitation() {
     }
     const onKey = (e: KeyboardEvent) => {
       if (shown.current) {
-        if (e.key === 'Escape') {
-          stop(e)
-          setOpen(false)
-        }
+        // Escape closes nothing here, and nothing behind the card hears of it
+        if (e.key === 'Escape') stop(e)
         return
       }
       if (ours(e) || !field(e) || ['Tab', 'Shift', 'Escape'].includes(e.key)) return
@@ -121,13 +122,24 @@ function Invitation() {
     if (!open) return
     const before = document.activeElement as HTMLElement | null
     const root = document.getElementById('root')
-    const overflow = document.body.style.overflow
+    const html = document.documentElement
+    const overflow = [html.style.overflow, document.body.style.overflow]
     root?.setAttribute('inert', '')
+    // the page and its body both: a wheel, a finger and the keys all find nothing to scroll
+    html.style.overflow = 'hidden'
     document.body.style.overflow = 'hidden'
+    // a finger that drags on the dimmed feed, or on the card's edge, does not pull the page along (phones)
+    const still = (e: TouchEvent) => {
+      const el = card.current
+      if (!el || !(e.target instanceof Node) || !el.contains(e.target) || el.scrollHeight <= el.clientHeight) e.preventDefault()
+    }
+    window.addEventListener('touchmove', still, { passive: false })
     card.current?.focus({ preventScroll: true })
     return () => {
       root?.removeAttribute('inert')
-      document.body.style.overflow = overflow
+      window.removeEventListener('touchmove', still)
+      html.style.overflow = overflow[0]
+      document.body.style.overflow = overflow[1]
       before?.focus?.({ preventScroll: true })
     }
   }, [open])
@@ -148,9 +160,6 @@ function Invitation() {
             exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.18 } }}
             transition={{ duration: 0.38, ease: EASE }}
           >
-            <button type="button" className="gj-x" onClick={() => setOpen(false)} aria-label="סגירה וחזרה לפיד" data-act="guest-close">
-              <X aria-hidden />
-            </button>
             <span className="gj-tag" data-guest-tag>
               <ShieldCheck aria-hidden />
               למתווכים בעלי רישיון בלבד
