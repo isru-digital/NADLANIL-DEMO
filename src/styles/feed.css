@@ -442,6 +442,8 @@
 
 /* story viewer */
 .story-scrim {
+  /* the window is dark by day too: the empty bars, the time and the round buttons are white on it, always (prompt 69) */
+  --w: 255 255 255;
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);

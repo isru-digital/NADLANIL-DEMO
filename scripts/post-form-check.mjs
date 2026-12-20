@@ -717,7 +717,7 @@ for (const [dev, vp] of DEVICES) {
   await wait(1300)
   const row1 = await storyRow(page)
   const inFeed1 = await feedHas(page, CAP1)
-  check(`${dev}: the story is in the row of stories, first, and NOT in the feed`, row1.n === row0.n + 1 && !row0.ids.includes(row1.ids[0]) && !inFeed1, { before: row0.n, after: row1.n, inFeed1 })
+  check(`${dev}: the story is in the broker's one tile of the row, as its newest, and NOT in the feed`, row1.n === row0.n && !row0.ids.includes(row1.ids[0]) && !inFeed1, { before: row0.n, after: row1.n, inFeed1 })
   await page.goto(green + '/app/community?topic=posts', { waitUntil: 'networkidle0' })
   await wait(600)
   check(`${dev}: ... nor in the room of posts`, !(await feedHas(page, CAP1)))
@@ -729,7 +729,7 @@ for (const [dev, vp] of DEVICES) {
   await page.waitForSelector('.story-view', { visible: true })
   await wait(500)
   const viewer = await page.evaluate(() => ({ text: document.querySelector('.story-view footer h3')?.textContent.trim(), tag: document.querySelector('.story-view footer .tag')?.textContent.trim(), toPost: !!document.querySelector('.story-view footer .btn') }))
-  check(`${dev}: the story opens with its words, marked "סטורי", and offers no post to go to`, viewer.text === CAP1 && viewer.tag === 'סטורי' && !viewer.toPost, viewer)
+  check(`${dev}: the tile opens on the older story, and going forward reaches the new one, with its words, marked "סטורי", and offers no post to go to`, viewer.text !== CAP1 && (await (async () => { for (let i = 0; i < 12; i++) { const v = await page.evaluate(() => ({ text: document.querySelector('.story-view footer h3')?.textContent.trim(), tag: document.querySelector('.story-view footer .tag')?.textContent.trim(), toPost: !!document.querySelector('.story-view footer .btn') })); if (v.text === CAP1) return v.tag === 'סטורי' && !v.toPost; await page.keyboard.press('ArrowLeft'); await wait(200) } return false })()), viewer)
   await t.shot(`${dev}-13-story-open`)
   await page.keyboard.press('Escape')
   await wait(400)
@@ -748,7 +748,7 @@ for (const [dev, vp] of DEVICES) {
   await t.click('[data-act="publish"]')
   await wait(1300)
   const row2 = await storyRow(page)
-  check(`${dev}: with the switch on, the story is in the row of stories AND in the feed`, row2.n === row1.n + 1 && (await feedHas(page, CAP2)), { n: row2.n })
+  check(`${dev}: with the switch on, the story is in the row of stories AND in the feed`, row2.n === row1.n && !row1.ids.includes(row2.ids[0]) && (await feedHas(page, CAP2)), { n: row2.n })
 
   // a post: in the feed only, even with a picture
   await t.click('[data-act="share"]')
@@ -793,13 +793,13 @@ for (const [dev, vp] of DEVICES) {
   await wait(1300)
   await toAll(t)
   const row4 = await storyRow(page)
-  check(`${dev}: with the switch on, the post is in the feed AND in the row of stories`, (await feedHas(page, CAP4)) && row4.n === row3.n + 1, { before: row3.n, after: row4.n })
+  check(`${dev}: with the switch on, the post is in the feed AND in the row of stories`, (await feedHas(page, CAP4)) && row4.n === row3.n && !row3.ids.includes(row4.ids[0]), { before: row3.n, after: row4.n })
   const shows = await page.evaluate((caps) => {
     const s = JSON.parse(localStorage.getItem('brokers-demo-state-v5') ?? '{}')
     return caps.map((c) => (s.items ?? []).find((x) => x.body === c)?.show)
   }, [CAP1, CAP2, CAP3, CAP4])
   check(`${dev}: what is kept says where each one shows: a story, both, a post, both`, shows.join('|') === 'story|both|feed|both', shows)
-  check(`${dev}: nothing that was in the feed or in the stories before was removed`, row4.n === row0.n + 3 && me.length > 0, { before: row0.n, after: row4.n })
+  check(`${dev}: nothing that was in the feed or in the stories before was removed`, row4.n === row0.n && row0.ids.filter((id) => !row4.ids.includes(id)).length === 1 && me.length > 0, { before: row0.n, after: row4.n })
 
   // a property that is a story too
   await openCard(t)
@@ -825,7 +825,7 @@ for (const [dev, vp] of DEVICES) {
     const it = (s.items ?? []).find((x) => x.title === title && x.authorId === 'b1')
     return { show: it?.show, id: it?.id, image: !!it?.image }
   }, GARDEN)
-  check(`${dev}: a property with the story switch on is a post in the feed and a story too`, garden.show === 'both' && garden.image && row5.ids.includes(garden.id) && row5.n === row4.n + 1, { garden, n: row5.n })
+  check(`${dev}: a property with the story switch on is a post in the feed and a story too`, garden.show === 'both' && garden.image && row5.ids.includes(garden.id) && row5.n === row4.n, { garden, n: row5.n })
 
   // the red tag on the post's photo
   await page.goto(green + '/app/community?topic=coop', { waitUntil: 'networkidle0' })

@@ -31,7 +31,7 @@ import {
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { topicById, topics } from '../config/topics'
 import type { TopicId } from '../config/topics'
-import { brokerById, brokers, cities, fitsSearch, formatPriceShort, inFeed, inStories, roomsLabel, sortFeed, propPriceShort } from '../data/demo'
+import { atOf, brokerById, brokers, cities, fitsSearch, formatPriceShort, inFeed, inStories, roomsLabel, sortFeed, propPriceShort } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
 import { GROUPS, KINDS, kindFits, searchGroup } from '../config/propertyTypes'
 import type { PropGroup } from '../config/propertyTypes'
@@ -164,7 +164,8 @@ export default function Community() {
     setParams(next, { replace: true })
   }, [ask]) // eslint-disable-line react-hooks/exhaustive-deps
   const [composer, setComposer] = useState<{ topicId: TopicId; photo?: boolean; story?: boolean } | null>(null)
-  const [story, setStory] = useState<number | null>(null)
+  // the story that is open, by its id: which broker it belongs to is found from it
+  const [story, setStory] = useState<string | null>(null)
   const unread = notices.filter((n) => !n.read).length
 
   // prompt 28 (Ofek): the feed opens on "הערים שלי". "עיר אחרת" looks at one other city for a while, in the address
@@ -218,7 +219,8 @@ export default function Community() {
   }
   const matches = items.filter((it) => matchFor(it))
   // the row of stories: what was published as a story (and what was there before the two were told apart)
-  const stories = useMemo(() => everything.filter((it) => inCities(it) && inStories(it)), [everything, myCities, otherCity]) // eslint-disable-line react-hooks/exhaustive-deps
+  // prompt 69: a broker is in the row once, whatever the number of stories, and they are watched one after the other
+  const stories = useMemo(() => byBroker(everything.filter((it) => inCities(it) && inStories(it))), [everything, myCities, otherCity]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // "new" highlight settles after a while
   useEffect(() => {
@@ -457,10 +459,19 @@ export default function Community() {
                 </span>
                 <strong>סטורי חדש</strong>
               </button>
-              {stories.map((s, i) => {
+              {stories.map((own) => {
+                // the tile shows the newest picture, and opens on the oldest: the new one is the continuation
+                const s = own[own.length - 1]
                 const b = brokerById(s.authorId)
                 return (
-                  <button key={s.id} className="story" onClick={() => setStory(i)} aria-label={`סטורי מאת ${b.name}`} data-story={s.id}>
+                  <button
+                    key={s.authorId}
+                    className="story"
+                    onClick={() => setStory(own[0].id)}
+                    aria-label={`סטורי מאת ${b.name}${own.length > 1 ? `, ${own.length} תמונות` : ''}`}
+                    data-story={s.id}
+                    data-story-by={s.authorId}
+                  >
                     <img src={asset(s.image!)} alt="" loading="lazy" />
                     <span className="story-face">
                       <Avatar src={b.avatar} name={b.avatar ? '' : b.name} size={36} ring />
@@ -944,7 +955,7 @@ export default function Community() {
 
       <StoryViewer
         stories={stories}
-        index={story}
+        id={story}
         onChange={setStory}
         onOpenPost={(s) => {
           setStory(null)
@@ -1454,20 +1465,36 @@ function ComposerModal({
 
 const STORY_MS = 5000
 
+/** One broker, one story (prompt 69): the brokers stay in the order of the row, each with the stories from old to new. */
+function byBroker(list: CommunityItem[]): CommunityItem[][] {
+  const by = new Map<string, CommunityItem[]>()
+  for (const it of list) by.set(it.authorId, [...(by.get(it.authorId) ?? []), it])
+  // the list comes newest first: turned over, so two of the same moment keep their order too
+  return [...by.values()].map((own) => own.reverse().sort((a, b) => atOf(a) - atOf(b)))
+}
+
 function StoryViewer({
   stories,
-  index,
+  id,
   onChange,
   onOpenPost,
 }: {
-  stories: CommunityItem[]
-  index: number | null
-  onChange: (i: number | null) => void
+  /** the brokers of the row, each with their own stories */
+  stories: CommunityItem[][]
+  id: string | null
+  onChange: (id: string | null) => void
   onOpenPost: (s: CommunityItem) => void
 }) {
-  const open = index != null && !!stories[index]
-  const next = useCallback(() => onChange(index != null && index < stories.length - 1 ? index + 1 : null), [index, stories.length, onChange])
-  const prev = useCallback(() => onChange(index != null && index > 0 ? index - 1 : index), [index, onChange])
+  const who = id == null ? -1 : stories.findIndex((own) => own.some((x) => x.id === id))
+  const own = stories[who] ?? []
+  const index = own.findIndex((x) => x.id === id)
+  const s = own[index] ?? null
+  // the broker's next story, and only after the last one the next broker. Nobody left: null, and the window closes
+  const nextId = own[index + 1]?.id ?? stories[who + 1]?.[0].id ?? null
+  const prevId = own[index - 1]?.id ?? (who > 0 ? stories[who - 1][stories[who - 1].length - 1].id : null)
+  const next = useCallback(() => onChange(nextId), [nextId, onChange])
+  const prev = useCallback(() => prevId && onChange(prevId), [prevId, onChange])
+  const open = !!s
 
   useEffect(() => {
     if (!open) return
@@ -1485,9 +1512,8 @@ function StoryViewer({
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
     }
-  }, [open, index, next, prev, onChange])
+  }, [open, id, next, prev, onChange])
 
-  const s = open ? stories[index!] : null
   const author = s ? brokerById(s.authorId) : null
 
   return createPortal(
@@ -1504,21 +1530,27 @@ function StoryViewer({
           transition={{ duration: 0.2 }}
           onMouseDown={(e) => e.target === e.currentTarget && onChange(null)}
         >
-          <button className="story-nav story-prev" onClick={prev} aria-label="העדכון הקודם" disabled={index === 0}>
+          <button className="story-nav story-prev" onClick={prev} aria-label="הסטורי הקודם" disabled={!prevId}>
             <ChevronRight />
           </button>
+          {/* one window for a broker: only the picture and the words change between the stories */}
           <motion.div
-            key={s.id}
+            key={s.authorId}
             className="story-view"
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.3, ease: EASE }}
           >
-            <img src={asset(s.image!)} alt="" />
+            <motion.img key={s.id} src={asset(s.image!)} alt="" initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: EASE }} />
+            {own.length > 1 && (
+              <p className="sr-only" aria-live="polite">
+                סטורי {index + 1} מתוך {own.length}
+              </p>
+            )}
             <div className="story-bars" aria-hidden>
-              {stories.map((x, i) => (
-                <i key={x.id} className={i < index! ? 'is-done' : i === index ? 'is-now' : ''}>
+              {own.map((x, i) => (
+                <i key={x.id} className={i < index ? 'is-done' : i === index ? 'is-now' : ''}>
                   <b style={i === index ? { animationDuration: `${STORY_MS}ms` } : undefined} />
                 </i>
               ))}
@@ -1554,7 +1586,7 @@ function StoryViewer({
               )}
             </footer>
           </motion.div>
-          <button className="story-nav story-next" onClick={next} aria-label="העדכון הבא">
+          <button className="story-nav story-next" onClick={next} aria-label="הסטורי הבא">
             <ChevronLeft />
           </button>
         </motion.div>
