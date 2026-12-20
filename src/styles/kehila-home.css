@@ -132,8 +132,19 @@ html[data-mode='night'] .khv {
   line-height: 1.6;
   color: var(--khv-dim);
 }
+/* three ways in: joining has a row of its own, and under it a look at the feed beside the members' door */
 .khv .kh-cta {
+  width: 100%;
+  max-width: 440px;
+  gap: 10px;
   margin-top: 6px;
+}
+.khv .kh-cta .btn {
+  flex: 1 1 auto;
+  width: auto;
+}
+.khv .kh-cta .khv-primary {
+  flex-basis: 100%;
 }
 .khv .khv-primary {
   background: var(--khv-green);
@@ -150,6 +161,29 @@ html[data-mode='night'] .khv {
 html[data-mode='night'] .khv .khv-primary {
   color: #03140d;
 }
+/* the second one: the brand's green words in a thin gold frame */
+.khv .khv-peek {
+  background: color-mix(in srgb, var(--khv-gold-soft) 34%, var(--khv-card));
+  border: 2px solid var(--khv-gold);
+  color: var(--khv-green);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+.khv .khv-peek svg {
+  width: 21px;
+  height: 21px;
+  color: var(--khv-gold-ink);
+}
+.khv .khv-peek:hover {
+  background: color-mix(in srgb, var(--khv-gold-soft) 70%, var(--khv-card));
+  transform: translateY(-2px);
+}
+html[data-mode='night'] .khv .khv-peek {
+  background: color-mix(in srgb, var(--khv-gold) 10%, var(--khv-card));
+  color: var(--khv-green-2);
+}
+html[data-mode='night'] .khv .khv-peek:hover {
+  background: color-mix(in srgb, var(--khv-gold) 18%, var(--khv-card));
+}
 .khv .khv-ghost {
   background: var(--khv-card);
   border: 1.5px solid color-mix(in srgb, var(--khv-ink) 22%, transparent);
@@ -161,10 +195,12 @@ html[data-mode='night'] .khv .khv-primary {
   transform: translateY(-2px);
 }
 .khv .khv-primary:active,
+.khv .khv-peek:active,
 .khv .khv-ghost:active {
   transform: scale(0.97);
 }
 .khv .khv-primary:focus-visible,
+.khv .khv-peek:focus-visible,
 .khv .khv-ghost:focus-visible {
   outline: 3px solid var(--khv-gold);
   outline-offset: 3px;
@@ -694,12 +730,11 @@ html[data-mode='night'] .khv .khv-primary {
   .khv .kh-sub li {
     padding: 6px 13px;
   }
-  .khv .kh-cta {
-    width: 100%;
-  }
-  .khv .kh-cta .btn {
-    flex: 1 1 100%;
-    justify-content: center;
+  .khv .kh-cta .khv-peek,
+  .khv .kh-cta .khv-ghost {
+    gap: 7px;
+    padding-inline: 12px;
+    font-size: 16px;
   }
   .khv-now {
     display: flex;

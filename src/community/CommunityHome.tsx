@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import type { ReactElement } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Check, Lock } from 'lucide-react'
+import { ArrowLeft, Check, Eye, Lock } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME, COMMUNITY_SUB, OFFICE_ONLY } from '../config/community'
 import { DemoTag, EASE, Reveal } from '../components/ui'
@@ -97,6 +97,10 @@ export default function CommunityHome() {
             <Link to={COMMUNITY_JOIN} className="btn btn-lg khv-primary">
               הצטרפות לקהילה, בחינם <ArrowLeft />
             </Link>
+            {/* prompt 68: straight into the feed, as a guest (auth/Access.tsx) */}
+            <Link to={COMMUNITY_FEED} className="btn btn-lg khv-peek">
+              <Eye /> הצצה לפיד הקהילה
+            </Link>
             <Link to={enter} className="btn btn-lg khv-ghost">
               כניסה לחברים
             </Link>
@@ -184,6 +188,7 @@ export default function CommunityHome() {
           <CommunityBrand size="sm" />
           <nav aria-label="קישורים">
             <Link to={COMMUNITY_JOIN}>הצטרפות</Link>
+            <Link to={COMMUNITY_FEED}>הצצה לפיד הקהילה</Link>
             <Link to={enter}>כניסה</Link>
             <Link to="/">
               לאתר <bdi dir="ltr">{PLATFORM_NAME}</bdi>
