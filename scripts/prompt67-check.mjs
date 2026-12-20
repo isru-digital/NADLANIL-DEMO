@@ -7,7 +7,7 @@
 //     הכותרת לפי מה שנלחץ: נכס, בקשת קונה, שיתוף, או הנוסח הכללי (טיימר וכל השאר). הניסוח ניטרלי.
 //  5. מתווך מחובר, סוכן משרד, מנהל והדגמה לא מקבלים את הפופ-אפ אף פעם.
 //  6. אין גלילה הצידה.
-// הרצה: node scripts/prompt67-check.mjs [תיקיית צילומים]     (BASE_GREEN מחליף את הכתובת). השרת לא נדרש.
+// הרצה: node scripts/prompt67-check.mjs [תיקיית צילומים]     (BASE_GREEN מחליף את הכתובת). השרת המקומי לא נדרש, ולא מפריע אם הוא פועל.
 import puppeteer from 'puppeteer-core'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { CHROME_PATH, closeSafely, guard } from './chrome-path.mjs'
@@ -49,6 +49,16 @@ async function visit(path, { vp = PHONE, mode = 'day', keep = {}, reduce = false
   await page.evaluateOnNewDocument((mode, keep) => {
     localStorage.setItem('nadlanup-mode-v1', JSON.stringify({ mode, until: Date.now() + 9e9 }))
     for (const [k, v] of Object.entries(keep)) localStorage.setItem(k, v)
+    // the signed-in people of this check are made up, and a local server that is running does not know them: the one
+    // question the site asks about them ("does this session still hold?") is answered here, the same with or without it
+    const kept = keep['nadlanup-session-v1']
+    if (!kept) return
+    const real = window.fetch
+    window.fetch = (url, ...rest) => {
+      if (!String(url?.url ?? url).endsWith('/api/me')) return real(url, ...rest)
+      const { member, staff } = JSON.parse(kept)
+      return Promise.resolve(new Response(JSON.stringify({ member, staff }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    }
   }, mode, keep)
   await page.goto(green + path, { waitUntil: 'load', timeout: 90000 })
   return { page, errors, close: () => ctx.close() }
