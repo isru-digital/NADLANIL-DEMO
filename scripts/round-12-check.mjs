@@ -338,8 +338,8 @@ for (const dev of [
     check(`${tag}: 4. a property post has no "שיתוף" of its own either`, coop.share === 0 && coop.rows.length > 0 && coop.rows.every((r) => r === 'אהבתי|תגובה'), coop.rows.find((r) => r !== 'אהבתי|תגובה'))
     await wait(500)
     m = await modal()
-    check(`${tag}: 4. sharing a property post names the properties' tab`, m.where === 'הפוסט יתפרסם בקהילה, בלשונית נכסים. שמות וטלפונים של לקוחות לא יוצגו.' && !!m.pv && m.fits, m.where)
-    check(`${tag}: 4. nothing scrolls sideways with the window open`, (await overflow()) <= 1)
+    check(`${tag}: 4. no share window opens on a property post`, !m.open && m.where === null, m.where)
+    check(`${tag}: 4. nothing scrolls sideways in the properties' tab`, (await overflow()) <= 1)
 
     check(`${tag}: no page errors`, errors.length === 0, errors.slice(0, 3))
     await ctx.close()
