@@ -405,7 +405,7 @@ for (const [dev, vp] of [
     await open(page, '/app/community')
     const locked = await whoIsHere(page)
     const hits = await scan(page)
-    check(`${dev}, a visitor: the app is locked, with no person's name and no picture`, locked.state === 'locked' && locked.label === null && locked.side === null && hits.length === 0, { locked, hits })
+    check(`${dev}, a visitor: walks into the feed as "אורח", with no person's name and no picture`, locked.state === null && locked.label === 'החשבון של אורח' && String(locked.picture).startsWith('data:image/svg+xml') && [locked.side, locked.card].every((x) => x === null || x === 'אורח') && hits.length === 0, { locked, hits })
     await page.screenshot({ path: `${out}/${dev}-visitor-locked.png` })
     await open(page, '/')
     const tpl = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-tpl-name]')].map((b) => b.textContent))])
