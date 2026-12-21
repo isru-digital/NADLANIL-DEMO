@@ -15,7 +15,7 @@ database_id = "96e08571-7a7e-4a89-9ffc-6ae3863114db"
 
 [vars]
 # where the site lives (links in the e-mails lead here)
-SITE_URL = "https://isru-digital.github.io/NADLANIL-DEMO"
+SITE_URL = "https://nadlanup.co.il"
 # the Gmail box the e-mails are sent from, and the name shown next to it
 MAIL_FROM = "nadlanup.office@gmail.com"
 MAIL_NAME = "NadlanUP"
