@@ -35,14 +35,14 @@ export type StaffInfo = { name: string; email: string; approver: boolean }
 export type Session = { token: string; member: MemberInfo | null; staff: StaffInfo | null }
 
 /**
- * The server. On this computer it is the local copy in test mode; anywhere else, the real one, at its Pages address.
- * Some Israeli providers cannot look up *.workers.dev names at all (16.11.2026: the DNS times out), so the Pages
- * address comes first and the Worker's own address is only a fallback when the first cannot be reached.
+ * The server. On this computer it is the local copy in test mode; anywhere else, the real one, at the site's own
+ * domain: api.nadlanup.co.il (21.12.2026). Some Israeli providers cannot look up *.workers.dev names at all
+ * (16.11.2026: the DNS times out), so the fallback, for when the first cannot be reached, is the Pages address.
  */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
 const FIXED = import.meta.env.VITE_API_URL as string | undefined
-export const API: string = FIXED ?? (LOCAL ? 'http://localhost:8787' : 'https://nadlanup-api.pages.dev')
-const BACKUP: string | null = FIXED || LOCAL ? null : 'https://nadlanup-api.isru.workers.dev'
+export const API: string = FIXED ?? (LOCAL ? 'http://localhost:8787' : 'https://api.nadlanup.co.il')
+const BACKUP: string | null = FIXED || LOCAL ? null : 'https://nadlanup-api.pages.dev'
 
 const KEY = 'nadlanup-session-v1'
 const DEMO = 'nadlanup-demo-v1'
