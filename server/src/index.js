@@ -1,6 +1,7 @@
 import { sendMail } from './mail.js'
 import { approvalMail, approveConfirmPage, donePage, leadMail, loginMail, rejectFormPage, rejectMail, welcomeMail } from './templates.js'
 import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
+import { crm, publicProperty } from './crm.js'
 
 /**
  * The community's sign-up, for real: a broker asks to join, an approver says yes or no from an e-mail (or from the
@@ -567,7 +568,7 @@ export default {
     const origin = url.origin
     const from = request.headers.get('origin') ?? ''
     const okOrigin = SITE_ORIGINS.has(from) || (env.TEST_MODE === '1' && LOCAL.test(from))
-    const cors = okOrigin ? { 'access-control-allow-origin': from, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-max-age': '86400' } : {}
+    const cors = okOrigin ? { 'access-control-allow-origin': from, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '86400' } : {}
     const withCors = (res) => {
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
       return res
@@ -585,6 +586,10 @@ export default {
       // anything that changes something must come from the site itself
       if (path.startsWith('/api/') && request.method !== 'GET' && !okOrigin) return json({ error: 'מקור הבקשה לא מורשה.' }, 403)
 
+      // the page of a property that a client opens: the public details only (crm.js)
+      const pub = path.match(/^\/api\/public\/property\/([^/]+)$/)
+      if (pub && request.method === 'GET') return withCors(await publicProperty(env, pub[1]))
+
       if (path === '/api/register' && request.method === 'POST') return withCors(await register(env, request, origin))
       if (path === '/api/license' && request.method === 'POST') return withCors(await licenseCheck(env, request))
       if (path === '/api/leads' && request.method === 'POST') return withCors(await newLead(env, request))
@@ -595,7 +600,7 @@ export default {
       // local testing only: the e-mails that would have gone out
       if (path === '/api/test/outbox' && env.TEST_MODE === '1') {
         if (request.method === 'DELETE') {
-          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
           return withCors(json({ ok: true }))
         }
         return withCors(json({ outbox: (await env.DB.prepare('SELECT * FROM outbox ORDER BY id').all()).results }))
@@ -638,6 +643,11 @@ export default {
       if (path === '/api/logout' && request.method === 'POST') {
         if (s) await env.DB.prepare('DELETE FROM sessions WHERE hash = ?').bind(s.hash).run()
         return withCors(json({ ok: true }))
+      }
+      if (path.startsWith('/api/crm/')) {
+        // a broker's own properties and clients: an approved broker only, and only his own (crm.js)
+        if (!s?.member) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, s ? 403 : 401))
+        return withCors(await crm(env, request, path, s.member))
       }
       if (path.startsWith('/api/admin/')) {
         // brokers' details are for staff only

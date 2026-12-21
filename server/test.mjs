@@ -277,6 +277,116 @@ await call('/api/admin/test', { method: 'POST', token: staff, body: { name: 'נ�
 const after = (await stats()).data
 check('a test registrant is left out of the numbers', after.totals.all === before.totals.all && after.totals.pending === before.totals.pending && after.tests === before.tests + 1 && after.signups.today === before.signups.today)
 
+// ---------------------------------------------------------------- 20. the brokers' own CRM: properties and clients
+// two approved brokers, each signed in with a code of their own
+const signIn = async (email) => {
+  await freshRate()
+  await call('/api/login', { method: 'POST', body: { email } })
+  const code = (await lastTo(email)).subject.match(/^(\d{6})/)?.[1]
+  return (await call('/api/session', { method: 'POST', body: { email, code } })).data
+}
+const A = await signIn(good.email)
+const B = await signIn(michal.email)
+check('CRM: two approved brokers are signed in, each as themselves', !!A?.token && !!B?.token && A.member.id !== B.member.id, JSON.stringify([A?.member?.name, B?.member?.name]))
+const a = A.token
+const b = B.token
+const PRIVATE = { building_no: '17', apartment_no: '9', seller_name: 'יוסי המוכר', seller_phone: '054-7771234', seller_notes: 'הערה סודית על המוכר', seller_client_id: 'abcdef0123456789' }
+const flat = { title: 'דירת 4 חדרים בנוה צדק', deal_type: 'sale', category: 'home', property_type: 'דירה', city_id: '5000', city_name: 'תל אביב', neighborhood_id: 'n12', neighborhood_name: 'נוה צדק', street_id: 's77', street_name: 'הרצל', show_building_no: true, floor: '3', total_floors: 6, rooms: 4, sqm: 112, price: 3450000, parking: 2, condition: 'משופצת', urban_renewal: true, features: ['מרפסת שמש', 'מעלית', 'ממ"ד'], description: 'דירה מוארת\nקרוב לים', photos: ['https://nadlanup.co.il/img/a.jpg', '/img/b.jpg'], status: 'active', exclusive: true, shared_in_community: false, coop_pct: 0.5, ...PRIVATE }
+
+r = await call('/api/crm/properties')
+check('CRM: with no sign-in nothing is read (401)', r.status === 401)
+r = await call('/api/crm/properties', { token: staff })
+check('CRM: staff who are not a broker have no CRM of their own (403)', r.status === 403, String(r.status))
+r = await call('/api/crm/properties', { method: 'POST', token: a, body: flat, origin: 'https://evil.example' })
+check('CRM: a request from another site is refused', r.status === 403)
+r = await call('/api/crm/properties', { method: 'OPTIONS', origin: ORIGIN })
+check('CRM: the browser is told PUT and DELETE are allowed', /PUT/.test(r.headers.get('access-control-allow-methods') ?? '') && /DELETE/.test(r.headers.get('access-control-allow-methods') ?? ''))
+
+// --- a property: create, read, edit, delete
+r = await call('/api/crm/properties', { method: 'POST', token: a, body: { title: 'בלי עיר' } })
+check('CRM: a property with no deal and no city is refused, field by field', r.status === 400 && !!r.data.fields?.deal_type && !!r.data.fields?.city_name, JSON.stringify(r.data))
+r = await call('/api/crm/properties', { method: 'POST', token: a, body: { ...flat, deal_type: 'swap', price: -5, photos: ['data:image/png;base64,AAAA'] } })
+check('CRM: an unknown deal, a price below zero and a picture that is not an address are refused', r.status === 400 && !!r.data.fields?.deal_type && !!r.data.fields?.price && !!r.data.fields?.photos, JSON.stringify(r.data))
+r = await call('/api/crm/properties', { method: 'POST', token: a, body: { ...flat, member_id: B.member.id, id: 'zzzzzzzz' } })
+const p = r.data?.property
+check('CRM: a property is created, with a short clean id for nadlanup.co.il/p/:id', r.status === 201 && /^[23456789a-hj-km-np-z]{8}$/.test(p?.id ?? '') && p.id !== 'zzzzzzzz', JSON.stringify(r.data).slice(0, 200))
+check('CRM: every field comes back to its owner as it was written, the private ones too', !!p && Object.entries(flat).every(([k, v]) => JSON.stringify(p[k]) === JSON.stringify(v)), JSON.stringify(Object.entries(flat).filter(([k, v]) => JSON.stringify(p?.[k]) !== JSON.stringify(v))))
+r = await call('/api/crm/properties', { token: a })
+check('CRM: the broker reads it in their own list', r.status === 200 && r.data.properties.length === 1 && r.data.properties[0].id === p.id && r.data.properties[0].seller_phone === PRIVATE.seller_phone)
+r = await call(`/api/crm/properties/${p.id}`, { token: a })
+check('CRM: ... and alone, by its id', r.status === 200 && r.data.property.title === flat.title)
+r = await call(`/api/crm/properties/${p.id}`, { method: 'PUT', token: a, body: { price: 3390000, status: 'negotiation', features: ['מעלית'], shared_in_community: true } })
+check('CRM: an edit changes what was sent and nothing else', r.status === 200 && r.data.property.price === 3390000 && r.data.property.status === 'negotiation' && r.data.property.features.join() === 'מעלית' && r.data.property.shared_in_community === true && r.data.property.street_name === 'הרצל' && r.data.property.seller_name === PRIVATE.seller_name && r.data.property.updated_at >= p.updated_at, JSON.stringify(r.data).slice(0, 300))
+r = await call(`/api/crm/properties/${p.id}`, { method: 'PUT', token: a, body: { status: 'sold-out', rooms: 'many' } })
+check('CRM: an edit with a bad value is refused and changes nothing', r.status === 400 && !!r.data.fields?.status && !!r.data.fields?.rooms && (await call(`/api/crm/properties/${p.id}`, { token: a })).data.property.status === 'negotiation')
+
+// --- a client: create, read, edit, delete
+const buyer = { name: 'רון ומיכל קליין', phone: '050-555-0101', client_type: 'buyer', deal_type: 'sale', property_group: 'home', city_id: '5000', city_name: 'תל אביב', cities: ['תל אביב', 'רמת גן'], neighborhoods: ['נוה צדק', 'פלורנטין'], streets: ['הרצל'], property_types: ['דירה', 'דירת גן'], min_rooms: 3, max_rooms: 4.5, min_budget: 2500000, max_budget: 3600000, must_have: ['מעלית', 'חניה'], urban_renewal: false, looking_for: 'דירה שקטה, קרוב לגן', notes: 'לחזור ביום ראשון', status: 'active', exclusive: false }
+r = await call('/api/crm/clients', { method: 'POST', token: a, body: { phone: '050-0000000' } })
+check('CRM: a client with no name is refused', r.status === 400 && !!r.data.fields?.name)
+r = await call('/api/crm/clients', { method: 'POST', token: a, body: buyer })
+const c = r.data?.client
+check('CRM: a client is created, and every field comes back as it was written', r.status === 201 && /^[a-f0-9]{16}$/.test(c?.id ?? '') && Object.entries(buyer).every(([k, v]) => JSON.stringify(c[k]) === JSON.stringify(v)), JSON.stringify(Object.entries(buyer).filter(([k, v]) => JSON.stringify(c?.[k]) !== JSON.stringify(v))))
+r = await call('/api/crm/clients', { token: a })
+check('CRM: the broker reads the client in their own list', r.status === 200 && r.data.clients.length === 1 && r.data.clients[0].id === c.id)
+r = await call(`/api/crm/clients/${c.id}`, { method: 'PUT', token: a, body: { max_budget: 3800000, status: 'tour', must_have: ['מעלית'] } })
+check('CRM: a client is edited: what was sent, and nothing else', r.status === 200 && r.data.client.max_budget === 3800000 && r.data.client.status === 'tour' && r.data.client.must_have.join() === 'מעלית' && r.data.client.name === buyer.name && r.data.client.phone === buyer.phone)
+
+// --- the wall between two brokers
+r = await call('/api/crm/properties', { token: b })
+check('isolation: another broker\'s list of properties is empty', r.status === 200 && r.data.properties.length === 0, JSON.stringify(r.data).slice(0, 120))
+r = await call('/api/crm/clients', { token: b })
+check('isolation: another broker\'s list of clients is empty', r.status === 200 && r.data.clients.length === 0)
+r = await call(`/api/crm/properties/${p.id}`, { token: b })
+check('isolation: another broker cannot read the property (404, and nothing of it)', r.status === 404 && !r.text.includes('הרצל') && !r.text.includes('יוסי'), r.text.slice(0, 120))
+r = await call(`/api/crm/clients/${c.id}`, { token: b })
+check('isolation: another broker cannot read the client (404, and nothing of it)', r.status === 404 && !r.text.includes('קליין') && !r.text.includes('0101'))
+r = await call(`/api/crm/properties/${p.id}`, { method: 'PUT', token: b, body: { price: 1, member_id: B.member.id } })
+check('isolation: another broker cannot edit the property', r.status === 404)
+r = await call(`/api/crm/clients/${c.id}`, { method: 'PUT', token: b, body: { name: 'נחטף' } })
+check('isolation: another broker cannot edit the client', r.status === 404)
+r = await call(`/api/crm/properties/${p.id}`, { method: 'DELETE', token: b })
+const r2 = await call(`/api/crm/clients/${c.id}`, { method: 'DELETE', token: b })
+check('isolation: another broker cannot delete the property or the client', r.status === 404 && r2.status === 404)
+r = await call(`/api/crm/properties/${p.id}`, { token: a })
+const rc = await call(`/api/crm/clients/${c.id}`, { token: a })
+check('isolation: after all of that, the owner\'s property and client are untouched', r.data.property.price === 3390000 && r.data.property.title === flat.title && rc.data.client.name === buyer.name && rc.data.client.max_budget === 3800000)
+// the other broker's own rows are their own
+r = await call('/api/crm/properties', { method: 'POST', token: b, body: { deal_type: 'rent', city_name: 'רמת גן', price: 5200, rooms: 2 } })
+const pb = r.data?.property
+r = await call('/api/crm/properties', { token: a })
+check('isolation: each broker sees only their own properties', !!pb && r.data.properties.length === 1 && r.data.properties[0].id === p.id && (await call('/api/crm/properties', { token: b })).data.properties.map((x) => x.id).join() === pb.id)
+r = await call(`/api/crm/properties/${pb.id}`, { method: 'PUT', token: a, body: { price: 1 } })
+check('isolation: ... and it holds the other way round too', r.status === 404 && (await call(`/api/crm/properties/${pb.id}`, { token: b })).data.property.price === 5200)
+
+// --- the public page of a property
+r = await call(`/api/public/property/${p.id}`, { origin: null })
+const pub = r.data
+check('public: the property\'s page opens with no sign-in, with the public details', r.status === 200 && pub.property.id === p.id && pub.property.title === flat.title && pub.property.city_name === 'תל אביב' && pub.property.neighborhood_name === 'נוה צדק' && pub.property.street_name === 'הרצל' && pub.property.price === 3390000 && pub.property.rooms === 4 && pub.property.sqm === 112 && pub.property.floor === '3' && pub.property.urban_renewal === true && pub.property.features.join() === 'מעלית' && pub.property.photos.length === 2 && pub.property.description.includes('קרוב לים'), r.text.slice(0, 300))
+check('public: it says who the broker is: name, phone and office', pub.broker?.name === 'דנה כהן' && pub.broker?.phone === '052-555-0142' && pub.broker?.office_name === 'כהן נכסים' && Object.keys(pub.broker).sort().join() === 'name,office_name,phone', JSON.stringify(pub.broker))
+const secretKeys = ['seller_name', 'seller_phone', 'seller_notes', 'seller_client_id', 'building_no', 'apartment_no', 'show_building_no', 'member_id', 'email', 'license', 'shared_in_community', 'coop_pct']
+const secretWords = ['יוסי', 'המוכר', '054', '7771234', 'הערה סודית', 'abcdef0123456789', '"17"', '"9"', A.member.id, good.email, good.license]
+check('public: no seller name, phone or notes, no building number and no flat number: not as a field and not as a value', secretKeys.every((k) => !r.text.includes(`"${k}"`)) && secretWords.every((w) => !r.text.includes(w)), JSON.stringify([secretKeys.filter((k) => r.text.includes(`"${k}"`)), secretWords.filter((w) => r.text.includes(w))]))
+check('public: the page carries exactly the fields of the closed list', Object.keys(pub.property).sort().join() === ['id', 'title', 'deal_type', 'category', 'property_type', 'city_name', 'neighborhood_name', 'street_name', 'floor', 'total_floors', 'rooms', 'sqm', 'price', 'parking', 'condition', 'description', 'urban_renewal', 'features', 'photos'].sort().join(), Object.keys(pub.property).join())
+r = await call(`/api/public/property/${p.id}`, { token: b })
+check('public: a signed-in broker gets the same public page, no more', secretWords.every((w) => !r.text.includes(w)) && !('seller_name' in r.data.property))
+r = await call('/api/public/property/zzzzzzzz', { origin: null })
+const r3 = await call(`/api/public/property/${c.id}`, { origin: null })
+check('public: an id that does not exist, or a client\'s id, is "not found"', r.status === 404 && r3.status === 404)
+r = await call(`/api/public/property/${p.id}`, { method: 'DELETE', token: a })
+check('public: the public address only reads', r.status === 404 && (await call(`/api/crm/properties/${p.id}`, { token: a })).status === 200)
+
+// --- delete
+r = await call(`/api/crm/clients/${c.id}`, { method: 'DELETE', token: a })
+check('CRM: the client is deleted, and is gone from the list', r.status === 200 && (await call('/api/crm/clients', { token: a })).data.clients.length === 0 && (await call(`/api/crm/clients/${c.id}`, { token: a })).status === 404)
+r = await call(`/api/crm/properties/${p.id}`, { method: 'DELETE', token: a })
+check('CRM: the property is deleted: gone from the list, and its public page is gone too', r.status === 200 && (await call('/api/crm/properties', { token: a })).data.properties.length === 0 && (await call(`/api/public/property/${p.id}`, { origin: null })).status === 404)
+r = await call(`/api/crm/properties/${p.id}`, { method: 'DELETE', token: a })
+check('CRM: deleting twice is "not found"', r.status === 404)
+await call(`/api/crm/properties/${pb.id}`, { method: 'DELETE', token: b })
+r = await call('/api/logout', { method: 'POST', token: a })
+check('CRM: after signing out the CRM is closed (401)', (await call('/api/crm/properties', { token: a })).status === 401)
+
 const failed = results.filter((x) => !x).length
 console.log(`\n${results.length - failed} passed, ${failed} failed`)
 console.log(failed ? 'SOME CHECKS FAILED' : 'ALL CHECKS PASSED')

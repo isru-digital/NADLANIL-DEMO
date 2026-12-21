@@ -1,0 +1,251 @@
+/**
+ * The brokers' own CRM (MVP, stage A, 21.12.2026): the properties and the clients of each broker of the community.
+ *
+ * The one rule of this file: every row belongs to a broker, and every query carries `member_id = ?` with the id of
+ * the broker of the session. There is no query here that reads, changes or deletes a row by its id alone, so one
+ * broker can never reach a row of another: to them it simply does not exist (404).
+ *
+ * The public page of a property (GET /api/public/property/:id) is built from a closed list of fields. The owner's
+ * name, phone and notes, the building's number and the flat's number are not on that list and never leave here.
+ */
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
+
+const DEALS = ['sale', 'rent']
+const STAGES = ['new', 'active', 'tour', 'negotiation', 'closed']
+const CATEGORIES = ['home', 'office', 'business']
+const CLIENT_TYPES = ['buyer', 'seller', 'renter', 'landlord', 'manage', 'commercial', 'land', 'pro']
+const MAX_PROPERTIES = 2000
+const MAX_CLIENTS = 5000
+const MAX_BODY = 200_000
+
+// ---------------------------------------------------------------- reading a field of a request
+class Bad extends Error {}
+const no = (text) => {
+  throw new Bad(text)
+}
+const line = (max) => (v) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+/** a few lines of free words: the line breaks stay */
+const words = (max) => (v) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim().slice(0, max)
+const oneOf = (list, fallback) => (v) => {
+  if (v === undefined || v === null || v === '') return fallback === undefined ? no('חסר') : fallback
+  return list.includes(v) ? v : no('ערך לא מוכר')
+}
+const num = (min, max, whole = false) => (v) => {
+  if (v === undefined || v === null || v === '') return null
+  const n = Number(v)
+  if (!Number.isFinite(n) || n < min || n > max) no('מספר לא תקין')
+  return whole ? Math.round(n) : n
+}
+const flag = (v) => (v === true || v === 1 || v === '1' ? 1 : 0)
+const list = (items, max) => (v) => JSON.stringify([...new Set((Array.isArray(v) ? v : []).map(line(max)).filter(Boolean))].slice(0, items))
+/** addresses of pictures only: a picture itself (data:...) is far too big for a row, and is refused */
+const photos = (v) => {
+  const all = Array.isArray(v) ? v : []
+  if (all.some((x) => typeof x !== 'string' || x.length > 500 || !/^(https?:\/\/|\/)[^\s"'<>]+$/.test(x))) no('כתובת של תמונה בלבד')
+  return JSON.stringify(all.slice(0, 30))
+}
+const required = (read) => (v) => read(v) || no('חסר')
+
+/** what a request may carry -> [the column, how it is read]. Nothing outside these lists reaches the database. */
+const PROPERTY = {
+  title: ['title', line(140)],
+  deal_type: ['deal_type', oneOf(DEALS)],
+  category: ['category', oneOf(CATEGORIES, 'home')],
+  property_type: ['property_type', line(40)],
+  city_id: ['city_id', line(20)],
+  city_name: ['city_name', required(line(60))],
+  neighborhood_id: ['neighborhood_id', line(40)],
+  neighborhood_name: ['neighborhood_name', line(80)],
+  street_id: ['street_id', line(40)],
+  street_name: ['street_name', line(80)],
+  building_no: ['building_no', line(12)],
+  apartment_no: ['apartment_no', line(12)],
+  show_building_no: ['show_building_no', flag],
+  floor: ['floor', line(12)],
+  total_floors: ['total_floors', num(0, 200, true)],
+  rooms: ['rooms', num(0, 50)],
+  sqm: ['sqm', num(0, 1_000_000)],
+  price: ['price', (v) => num(0, 2_000_000_000, true)(v) ?? 0],
+  parking: ['parking', num(0, 3, true)],
+  condition: ['condition', line(40)],
+  urban_renewal: ['urban_renewal', flag],
+  features: ['features_json', list(40, 40)],
+  description: ['description', words(2000)],
+  photos: ['photos_json', photos],
+  status: ['status', oneOf(STAGES, 'new')],
+  exclusive: ['exclusive', flag],
+  shared_in_community: ['shared_in_community', flag],
+  coop_pct: ['coop_pct', num(0, 100)],
+  seller_client_id: ['seller_client_id', line(32)],
+  seller_name: ['seller_name', line(80)],
+  seller_phone: ['seller_phone', line(30)],
+  seller_notes: ['seller_notes', words(2000)],
+}
+const CLIENT = {
+  name: ['name', required(line(80))],
+  phone: ['phone', line(30)],
+  client_type: ['client_type', oneOf(CLIENT_TYPES, 'buyer')],
+  deal_type: ['deal_type', oneOf(DEALS, '')],
+  property_group: ['property_group', oneOf(['home', 'business'], '')],
+  city_id: ['city_id', line(20)],
+  city_name: ['city_name', line(60)],
+  cities: ['cities_json', list(30, 60)],
+  neighborhoods: ['neighborhoods_json', list(60, 80)],
+  streets: ['streets_json', list(60, 80)],
+  property_types: ['property_types_json', list(20, 40)],
+  min_rooms: ['min_rooms', num(0, 50)],
+  max_rooms: ['max_rooms', num(0, 50)],
+  min_budget: ['min_budget', num(0, 2_000_000_000, true)],
+  max_budget: ['max_budget', num(0, 2_000_000_000, true)],
+  must_have: ['must_have_json', list(20, 40)],
+  urban_renewal: ['urban_renewal', flag],
+  looking_for: ['looking_for', words(1000)],
+  notes: ['notes', words(2000)],
+  status: ['status', oneOf(STAGES, 'new')],
+  exclusive: ['exclusive', flag],
+}
+
+/** Reads a request by a list. `all`: a new row, every field (a missing one gets its empty value); else only what came. */
+function readFields(spec, body, all) {
+  const row = {}
+  const fields = {}
+  for (const [key, [column, read]] of Object.entries(spec)) {
+    if (!all && !(key in body)) continue
+    try {
+      row[column] = read(body[key])
+    } catch (e) {
+      if (!(e instanceof Bad)) throw e
+      fields[key] = e.message
+    }
+  }
+  return { row, fields }
+}
+
+async function bodyOf(request) {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return null
+  const text = await request.text()
+  if (text.length > MAX_BODY) return null
+  try {
+    const b = JSON.parse(text)
+    return b && typeof b === 'object' && !Array.isArray(b) ? b : null
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------- what goes back
+const arr = (text) => {
+  try {
+    const v = JSON.parse(text ?? '[]')
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+/** a row as the request wrote it: `features_json` goes back as `features`, a 0/1 as false/true */
+function view(spec, row) {
+  const out = { id: row.id }
+  for (const [key, [column, read]] of Object.entries(spec)) out[key] = column.endsWith('_json') ? arr(row[column]) : read === flag ? !!row[column] : row[column]
+  out.created_at = row.created_at
+  out.updated_at = row.updated_at
+  return out
+}
+
+/** The closed list of the public page. Adding a field here is a decision about privacy: never one of the private ones. */
+const PUBLIC_FIELDS = ['id', 'title', 'deal_type', 'category', 'property_type', 'city_name', 'neighborhood_name', 'street_name', 'floor', 'total_floors', 'rooms', 'sqm', 'price', 'parking', 'condition', 'description']
+function publicView(row) {
+  const out = {}
+  for (const f of PUBLIC_FIELDS) out[f] = row[f]
+  out.urban_renewal = !!row.urban_renewal
+  out.features = arr(row.features_json)
+  out.photos = arr(row.photos_json)
+  return out
+}
+
+// ---------------------------------------------------------------- ids
+// a short, clean id for an address: 8 of 31 signs, with no 0/o, 1/l/i to mix up when it is read aloud
+const SIGNS = '23456789abcdefghjkmnpqrstuvwxyz'
+function shortId() {
+  let id = ''
+  while (id.length < 8) {
+    const b = crypto.getRandomValues(new Uint8Array(1))[0]
+    if (b < 248) id += SIGNS[b % 31]
+  }
+  return id
+}
+const longId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+// ---------------------------------------------------------------- one table of a broker
+const TABLES = {
+  properties: { spec: PROPERTY, max: MAX_PROPERTIES, newId: shortId, id: /^[a-z0-9]{8}$/, one: 'property', many: 'properties', gone: 'הנכס לא נמצא.', full: 'הגעתם למספר הנכסים המרבי.' },
+  clients: { spec: CLIENT, max: MAX_CLIENTS, newId: longId, id: /^[a-f0-9]{16}$/, one: 'client', many: 'clients', gone: 'הלקוח לא נמצא.', full: 'הגעתם למספר הלקוחות המרבי.' },
+}
+
+async function table(env, request, name, id, memberId) {
+  const t = TABLES[name]
+  const method = request.method
+  if (id !== null && !t.id.test(id)) return json({ error: t.gone }, 404)
+
+  if (id === null && method === 'GET') {
+    const rows = (await env.DB.prepare(`SELECT * FROM ${name} WHERE member_id = ? ORDER BY updated_at DESC`).bind(memberId).all()).results
+    return json({ ok: true, [t.many]: rows.map((r) => view(t.spec, r)) })
+  }
+  if (id === null && method === 'POST') {
+    const body = await bodyOf(request)
+    if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
+    const { row, fields } = readFields(t.spec, body, true)
+    if (Object.keys(fields).length) return json({ error: 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
+    const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${name} WHERE member_id = ?`).bind(memberId).first()).n
+    if (n >= t.max) return json({ error: t.full }, 400)
+    const now = Date.now()
+    const columns = ['id', 'member_id', ...Object.keys(row), 'created_at', 'updated_at']
+    // an id that is already taken is drawn again (the table's primary key refuses it)
+    for (let i = 0; ; i++) {
+      const newId = t.newId()
+      try {
+        await env.DB.prepare(`INSERT INTO ${name} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).bind(newId, memberId, ...Object.values(row), now, now).run()
+        return json({ ok: true, [t.one]: view(t.spec, { id: newId, ...row, created_at: now, updated_at: now }) }, 201)
+      } catch (e) {
+        if (i >= 4 || !/UNIQUE|PRIMARY/i.test(String(e?.message))) throw e
+      }
+    }
+  }
+  if (id !== null && method === 'GET') {
+    const row = await env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).first()
+    return row ? json({ ok: true, [t.one]: view(t.spec, row) }) : json({ error: t.gone }, 404)
+  }
+  if (id !== null && method === 'PUT') {
+    const body = await bodyOf(request)
+    if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
+    const { row, fields } = readFields(t.spec, body, false)
+    if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
+    const sets = [...Object.keys(row), 'updated_at']
+    const done = await env.DB.prepare(`UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ?`).bind(...Object.values(row), Date.now(), id, memberId).run()
+    if (done.meta.changes !== 1) return json({ error: t.gone }, 404)
+    const saved = await env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).first()
+    return json({ ok: true, [t.one]: view(t.spec, saved) })
+  }
+  if (id !== null && method === 'DELETE') {
+    const done = await env.DB.prepare(`DELETE FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).run()
+    return done.meta.changes === 1 ? json({ ok: true }) : json({ error: t.gone }, 404)
+  }
+  return json({ error: 'לא נמצא.' }, 404)
+}
+
+/** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
+export async function crm(env, request, path, member) {
+  const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
+  if (!m) return json({ error: 'לא נמצא.' }, 404)
+  return table(env, request, m[1], m[2] ?? null, member.id)
+}
+
+/** GET /api/public/property/:id: the page a client opens. The public fields, and who the broker is. */
+export async function publicProperty(env, id) {
+  if (!/^[a-z0-9]{8}$/.test(id)) return json({ error: 'הנכס לא נמצא.' }, 404)
+  const row = await env.DB.prepare('SELECT * FROM properties WHERE id = ?').bind(id).first()
+  if (!row) return json({ error: 'הנכס לא נמצא.' }, 404)
+  // a broker who is no longer approved has no public pages
+  const broker = await env.DB.prepare("SELECT name, phone, work, office_name FROM members WHERE id = ? AND status = 'approved'").bind(row.member_id).first()
+  if (!broker) return json({ error: 'הנכס לא נמצא.' }, 404)
+  return json({ ok: true, property: publicView(row), broker: { name: broker.name, phone: broker.phone, office_name: broker.work === 'office' ? broker.office_name : '' } })
+}
