@@ -1,9 +1,6 @@
-// פרומפט 72: אחרי npm run build:site יש dist/_redirects לקישורים ישירים ב-Cloudflare Pages, תגיות השיתוף של nadlanup.co.il נכונות, ותמונת השיתוף 1200x630 ומתחת ל-250KB.
+// פרומפט 72: בנייה ל-Cloudflare Pages (VITE_BASE=/) יוצאת בלי dist/404.html כדי שקישורים ישירים ייפתחו, בנייה רגילה ל-GitHub Pages עדיין יוצרת אותו, תגיות השיתוף של nadlanup.co.il נכונות, ותמונת השיתוף 1200x630 ומתחת ל-250KB.
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
-
-// run with --no-build to read a dist that was just built
-if (!process.argv.includes('--no-build')) execSync('npm run build:site', { stdio: 'inherit' })
 
 let fails = 0
 const check = (name, ok, info) => {
@@ -12,11 +9,20 @@ const check = (name, ok, info) => {
 }
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null)
 
-// 1. direct links on Cloudflare Pages
-const red = read('dist/_redirects')
-check('dist/_redirects is there', red !== null)
-check('dist/_redirects holds the one line "/* /index.html 200"', red !== null && red.trim() === '/* /index.html 200', red)
-check('the 404.html of GitHub Pages is still there, with its deep-link script', (read('dist/404.html') ?? '').includes("sessionStorage.setItem('spa-path'"))
+// 1. direct links. Cloudflare Pages serves index.html for every path only when the build has no 404.html
+execSync('npm run build:site', { stdio: 'inherit', env: { ...process.env, VITE_BASE: '/' } })
+const root = read('dist/index.html') ?? ''
+check('the build for Cloudflare Pages (VITE_BASE=/) has no dist/404.html', !fs.existsSync('dist/404.html'))
+check('... and no _redirects, which Cloudflare Pages does not need', !fs.existsSync('dist/_redirects'))
+check('... and its page loads the site from the root of the domain', /src="\/assets\/[^"]+\.js"/.test(root) && !root.includes('/NADLANIL-DEMO/'), root.match(/src="[^"]*assets[^"]*"/)?.[0])
+check('the source public/404.html was not removed', (read('public/404.html') ?? '').includes("sessionStorage.setItem('spa-path'"))
+
+// the usual build, for GitHub Pages: everything below reads it
+const env = { ...process.env }
+delete env.VITE_BASE
+execSync('npm run build:site', { stdio: 'inherit', env })
+check('the usual build for GitHub Pages still has dist/404.html, the same as the source', read('dist/404.html') !== null && read('dist/404.html') === read('public/404.html'))
+check('... and its page loads the site from /NADLANIL-DEMO/', /src="\/NADLANIL-DEMO\/assets\/[^"]+\.js"/.test(read('dist/index.html') ?? ''))
 
 // 2. the share tags
 const html = read('dist/index.html') ?? ''

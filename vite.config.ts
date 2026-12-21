@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
+import path from 'node:path'
 
 /**
  * The demo is the green and white look (src/main-green.tsx), published at the main address:
@@ -32,6 +34,21 @@ function themeHtml(green: boolean): Plugin {
   }
 }
 
+/**
+ * Cloudflare Pages (nadlanup.co.il, built with VITE_BASE=/) answers every path with index.html by itself, but only
+ * when the build has no 404.html. GitHub Pages needs that 404.html for its deep links, so the source file stays in
+ * public/ and only the build at the root of a domain leaves it out (prompt 72).
+ */
+function rootHostNo404(base: string): Plugin {
+  let out = 'dist'
+  return {
+    name: 'root-host-no-404',
+    apply: 'build',
+    configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) },
+    closeBundle: () => { if (base === '/') fs.rmSync(path.join(out, '404.html'), { force: true }) },
+  }
+}
+
 // base is relative to the GitHub Pages project path; override with VITE_BASE if the host changes.
 export default defineConfig(({ mode }) => {
   const site = mode === 'site'
@@ -41,6 +58,6 @@ export default defineConfig(({ mode }) => {
     base,
     define: { __THEME__: JSON.stringify(green ? 'green' : 'navy') },
     build: { outDir: site ? 'dist' : green ? 'dist/green' : 'dist' },
-    plugins: [react(), themeHtml(green)],
+    plugins: [react(), themeHtml(green), rootHostNo404(base)],
   }
 })
