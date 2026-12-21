@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Lock, MapPin, Map as MapIcon, PenLine, Search, X } from 'lucide-react'
-import { clearMatch, findNames, hasMap, loadPlaces, samePlace } from '../config/places'
+import { clearMatch, findNames, hasMap, loadPlaces, loadStreetHoods, samePlace } from '../config/places'
 import type { CityPlaces } from '../config/places'
 import { HoodMap } from './HoodMap'
 import '../styles/places.css'
@@ -16,6 +16,11 @@ import '../styles/places.css'
  * The order is always city, then neighbourhood, then street (Ofek and Ariel, 26.11.2026): "שכונה" is the first of
  * the two and the one that is open. Until a city is picked the field is locked, and a tap on it says "קודם בוחרים
  * עיר". With several cities, the names in the list are grouped under their city.
+ *
+ * Prompt 71: a property's street may be picked before its neighbourhood. Where the map knows which drawn
+ * neighbourhood the street is in (config/places.ts, loadStreetHoods), a street of one neighbourhood fills it in at
+ * once, and replaces the one that was there; a street that runs through several offers only those, and keeps one of
+ * them if it was already picked. A street the map does not know, and every other city, changes nothing.
  */
 export type Picked = { streets: string[]; hoods: string[]; manual: string[] }
 type Kind = 'street' | 'hood'
@@ -49,6 +54,9 @@ export function PlacePicker({
   // the locked field was tapped before a city was picked
   const [lockSaid, setLockSaid] = useState(false)
   const [mapOf, setMapOf] = useState<CityPlaces | null>(null)
+  // prompt 71: the neighbourhoods of each street of the one city picked, and the neighbourhood a street just filled in
+  const [streetHoods, setStreetHoods] = useState<{ city: string; of: Record<string, string[]> }>({ city: '', of: {} })
+  const [filled, setFilled] = useState<{ street: string; hood: string } | null>(null)
   const box = useRef<HTMLInputElement>(null)
   const key = cities.join('|')
   // prompt 57: only the lists of the cities picked now. While the next city's list is on its way, the last city's
@@ -69,12 +77,18 @@ export function PlacePicker({
       setLoadedFor(key)
     })
     if (cities.length) setLockSaid(false)
+    if (!many && streets && cities.length === 1) loadStreetHoods(cities[0]).then((of) => live && setStreetHoods({ city: cities[0], of }))
     return () => {
       live = false
     }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setTyped(''), [kind])
 
+  // prompt 71: the drawn neighbourhoods of a property's street, when the map knows them
+  const hoodsOf = (street: string) => (!many && streets && streetHoods.city === cities[0] ? streetHoods.of[street] ?? [] : [])
+  const near = value.streets[0] ? hoodsOf(value.streets[0]) : []
+  // the street runs through several, and none of them is picked yet: only those are offered
+  const offerNear = near.length > 1 && !near.includes(value.hoods[0] ?? '')
   const several = data.length > 1
   // every name of the cities picked, said with its city when there are several
   const names = useMemo(() => {
@@ -100,10 +114,11 @@ export function PlacePicker({
       seen.add(n)
       out.push(...(rows.get(n) ?? []))
     }
-    const top = out.slice(0, 80)
+    // prompt 71: the neighbourhoods the picked street runs through come first
+    const top = (kind === 'hood' && near.length > 1 ? [...out.filter((x) => near.includes(x.name)), ...out.filter((x) => !near.includes(x.name))] : out).slice(0, 80)
     // several cities: each city's names together, under its name, in the order the cities were picked
     return data.length > 1 ? cities.flatMap((c) => top.filter((x) => x.city === c)) : top
-  }, [names, typed, data.length, cities])
+  }, [names, typed, data.length, cities, kind, near.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = kind === 'street' ? value.streets : value.hoods
   const set = (k: Kind, next: string[], manualAdd?: string) => {
@@ -119,15 +134,26 @@ export function PlacePicker({
   }
   const toggle = (n: string) => {
     const on = list.includes(n)
-    if (on) set(kind, list.filter((x) => x !== n))
+    const its = kind === 'street' && !on ? hoodsOf(n) : []
+    if (its.length === 1) {
+      // a street of one neighbourhood: both are set at once, and the neighbourhood that was there gives way
+      onChange({ streets: [n], hoods: its, manual: value.manual.filter((m) => m === its[0]) })
+      setFilled(its[0] === value.hoods[0] ? null : { street: n, hood: its[0] })
+    } else if (on) set(kind, list.filter((x) => x !== n))
     else set(kind, many ? [...list, n] : [n])
     if (!many && !on) setTyped('')
     if (!on) nextToStreet()
+    // a street of several neighbourhoods, and none of them picked: the box moves to "שכונה", where they are offered
+    if (its.length > 1 && !its.includes(value.hoods[0] ?? '')) setKind('hood')
     box.current?.focus({ preventScroll: true })
   }
   const addByHand = () => {
     const n = typed.replace(/\s+/g, ' ').trim()
     if (!n || list.some((x) => samePlace(x, n))) return
+    // prompt 71: a street typed exactly as the city's list writes it is that street, with its neighbourhood. Another
+    // spelling of it stays as it was typed ("להחליף לשם האחיד" offers the list's name, as before)
+    const known = kind === 'street' && !many && streets ? all.street.find((x) => x === n) : undefined
+    if (known) return toggle(known)
     set(kind, many ? [...list, n] : [n], n)
     setTyped('')
     nextToStreet()
@@ -226,6 +252,26 @@ export function PlacePicker({
               data-f={`${kind}-search`}
             />
           </label>
+          {/* prompt 71: the street filled the neighbourhood in, and says so */}
+          {filled && filled.street === value.streets[0] && filled.hood === value.hoods[0] && (
+            <p className="pl-filled" role="status" data-msg="hood-filled">
+              <Check aria-hidden /> השכונה מולאה לפי הרחוב: <b>{filled.hood}</b>
+            </p>
+          )}
+          {/* prompt 71: a street that runs through several neighbourhoods offers only those, before anything is typed */}
+          {kind === 'hood' && !typed.trim() && offerNear && (
+            <div className="pl-list" role="listbox" aria-label={`השכונות של ${value.streets[0]}`} data-list="near">
+              <span className="pl-group" role="presentation">
+                {value.streets[0]} עובר בכמה שכונות. באיזו הנכס?
+              </span>
+              {near.map((n) => (
+                <button key={n} type="button" role="option" aria-selected={false} className="pl-row" onClick={() => toggle(n)} data-pick={n}>
+                  <span className="pl-box" aria-hidden />
+                  <span className="pl-row-name">{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {typed.trim() && (
             <div className="pl-list" role="listbox" aria-multiselectable={many} data-list={kind}>
               {shown.length ? (

@@ -747,3 +747,31 @@ div.hm-stage.hm-wait {
   font-weight: 800;
   color: var(--text-dim);
 }
+
+/* prompt 71: the street filled the neighbourhood in */
+.pl-filled {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-self: start;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--pl-blue-soft);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  animation: pl-lock-in 0.2s ease-out;
+}
+.pl-filled svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--pl-blue);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-filled {
+    animation: none;
+  }
+}

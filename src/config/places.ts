@@ -1,5 +1,6 @@
 import { asset } from '../config'
 import INDEX from './geo-index.json'
+import STREET_INDEX from './street-hoods-index.json'
 
 /**
  * Streets and neighbourhoods from a list, not typed freely (Itzik 22.11.2026), so every broker writes a place the
@@ -71,6 +72,30 @@ function withOfficial(p: CityPlaces, code: number): Promise<CityPlaces> {
       return { ...p, hoods: [...p.hoods, ...names].sort((a, b) => a.localeCompare(b, 'he')), map: { ...o.map, source: 'official' as const } }
     })
     .catch(() => p)
+}
+
+/**
+ * Prompt 71: which drawn neighbourhood (or neighbourhoods) a street runs in, for the cities that have such a file
+ * (scripts/build-street-hoods.mjs, from OpenStreetMap). One name: the street is in that neighbourhood. Several: it
+ * runs through them. A street that is not there, and every other city: nothing is known, and nothing is guessed.
+ */
+const streetIndex = STREET_INDEX as Record<string, number>
+const streetCache = new Map<string, Promise<Record<string, string[]>>>()
+export function loadStreetHoods(city: string): Promise<Record<string, string[]>> {
+  const code = streetIndex[city]
+  if (!code) return Promise.resolve({})
+  if (!streetCache.has(city))
+    streetCache.set(
+      city,
+      fetch(asset(`geo/streets/${code}.json`))
+        .then((r) => (r.ok ? (r.json() as Promise<{ streets: Record<string, string[]> }>) : null))
+        .then((j) => j?.streets ?? {})
+        .catch(() => {
+          streetCache.delete(city)
+          return {}
+        }),
+    )
+  return streetCache.get(city)!
 }
 
 /* ---------------------------------------------------------------- one way of writing a name */
