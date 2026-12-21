@@ -387,6 +387,92 @@ await call(`/api/crm/properties/${pb.id}`, { method: 'DELETE', token: b })
 r = await call('/api/logout', { method: 'POST', token: a })
 check('CRM: after signing out the CRM is closed (401)', (await call('/api/crm/properties', { token: a })).status === 401)
 
+// ---------------------------------------------------------------- 21. the early sign-up of the community (waitlist.js)
+// its own table, community_waitlist: never the office's leads, never a request to join
+await freshRate()
+const early = { full_name: 'אורית שמש', license_no: '2718281', phone: '052-555-0199', email: 'Orit@Test.local', cities: ['חולון', 'בת ים', 'חולון'], consent_privacy: true, utm_source: 'facebook', utm_medium: 'paid_social', utm_campaign: 'early-dec', utm_content: 'video-a', fbclid: 'IwAR0abc_123' }
+r = await call('/api/early-signup', { method: 'POST', body: early })
+check('early sign-up: a full form is accepted', r.status === 200 && r.data.ok && r.data.name === 'אורית שמש' && !('id' in r.data), JSON.stringify(r.data))
+r = await call('/api/admin/early-signups', { token: staff })
+let orit = r.data?.signups?.find((x) => x.email === 'orit@test.local')
+check('early sign-up: kept with the cities (once each) and the Facebook campaign', !!orit && orit.full_name === 'אורית שמש' && orit.cities.join() === 'חולון,בת ים' && orit.utm_source === 'facebook' && orit.utm_medium === 'paid_social' && orit.utm_campaign === 'early-dec' && orit.utm_content === 'video-a' && orit.fbclid === 'IwAR0abc_123', JSON.stringify(orit))
+check('early sign-up: the phone as 05XXXXXXXX, the address in small letters, consent kept, status "new"', orit?.phone === '0525550199' && orit?.license_no === '2718281' && orit?.consent_privacy === true && orit?.status === 'new' && orit?.notes === '' && !orit?.updated_by)
+check('early sign-up: the registry did not answer (local test): kept anyway, as "pending_check"', orit?.license_status === 'pending_check', orit?.license_status)
+r = await call('/api/early-signup', { method: 'POST', body: { ...early, phone: '+972 54 555 0177', email: 'noa@test.local', license_no: '0000000', utm_source: undefined, fbclid: undefined } })
+const noa = (await call('/api/admin/early-signups', { token: staff })).data.signups
+check('early sign-up: +972 is taken; a made-up licence number is kept as "not_found"; no campaign is empty', r.status === 200 && noa[0].email === 'noa@test.local' && noa[0].phone === '0545550177' && noa[0].license_status === 'not_found' && noa[0].utm_source === '' && noa[0].fbclid === '', JSON.stringify(noa[0]))
+check('early sign-up: the list is from the newest to the oldest', noa.length === 2 && noa[0].email === 'noa@test.local' && noa[1].email === 'orit@test.local')
+
+// what is refused
+await freshRate()
+r = await call('/api/early-signup', { method: 'POST', body: {} })
+check('early sign-up: an empty form is refused, field by field', r.status === 400 && ['full_name', 'license_no', 'phone', 'email', 'cities', 'consent_privacy'].every((f) => r.data.fields?.[f]), JSON.stringify(r.data))
+const fresh = { ...early, phone: '050-123-4567', email: 'new@test.local' }
+const refused = [
+  [{ consent_privacy: false }, 'consent_privacy', 'privacy not agreed'],
+  [{ consent_privacy: 'true' }, 'consent_privacy', 'privacy as the word "true"'],
+  [{ consent_privacy: undefined }, 'consent_privacy', 'privacy missing'],
+  [{ cities: [] }, 'cities', 'no city'],
+  [{ cities: ['', ' '] }, 'cities', 'empty cities'],
+  [{ phone: '03-5551234' }, 'phone', 'a landline'],
+  [{ phone: '052-555' }, 'phone', 'a short phone'],
+  [{ email: 'not-an-address' }, 'email', 'a bad address'],
+  [{ license_no: 'abc' }, 'license_no', 'a licence with letters'],
+  [{ full_name: 'א' }, 'full_name', 'a one-letter name'],
+]
+const notRefused = []
+for (const [change, field, what] of refused) {
+  await freshRate()
+  const x = await call('/api/early-signup', { method: 'POST', body: { ...fresh, ...change } })
+  if (!(x.status === 400 && x.data.fields?.[field])) notRefused.push(what)
+}
+check('early sign-up: no privacy consent, no city, a landline, a bad address or licence: each refused on its field', notRefused.length === 0, notRefused.join(', '))
+check('early sign-up: nothing refused was kept', (await call('/api/admin/early-signups', { token: staff })).data.signups.length === 2)
+r = await call('/api/early-signup', { method: 'POST', body: fresh, origin: 'https://evil.example' })
+check('early sign-up: a request from another site is refused', r.status === 403)
+
+// once per address and per phone
+await freshRate()
+r = await call('/api/early-signup', { method: 'POST', body: { ...early, phone: '050-000-1111', email: 'ORIT@test.local' } })
+check('early sign-up: the same address again (other letters, other phone): a kind Hebrew answer, nothing kept', r.status === 409 && r.data.code === 'already' && r.data.error.includes('כבר נרשמתם להרשמה המוקדמת'), JSON.stringify(r.data))
+r = await call('/api/early-signup', { method: 'POST', body: { ...early, phone: '+972-52-555-0199', email: 'other@test.local' } })
+check('early sign-up: the same phone again, written another way: the same answer', r.status === 409 && r.data.code === 'already')
+check('early sign-up: still two sign-ups, no twins', (await call('/api/admin/early-signups', { token: staff })).data.signups.length === 2)
+
+// the brake
+await freshRate()
+const tries = []
+for (let i = 0; i < 7; i++) tries.push((await call('/api/early-signup', { method: 'POST', body: { ...early, phone: `050-700-00${10 + i}`, email: `brake${i}@test.local` } })).status)
+check('early sign-up: the brake: 6 an hour from one place, then 429', tries.slice(0, 6).every((s) => s === 200) && tries[6] === 429, tries.join())
+await freshRate()
+
+// apart from the office's leads, and from the requests to join
+r = await call('/api/leads', { method: 'POST', body: { name: 'ליד משרד', phone: '052-888-0001', city: 'חולון', note: 'מעוניין במידע' } })
+const leads = (await call('/api/admin/leads', { token: staff })).data.leads
+const list = (await call('/api/admin/early-signups', { token: staff })).data.signups
+check('apart: an early sign-up is not in the office\'s leads', r.status === 200 && leads.length === 1 && leads[0].name === 'ליד משרד' && !leads.some((l) => ['אורית שמש'].includes(l.name) || l.phone.includes('0199')), JSON.stringify(leads.map((l) => l.name)))
+check('apart: an office lead is not in the early sign-ups', !list.some((x) => x.full_name === 'ליד משרד' || x.phone === '0528880001'))
+const members = (await call('/api/admin/members', { token: staff })).data.members
+check('apart: an early sign-up is not a request to join, and cannot sign in', !members.some((m) => ['orit@test.local', 'noa@test.local'].includes(m.email)))
+
+// staff only
+r = await call('/api/admin/early-signups')
+const asBroker = await call('/api/admin/early-signups', { token: b })
+check('staff only: the list is closed with no session (401) and to a broker (403), with nothing of it', r.status === 401 && asBroker.status === 403 && !r.text.includes('אורית') && !asBroker.text.includes('אורית'), `${r.status} ${asBroker.status}`)
+orit = list.find((x) => x.email === 'orit@test.local')
+r = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', token: b, body: { status: 'invited' } })
+const r4 = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', body: { status: 'invited' } })
+check('staff only: a broker, or nobody, cannot change a status', r.status === 403 && r4.status === 401)
+r = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', token: staff, body: { status: 'verified', notes: 'דיברנו, רישיון נבדק ידנית' } })
+check('staff: the status and the note change, with who changed them', r.status === 200 && r.data.signup.status === 'verified' && r.data.signup.notes === 'דיברנו, רישיון נבדק ידנית' && r.data.signup.updated_by === 'איציק' && r.data.signup.updated_at > 0, JSON.stringify(r.data))
+r = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', token: staff, body: { status: 'invited' } })
+check('staff: a status with no note keeps the note', r.status === 200 && r.data.signup.status === 'invited' && r.data.signup.notes === 'דיברנו, רישיון נבדק ידנית')
+for (const st of ['contacted', 'new']) r = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', token: staff, body: { status: st } })
+check('staff: every one of the four statuses is taken', r.status === 200 && r.data.signup.status === 'new')
+r = await call(`/api/admin/early-signups/${orit.id}/status`, { method: 'POST', token: staff, body: { status: 'approved' } })
+const r5 = await call('/api/admin/early-signups/0123456789abcdef/status', { method: 'POST', token: staff, body: { status: 'verified' } })
+check('staff: an unknown status is refused, an unknown sign-up is "not found"', r.status === 400 && r5.status === 404)
+
 const failed = results.filter((x) => !x).length
 console.log(`\n${results.length - failed} passed, ${failed} failed`)
 console.log(failed ? 'SOME CHECKS FAILED' : 'ALL CHECKS PASSED')

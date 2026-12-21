@@ -2,6 +2,7 @@ import { sendMail } from './mail.js'
 import { approvalMail, approveConfirmPage, donePage, leadMail, loginMail, rejectFormPage, rejectMail, welcomeMail } from './templates.js'
 import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
+import { earlySignup, earlySignupsAdmin } from './waitlist.js'
 
 /**
  * The community's sign-up, for real: a broker asks to join, an approver says yes or no from an e-mail (or from the
@@ -456,6 +457,8 @@ async function decisionPage(env, request, origin, token, url) {
 
 // ---------------------------------------------------------------- the approvers' screen
 async function admin(env, request, origin, path, s) {
+  // the early sign-up of the community (waitlist.js): its own table, apart from the leads below
+  if (path === '/api/admin/early-signups' || path.startsWith('/api/admin/early-signups/')) return earlySignupsAdmin(env, request, path, s.staff)
   const method = request.method
   const body = method === 'GET' || method === 'DELETE' ? null : await request.json().catch(() => ({}))
 
@@ -593,6 +596,7 @@ export default {
       if (path === '/api/register' && request.method === 'POST') return withCors(await register(env, request, origin))
       if (path === '/api/license' && request.method === 'POST') return withCors(await licenseCheck(env, request))
       if (path === '/api/leads' && request.method === 'POST') return withCors(await newLead(env, request))
+      if (path === '/api/early-signup' && request.method === 'POST') return withCors(await earlySignup(env, request, { allowed, lookupLicense, newId }))
       if (path === '/api/login' && request.method === 'POST') return withCors(await login(env, request))
       if (path === '/api/staff-login' && request.method === 'POST') return withCors(await staffLogin(env, request))
       if (path === '/api/session' && request.method === 'POST') return withCors(await openSession(env, request))
@@ -600,7 +604,7 @@ export default {
       // local testing only: the e-mails that would have gone out
       if (path === '/api/test/outbox' && env.TEST_MODE === '1') {
         if (request.method === 'DELETE') {
-          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'leads'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
           return withCors(json({ ok: true }))
         }
         return withCors(json({ outbox: (await env.DB.prepare('SELECT * FROM outbox ORDER BY id').all()).results }))
