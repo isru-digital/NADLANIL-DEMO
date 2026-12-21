@@ -1,0 +1,31 @@
+// בונה את תמונת השיתוף public/og-share.jpg (1200x630, מתחת ל-250KB): הלוגו במרכז על רקע לבן-ירוק והשורה "הדבר הבא בעולם המתווכים".
+import puppeteer from 'puppeteer-core'
+import fs from 'node:fs'
+
+const CHROME_PATH = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const logo = fs.readFileSync('public/brand/nadlanup-light.png').toString('base64')
+const html = `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: Heebo, Arial, sans-serif;
+    background: radial-gradient(900px 520px at 50% 38%, #ffffff 0%, #f6fbf8 55%, #e3f1ea 100%); }
+  .frame { position: absolute; inset: 0; border: 18px solid #0B6B49; }
+  .in { position: absolute; inset: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; }
+  img { width: 760px; height: auto; display: block; }
+  .rule { width: 96px; height: 6px; border-radius: 3px; background: #4a9460; }
+  h1 { font-size: 64px; font-weight: 800; line-height: 1.15; color: #0b2a1f; text-align: center; }
+</style></head><body>
+  <div class="frame"></div>
+  <div class="in"><img src="data:image/png;base64,${logo}" alt=""><div class="rule"></div><h1>הדבר הבא בעולם המתווכים</h1></div>
+</body></html>`
+
+const browser = await puppeteer.launch({ executablePath: CHROME_PATH, headless: 'new' })
+const page = await browser.newPage()
+await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 })
+await page.setContent(html, { waitUntil: 'networkidle0' })
+await page.evaluate(() => document.fonts.ready)
+const font = await page.evaluate(() => document.fonts.check('800 64px Heebo'))
+await page.screenshot({ path: 'public/og-share.jpg', type: 'jpeg', quality: 88 })
+await browser.close()
+console.log(`og-share.jpg: ${fs.statSync('public/og-share.jpg').size} bytes, Heebo loaded: ${font}`)

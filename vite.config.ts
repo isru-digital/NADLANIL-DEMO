@@ -9,16 +9,19 @@ import react from '@vitejs/plugin-react'
  * The navy and gold look is no longer published (Itzik, 12.11.2026). Its entry is still in the repo for the old
  * local scripts, and builds with `npm run build`, but nothing deploys it.
  */
-function themeHtml(green: boolean, base: string): Plugin {
+function themeHtml(green: boolean): Plugin {
   const pick = (a: string, b: string) => (green ? b : a)
   const map: Record<string, string> = {
     '%ENTRY%': pick('/src/main.tsx', '/src/main-green.tsx'),
     '%FAVICON%': pick('favicon.png', 'favicon-green.png'),
     '%APPLE_ICON%': pick('apple-touch-icon.png', 'icons/apple-touch-icon-180.png'),
     '%THEME_COLOR%': pick('#0A0F20', '#0B6B49'),
-    '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', 'NadlanUP | משרד תיווך ארצי - דמו'),
-    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'NadlanUP | משרד תיווך ארצי'),
-    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', `https://isru-digital.github.io${base}og-green.jpg`),
+    // the green site is shared as nadlanup.co.il (prompt 72): its own title, words, address and share picture
+    '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', 'NadlanUP | הדבר הבא בעולם המתווכים'),
+    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'NadlanUP - הדבר הבא בעולם המתווכים'),
+    '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל&quot;ן עצמאיים בישראל.'),
+    '%OG_URL%': pick('https://isru-digital.github.io/NADLANIL-DEMO/', 'https://nadlanup.co.il/'),
+    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-share.jpg'),
   }
   return {
     name: 'theme-html',
@@ -38,6 +41,6 @@ export default defineConfig(({ mode }) => {
     base,
     define: { __THEME__: JSON.stringify(green ? 'green' : 'navy') },
     build: { outDir: site ? 'dist' : green ? 'dist/green' : 'dist' },
-    plugins: [react(), themeHtml(green, base)],
+    plugins: [react(), themeHtml(green)],
   }
 })
