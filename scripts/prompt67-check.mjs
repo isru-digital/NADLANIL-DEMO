@@ -183,7 +183,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
       ['"הצעת נכס" on a request', '.ci-search [data-act="offer-property"]', 'seeking'],
       ['"העלאת נכס"', '[data-act="banner-add"]', 'share'],
       ['the line of sharing', '.wl-share-field', 'share'],
-      ['"שיתוף" of a post', '.ci-property [data-act="share"]', 'share'],
+      // a post's own "שיתוף" was taken off the feed (prompt 73), so it is no longer one of the taps
       ['a room of the feed', '.wl-room:nth-of-type(2)', 'any'],
       ['another screen of the menu', dev === 'phone' ? '.bottom-nav a[href$="/app/crm"]' : '.side-nav a[href$="/app/crm"]', 'any'],
       ['a story', '[data-story]', 'any'],

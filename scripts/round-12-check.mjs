@@ -316,50 +316,26 @@ for (const dev of [
     await go('/app/community?topic=seeking', 1900)
     const posts = await page.evaluate(() => document.querySelectorAll('.fb.ci').length)
     const src = await page.evaluate(() => {
-      const el = [...document.querySelectorAll('.fb.ci')].find((x) => x.querySelector('[data-act="share"]'))
-      el.querySelector('[data-act="share"]').click()
-      return { title: el.querySelector('h3, .fb-title')?.textContent.trim() ?? '' }
+      // prompt 73: a post no longer has a "שיתוף" of its own, and the "שיתוף עם הקהילה" window is gone
+      const rows = [...document.querySelectorAll('.fb.ci .fb-actions')].map((r) => [...r.querySelectorAll('button.fb-action')].map((b) => b.textContent.trim()).join('|'))
+      return { share: document.querySelectorAll('.fb.ci .fb-actions [data-act="share"]').length, rows }
     })
-    await page.waitForSelector('.modal [data-share]', { timeout: 8000 })
-    await wait(600)
+    // what a share window would say, if one were open
     const modal = () =>
       page.evaluate(() => {
-        const m = document.querySelector('.modal')
-        const pv = m.querySelector('[data-preview] .ci')
-        const r = m.getBoundingClientRect()
-        return {
-          title: m.textContent.includes('שיתוף עם הקהילה'),
-          where: m.querySelector('[data-where]')?.textContent.replace(/\s+/g, ' ').trim(),
-          label: m.querySelector('[data-f="share-words"]')?.closest('label')?.querySelector('.field-label')?.textContent.trim(),
-          hint: m.querySelector('.ga-words-hint')?.textContent.trim() ?? '',
-          old: m.textContent.includes('רוצים להוסיף'),
-          pvLabel: m.querySelector('[data-preview] .field-label')?.textContent.trim(),
-          pv: pv ? pv.textContent.replace(/\s+/g, ' ') : null,
-          pvActions: pv ? pv.querySelectorAll('[data-act="share"], .ci-cta').length : -1,
-          fits: r.left >= -1 && r.right <= innerWidth + 1,
-          go: [...m.querySelectorAll('.ga-go')].some((b) => b.textContent.includes('שיתוף בקהילה')),
-        }
+        const m = document.querySelector('.modal [data-share]')?.closest('.modal')
+        const r = m?.getBoundingClientRect()
+        return { open: !!m, where: m?.querySelector('[data-where]')?.textContent.replace(/\s+/g, ' ').trim() ?? null, pv: m?.querySelector('[data-preview] .ci')?.textContent ?? null, fits: !r || (r.left >= -1 && r.right <= innerWidth + 1) }
       })
     let m = await modal()
-    check(`${tag}: 4. the window says where the post goes and what is not shown`, m.title && m.where === 'הפוסט יתפרסם בקהילה, בלשונית קונים. שם הלקוח והטלפון שלו לא יוצגו.', m.where)
-    check(`${tag}: 4. the text field says it is text of the post`, m.label === 'טקסט שיופיע בפוסט (לא חובה)' && m.hint.includes('מופיע בתחילת הפוסט') && !m.old, { label: m.label, hint: m.hint })
-    check(`${tag}: 4. a small preview of the post, as the feed will show it, in the broker's own name`, m.pvLabel === 'כך הפוסט ייראה בפיד' && !!m.pv && m.pv.includes('מאיה לנדאו') && m.pv.includes('שיתוף של פוסט מאת') && m.pvActions === 0 && m.fits && m.go, { pv: m.pv?.slice(0, 140), a: m.pvActions })
-    await type('.modal [data-f="share-words"]', 'קונה רציני מאוד')
-    m = await modal()
-    check(`${tag}: 4. what is written shows in the preview at once, at the start of the post`, m.pv.includes('קונה רציני מאוד (שיתוף של פוסט מאת'), m.pv?.slice(0, 200))
-    await page.evaluate(() => document.querySelector('.modal [data-where]').scrollIntoView({ block: 'start' }))
-    await shot('4-share-window')
-    await page.evaluate(() => document.querySelector('.modal [data-preview]').scrollIntoView({ block: 'center' }))
-    await shot('4-share-preview')
-    const previewText = await page.evaluate(() => document.querySelector('.modal [data-preview] .fb-text, .modal [data-preview] .ci-body, .modal [data-preview] p')?.textContent.replace(/\s+/g, ' ').trim() ?? '')
-    await page.evaluate(() => [...document.querySelectorAll('.modal .ga-go')].find((b) => b.textContent.includes('שיתוף בקהילה')).click())
-    await wait(1600)
-    st = await page.evaluate(() => ({ n: document.querySelectorAll('.fb.ci').length, first: document.querySelector('.fb.ci')?.textContent.replace(/\s+/g, ' ') ?? '', modal: !!document.querySelector('.modal [data-share]'), tab: new URLSearchParams(location.search).get('topic') }))
-    check(`${tag}: 4. the post goes up in the buyers' tab, as the preview showed it`, st.n === posts + 1 && !st.modal && st.tab === 'seeking' && st.first.includes('מאיה לנדאו') && st.first.includes('קונה רציני מאוד (שיתוף של פוסט מאת') && (!previewText || st.first.includes(previewText.slice(0, 40))), { n: st.n, posts, first: st.first.slice(0, 160), src })
-    // a property post: the same window names the properties' tab
+    check(`${tag}: 4. a buyer's post has no "שיתוף" of its own: its actions are "אהבתי" and "תגובה"`, src.share === 0 && src.rows.length > 0 && src.rows.every((r) => r === 'אהבתי|תגובה'), src.rows.find((r) => r !== 'אהבתי|תגובה'))
+    st = await page.evaluate(() => ({ n: document.querySelectorAll('.fb.ci').length, text: document.body.innerText }))
+    check(`${tag}: 4. no share window is open, and nothing was shared`, !m.open && st.n === posts && !st.text.includes('שיתוף עם הקהילה'))
+    await shot('4-no-share')
+    // a property post: the same two actions
     await go('/app/community?topic=coop', 1900)
-    await page.evaluate(() => [...document.querySelectorAll('.fb.ci')].find((x) => x.querySelector('[data-act="share"]')).querySelector('[data-act="share"]').click())
-    await page.waitForSelector('.modal [data-share]', { timeout: 8000 })
+    const coop = await page.evaluate(() => ({ share: document.querySelectorAll('.fb.ci .fb-actions [data-act="share"]').length, rows: [...document.querySelectorAll('.fb.ci .fb-actions')].map((r) => [...r.querySelectorAll('button.fb-action')].map((b) => b.textContent.trim()).join('|')) }))
+    check(`${tag}: 4. a property post has no "שיתוף" of its own either`, coop.share === 0 && coop.rows.length > 0 && coop.rows.every((r) => r === 'אהבתי|תגובה'), coop.rows.find((r) => r !== 'אהבתי|תגובה'))
     await wait(500)
     m = await modal()
     check(`${tag}: 4. sharing a property post names the properties' tab`, m.where === 'הפוסט יתפרסם בקהילה, בלשונית נכסים. שמות וטלפונים של לקוחות לא יוצגו.' && !!m.pv && m.fits, m.where)

@@ -1235,9 +1235,10 @@ html[data-mode='night'] .fb-bumped {
   height: 12px;
   stroke-width: 2.4;
 }
+/* two actions, "אהבתי" and "תגובה", each on half of the card (prompt 73: "שיתוף" was taken off) */
 .fb-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   margin-inline: 12px;
   padding-block: 4px;

@@ -161,7 +161,6 @@ registerLab({
 // what works in the browser in this version: a new CRM card, sharing a post, a folder link that always confirms
 registerActions({
   newCard: (opts) => greenUi.open({ kind: 'card', publish: !!opts?.publish }),
-  share: (item) => greenUi.open({ kind: 'share', item: item as CommunityItem }),
   copied: 'הקישור הועתק',
 })
 

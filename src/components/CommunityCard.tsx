@@ -17,7 +17,6 @@ import {
   MoreHorizontal,
   Radar,
   Send,
-  Share2,
   Sparkles,
   ThumbsUp,
   Trophy,
@@ -582,10 +581,6 @@ export default function CommunityCard({
             <button className="fb-action" onClick={openComments}>
               <MessageCircle />
               תגובה
-            </button>
-            <button className="fb-action" data-act="share" onClick={() => (actionSlots.share ? actionSlots.share(item) : toast('הקישור הועתק'))}>
-              <Share2 />
-              שיתוף
             </button>
           </div>
 

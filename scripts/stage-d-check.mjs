@@ -99,15 +99,12 @@ for (const [label, vp, phone] of [
   check(`${tag}: no sideways overflow in the feed`, (await overflow(page)) <= 1, `${await overflow(page)}px`)
   const posts = await page.evaluate(() => document.querySelectorAll('.fb.ci').length)
   // a post's own "שיתוף" (since 19.11.2026 the top of the feed has a share field of its own, with the same mark)
-  await page.evaluate(() => document.querySelector('.fb.ci [data-act="share"]')?.click())
-  await wait(800)
-  check(`${tag}: "שיתוף" opens a share box (not a note that sharing is off)`, (await modal(page)).includes('שיתוף עם הקהילה') && !(await toast(page)).includes('אינו פעיל') && (await modalFits(page)))
-  await page.type('.modal textarea', 'שווה לראות')
+  // prompt 73: a post no longer has a "שיתוף" of its own. Its row of actions is "אהבתי" and "תגובה", and no share box opens
+  const acts = await page.evaluate(() => ({ share: document.querySelectorAll('.fb.ci .fb-actions [data-act="share"]').length, rows: [...document.querySelectorAll('.fb.ci .fb-actions')].map((r) => [...r.querySelectorAll('button.fb-action')].map((b) => b.textContent.trim()).join('|')) }))
+  check(`${tag}: a post has no "שיתוף" of its own: its actions are "אהבתי" and "תגובה"`, acts.share === 0 && acts.rows.length > 0 && acts.rows.every((r) => r === 'אהבתי|תגובה'), acts.rows.find((r) => r !== 'אהבתי|תגובה'))
   await shot('3-share')
-  await clickText(page, '.ga-go', 'שיתוף בקהילה')
-  await wait(1500)
   st = await page.evaluate(() => ({ n: document.querySelectorAll('.fb.ci').length, first: document.querySelector('.fb.ci')?.textContent.replace(/\s+/g, ' ') ?? '' }))
-  check(`${tag}: the shared post enters the feed, in the visitor's name`, st.n === posts + 1 && st.first.includes('מאיה לנדאו') && st.first.includes('שווה לראות') && st.first.includes('שיתוף של פוסט מאת') && (await toast(page)).includes('השיתוף פורסם'), st.first.slice(0, 120))
+  check(`${tag}: nothing was shared: the feed holds the same posts, and no share box is open`, st.n === posts && !(await modal(page)).includes('שיתוף עם הקהילה') && !st.first.includes('שיתוף של פוסט מאת'), st.first.slice(0, 120))
   await shot('4-shared')
 
   // ---- 3. from WhatsApp to the system: the tool lives in the beta lab, which the office view has (a community
