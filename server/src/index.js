@@ -22,7 +22,8 @@ const SESSION_DAYS = 30
 const CODE_MINUTES = 10 // a sign-in code that was asked for
 const CODE_TRIES = 5 // wrong tries before a code is ended
 
-const SITE_ORIGIN = 'https://isru-digital.github.io'
+// the addresses the site is served from: GitHub Pages, and the domain nadlanup.co.il on Cloudflare Pages
+const SITE_ORIGINS = new Set(['https://isru-digital.github.io', 'https://nadlanup.co.il', 'https://www.nadlanup.co.il', 'https://nadlanup.pages.dev'])
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
 
 // ---------------------------------------------------------------- small tools
@@ -565,7 +566,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/'
     const origin = url.origin
     const from = request.headers.get('origin') ?? ''
-    const okOrigin = from === SITE_ORIGIN || (env.TEST_MODE === '1' && LOCAL.test(from))
+    const okOrigin = SITE_ORIGINS.has(from) || (env.TEST_MODE === '1' && LOCAL.test(from))
     const cors = okOrigin ? { 'access-control-allow-origin': from, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS', 'access-control-max-age': '86400' } : {}
     const withCors = (res) => {
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
