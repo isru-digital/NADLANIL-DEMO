@@ -90,15 +90,16 @@ export function buyerLink(p: SendProp, by?: { name: string }) {
 /**
  * The short address of a property, for the picture card WhatsApp draws from a link: https://nadlanup.co.il/p/:id.
  * It needs the server to know the property, which is part of the MVP. Until then this gives nothing, and the message
- * carries the link of the page the site can already open (`buyerLink`). When the server gives an id of its own,
- * return the address here, and every message takes it by itself.
+ * carries no link at all: the long address of the buyer's page (`buyerLink`, with the details inside it) is ugly in
+ * a chat, so it stays out. MVP: when the server gives an id of its own, return the address here, and every message
+ * ends with it by itself.
  */
 export const SHORT_LINK_BASE = 'https://nadlanup.co.il/p/'
 export function shortLink(_p: SendProp): string | null {
   return null
 }
-/** the link a message ends with */
-export const linkFor = (p: SendProp, by?: { name: string }) => shortLink(p) ?? buyerLink(p, by)
+/** the link a message ends with: only the short one, so for now none */
+export const linkFor = (p: SendProp) => shortLink(p) ?? ''
 
 /** "רון" of "רון ומיכל ק.", and nothing for "משפחת אבירם" (the greeting then has no name). */
 export const firstName = (name: string) => {
@@ -164,8 +165,9 @@ export function messageFor(p: SendProp, o: { mode: SendMode; name?: string; me?:
 /**
  * The broker's own WhatsApp, on the buyer's chat with the message written. With no phone (a group, or a name that
  * was only typed) the link has no number, and WhatsApp asks the broker to pick any chat or group.
+ * api.whatsapp.com/send and not wa.me: on an iPhone the redirect of wa.me breaks the emojis of the message.
  */
 export function waLink(phone: string, text: string) {
   const digits = phone.replace(/\D/g, '').replace(/^0/, '972')
-  return `https://wa.me/${digits.length >= 11 ? digits : ''}?text=${encodeURIComponent(text)}`
+  return `https://api.whatsapp.com/send?${digits.length >= 11 ? `phone=${digits}&` : ''}text=${encodeURIComponent(text)}`
 }

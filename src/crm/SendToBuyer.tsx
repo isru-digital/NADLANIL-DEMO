@@ -63,7 +63,7 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
   const asking = people.find((c) => c.id === askFor) ?? null
   // the broker who is signed in; in the demo, the demo's own broker
   const me = signedIn?.name ?? (demo ? brokerById(CURRENT_BROKER_ID).name : undefined)
-  const link = p ? linkFor(p, me ? { name: me } : undefined) : ''
+  const link = p ? linkFor(p) : ''
   const name = mode === 'client' ? (client?.name ?? typed.trim()) : ''
   const auto = p ? messageFor(p, { mode, name, me, link }) : ''
   const text = own ?? auto

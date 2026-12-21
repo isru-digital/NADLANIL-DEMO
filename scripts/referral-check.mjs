@@ -353,7 +353,7 @@ for (const dev of devices) {
   await shot('9-pick-buyer')
   await click('[data-sheet="send-buyer"] .cp-row[data-id="k1"]')
   const msg = await page.evaluate(() => document.querySelector('[data-f="wa-text"]')?.value ?? '')
-  const now = (await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .sh-text')?.dataset.waText ?? '')); check(`${d}: the message has the city, the rooms, the price and a link to the property`, now.includes('📍') && now.includes(card.area.split(',')[0].trim()) && /\d+(\.\d)? חדרים|מ"ר/.test(now) && now.includes('💰') && now.includes('/n/p?') && !now.includes(card.owner) && !PHONE.test(now) && !/דירה \d/.test(now), now.replace(/\n/g, ' / '))
+  const now = (await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .sh-text')?.dataset.waText ?? '')); check(`${d}: the message has the city, the rooms, the price, and no long link (prompt 75)`, now.includes('📍') && now.includes(card.area.split(',')[0].trim()) && /\d+(\.\d)? חדרים|מ"ר/.test(now) && now.includes('💰') && !/https?:|\?t=|\uFFFD/.test(now) && !now.includes(card.owner) && !PHONE.test(now) && !/דירה \d/.test(now), now.replace(/\n/g, ' / '))
   check(`${d}: the message greets the buyer by first name`, now.startsWith('היי רון 👋'), now.split('\n')[0])
   check(`${d}: no owner's name, no phone and no flat number in the message`, !msg.includes(card.owner) && !PHONE.test(msg) && !/דירה \d/.test(msg) && (!card.address || !msg.includes(card.address)), card.owner)
   check(`${d}: nothing scrolls sideways in the WhatsApp window`, (await overflow()) <= 1)
@@ -361,7 +361,7 @@ for (const dev of devices) {
   await click('[data-act="open-whatsapp"]')
   const opened = await page.evaluate(() => window.__opened.at(-1) ?? '')
   const text = decodeURIComponent(opened.split('?text=')[1] ?? '')
-  check(`${d}: the broker's own WhatsApp opens on the buyer's chat with the message`, opened.startsWith('https://wa.me/972505550101?text=') && text === now, opened.slice(0, 50))
+  check(`${d}: the broker's own WhatsApp opens on the buyer's chat with the message`, opened.startsWith('https://api.whatsapp.com/send?phone=972505550101&text=') && decodeURIComponent(opened.split('&text=')[1] ?? '') === now, opened.slice(0, 50))
   const toastText = await page.evaluate(() => document.querySelector('.toast')?.textContent.trim() ?? '')
   check(`${d}: it says the broker sends it`, toastText.includes('שולחים בעצמכם'), toastText)
 
@@ -391,10 +391,10 @@ for (const dev of devices) {
 
   // ------------------------------------------------------------ the buyer's page
   const link = msg.match(/https?:\/\/\S+/)?.[0]
-  await page.goto(link ?? now.match(/https?:\/\/\S+/)?.[0], { waitUntil: 'load' })
+  await page.goto(link ?? `${green}/n/p?${new URLSearchParams({ t: 'דירת 3 חדרים', c: card.area.split(',')[0].trim(), p: '1850000', r: '3' })}`, { waitUntil: 'load' }) // the message carries no link now: the page is opened by its own address
   await wait(900)
   st = await page.evaluate(() => ({ page: !!document.querySelector('[data-page="buyer"]'), title: document.querySelector('[data-buyer-title]')?.textContent.trim(), text: document.body.innerText }))
-  check(`${d}: the link opens the property's page for the buyer`, st.page && !!st.title, st.title)
+  check(`${d}: the property's page for the buyer still opens by its own address`, st.page && !!st.title, st.title)
   check(`${d}: the buyer's page has no owner's name, phone or flat number`, !st.text.includes(card.owner) && !PHONE.test(st.text) && !/דירה \d/.test(st.text))
   check(`${d}: nothing scrolls sideways on the buyer's page`, (await overflow()) <= 1)
   await shot('11-buyer-page')
