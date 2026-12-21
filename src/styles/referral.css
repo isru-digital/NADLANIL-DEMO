@@ -1012,3 +1012,210 @@ html[data-mode='night'] .sh-card-btn {
   height: 19px;
   color: var(--gold-soft);
 }
+
+/* ------------------------------------------------------------ prompt 75: to a client or to a group, and the preview */
+.sh-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.sh-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dim);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.sh-mode svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.sh-mode[aria-checked='true'] {
+  background: var(--gold);
+  color: var(--on-accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+}
+.sh-mode:focus-visible,
+.sh-edit:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.sh-name small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.sh-group-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.sh-group-note svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+}
+.sh-wa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sh-edit-acts {
+  display: inline-flex;
+  gap: 6px;
+}
+.sh-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sh-edit:hover {
+  background: var(--surface-2);
+}
+.sh-edit svg {
+  width: 14px;
+  height: 14px;
+}
+/* the bubble holds the card of the link and the words, as WhatsApp shows a message with a link */
+.sh-bubble[data-bubble] {
+  display: grid;
+  /* the column may shrink: a link on one line must not widen the bubble */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 5px;
+  color: #111b21;
+}
+html[data-mode='night'] .sh-bubble[data-bubble] {
+  color: #e9edef;
+}
+.sh-link {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.07);
+}
+html[data-mode='night'] .sh-link {
+  background: rgb(0 0 0 / 0.24);
+}
+.sh-link img,
+.sh-link-ph {
+  width: 84px;
+  height: 100%;
+  min-height: 84px;
+  object-fit: cover;
+}
+.sh-link-ph {
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.08);
+}
+.sh-link-ph svg {
+  width: 26px;
+  height: 26px;
+  opacity: 0.55;
+}
+.sh-link > span {
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 8px 10px;
+}
+.sh-link b {
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.sh-link small {
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.86;
+  overflow-wrap: anywhere;
+}
+.sh-link em {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 12.5px;
+  opacity: 0.72;
+  direction: ltr;
+  text-align: end;
+}
+.sh-text {
+  margin: 0;
+  padding: 4px 8px 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sh-text b {
+  font-weight: 700;
+}
+/* a link is one line in the preview, cut with three dots: the message itself carries it whole */
+.sh-url {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: ltr;
+  text-align: end;
+  color: #027eb5;
+}
+html[data-mode='night'] .sh-url {
+  color: #53bdeb;
+}
+.sh-edit-box {
+  display: block;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.55);
+}
+html[data-mode='night'] .sh-edit-box {
+  background: rgb(0 0 0 / 0.2);
+}
+.sh-edit-box:focus-within {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.sh-edit-box textarea {
+  min-height: 240px;
+}
+.sh-copy svg {
+  width: 17px;
+  height: 17px;
+}

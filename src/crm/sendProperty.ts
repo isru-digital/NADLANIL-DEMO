@@ -1,4 +1,5 @@
-import { addressLine } from '../community/place'
+import { hasRooms, kindOf, kindTitle } from '../config/propertyTypes'
+import type { PropGroup } from '../config/propertyTypes'
 import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
@@ -9,8 +10,11 @@ import type { Client, Match } from './clients'
  * with a ready message: the city, the neighbourhood, the rooms, the price and a link to the property. The broker reads
  * it and sends it. Nothing is sent by the site and nothing connects to WhatsApp.
  *
- * The address rule: the message and the link never carry the owner's name or phone, the street's building number or
- * the flat's number. City and neighbourhood only.
+ * Prompt 75: the message is a full, tidy one (every detail the card really has, and no empty line), and it goes to a
+ * client or to a WhatsApp group.
+ *
+ * The privacy rule: the message and the link never carry the owner's name or phone, the building's number, the flat's
+ * number or the card's own notes. Of the address: the street's name, the neighbourhood and the city.
  */
 export type SendProp = {
   id: string
@@ -23,6 +27,17 @@ export type SendProp = {
   price: number
   rent: boolean
   image?: string
+  /** what the card holds beyond that (prompt 75). A match of another broker has none of these */
+  group?: PropGroup
+  kind?: string
+  /** the street's NAME only: never the building's number */
+  street?: string
+  floor?: string
+  /** how many parking spaces (3 = three or more) */
+  parking?: number
+  condition?: string
+  renewal?: boolean
+  extras?: string[]
 }
 
 /** The neighbourhood of a CRM card: its own field, or what follows the city in "פתח תקווה, כפר גנים". */
@@ -30,6 +45,7 @@ const hoodOfCard = (it: CrmItem) => it.neighborhood?.trim() || (it.area.includes
 
 export const fromCard = (it: CrmItem): SendProp => {
   const commercial = !!it.category && it.category !== 'home'
+  const { group, kind } = kindOf({ kind: it.ptype, oldCategory: it.category, title: it.title })
   return {
     id: it.id,
     title: it.title,
@@ -40,6 +56,15 @@ export const fromCard = (it: CrmItem): SendProp => {
     price: it.price,
     rent: dealOf(it) === 'rent',
     image: it.image,
+    group,
+    kind,
+    // the name of the street alone: a number written into it stays on the broker's own card
+    street: it.street?.replace(/\d+[א-ת]?/g, '').replace(/\s+/g, ' ').trim() || undefined,
+    floor: it.floor?.trim() || undefined,
+    parking: it.parking || undefined,
+    condition: it.condition?.trim() || undefined,
+    renewal: !!it.renewal,
+    extras: (it.extras ?? []).map((x) => x.trim()).filter(Boolean),
   }
 }
 
@@ -62,31 +87,84 @@ export function buyerLink(p: SendProp, by?: { name: string }) {
   return `${location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}${BUYER_PATH}?${q.toString()}`
 }
 
+/**
+ * The short address of a property, for the picture card WhatsApp draws from a link: https://nadlanup.co.il/p/:id.
+ * It needs the server to know the property, which is part of the MVP. Until then this gives nothing, and the message
+ * carries the link of the page the site can already open (`buyerLink`). When the server gives an id of its own,
+ * return the address here, and every message takes it by itself.
+ */
+export const SHORT_LINK_BASE = 'https://nadlanup.co.il/p/'
+export function shortLink(_p: SendProp): string | null {
+  return null
+}
+/** the link a message ends with */
+export const linkFor = (p: SendProp, by?: { name: string }) => shortLink(p) ?? buyerLink(p, by)
+
 /** "רון" of "רון ומיכל ק.", and nothing for "משפחת אבירם" (the greeting then has no name). */
-const firstName = (name: string) => {
+export const firstName = (name: string) => {
   const w = name.trim().split(/\s+/)[0] ?? ''
   return w === 'משפחת' || w.length < 2 ? '' : w
 }
 
-/** The message, as the buyer reads it in WhatsApp. */
-export function messageFor(p: SendProp, cl: Pick<Client, 'name'> | null, link: string, me?: string) {
-  const hi = cl && firstName(cl.name) ? `היי ${firstName(cl.name)},` : 'היי,'
-  const where = addressLine({ hood: p.hood, city: p.city })
-  const size = p.rooms ? `${p.rooms} חדרים` : p.sqm ? `${p.sqm} מ"ר` : ''
+const NAMED_STREET = /^(רחוב|רח'|רח׳|שדרות|שד'|שד׳|שדרת|סמטת|סמטה|דרך|כיכר|ככר|מעלה|מעלות|נתיב|טיילת|מבוא|משעול|גשר|מעבר|שביל)\s/
+const price = (n: number) => n.toLocaleString('en-US')
+
+/** "דירת 4 חדרים למכירה", "משרד 120 מ"ר להשכרה". A match of another broker has its own title */
+export function headline(p: SendProp) {
+  const deal = p.rent ? 'להשכרה' : 'למכירה'
+  if (!p.group || !p.kind) return `${p.title} ${deal}`
+  return `${kindTitle(p.group, p.kind, { rooms: Number(p.rooms) || null, sqm: p.sqm ?? null })} ${deal}`
+}
+/** "רח' הרצל, שכונת נווה עוז, פתח תקווה": only what the card has */
+export function placeLine(p: SendProp) {
+  const street = p.street ? (NAMED_STREET.test(p.street + ' ') ? p.street : `רח' ${p.street}`) : ''
+  const hood = p.hood ? (/^(שכונת|שכונה)\s/.test(p.hood) ? p.hood : `שכונת ${p.hood}`) : ''
+  return [street, hood, p.city].filter(Boolean).join(', ')
+}
+const floorWords = (f: string) => (/קומה|קרקע|מרתף|גג/.test(f) ? f : `קומה ${f}`)
+const parkingWords = (n: number) => (n === 1 ? 'חניה אחת' : n === 2 ? '2 חניות' : '3 חניות או יותר')
+
+/** The details of the property, a line for each thing the card has. Never an empty line, never "לא צוין" */
+export function detailLines(p: SendProp) {
+  const rooms = p.rooms && (!p.group || !p.kind || hasRooms(p.group, p.kind)) ? `${p.rooms} חדרים` : ''
+  const size = [rooms, p.sqm ? `${p.sqm} מ"ר` : '', p.floor ? floorWords(p.floor) : ''].filter(Boolean).join(' · ')
+  // parking has a line of its own, so it is not said again among the rest
+  const extras = (p.extras ?? []).filter((x) => !(p.parking && /^חני(ה|ות)$/.test(x)))
   return [
-    `${hi} יש לי נכס שיכול להתאים לך:`,
+    `🏠 *${headline(p)}*`,
+    `📍 ${placeLine(p)}`,
+    ...(size ? [`📐 ${size}`] : []),
+    ...(p.parking ? [`🚗 ${parkingWords(p.parking)}`] : []),
+    ...(p.condition ? [`✨ ${p.condition}`] : []),
+    ...(p.renewal ? ['🏗️ התחדשות עירונית (תמ"א 38 / פינוי בינוי)'] : []),
+    ...(extras.length ? [`✅ ${extras.join(' · ')}`] : []),
+    `💰 *${price(p.price)} ₪${p.rent ? ' לחודש' : ''}*`,
+  ]
+}
+
+export type SendMode = 'client' | 'group'
+
+/**
+ * The message as it is read in WhatsApp (*...* is bold there).
+ *  - to a client: a greeting by the first name, or with no name when none was picked;
+ *  - to a group: no name, and the broker's own name at the end, for whoever wants details.
+ */
+export function messageFor(p: SendProp, o: { mode: SendMode; name?: string; me?: string; link?: string }) {
+  const first = o.name ? firstName(o.name) : ''
+  const head = o.mode === 'group' ? [`נכס חדש ${p.rent ? 'להשכרה' : 'למכירה'}:`] : [first ? `היי ${first} 👋` : 'היי 👋', 'מצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:']
+  return [
+    ...head,
     '',
-    `*${p.title}*`,
-    `מיקום: ${where}`,
-    ...(size ? [`גודל: ${size}`] : []),
-    `מחיר: ${priceWords(p)}`,
-    '',
-    `לפרטים ותמונות: ${link}`,
-    ...(me ? ['', me] : []),
+    ...detailLines(p),
+    ...(o.link ? ['', `לפרטים ותמונות: ${o.link}`] : []),
+    ...(o.mode === 'group' && o.me ? ['', `לפרטים ותיאום: ${o.me}`] : []),
   ].join('\n')
 }
 
-/** The broker's own WhatsApp, on the buyer's chat with the message written. With no phone, WhatsApp asks to whom. */
+/**
+ * The broker's own WhatsApp, on the buyer's chat with the message written. With no phone (a group, or a name that
+ * was only typed) the link has no number, and WhatsApp asks the broker to pick any chat or group.
+ */
 export function waLink(phone: string, text: string) {
   const digits = phone.replace(/\D/g, '').replace(/^0/, '972')
   return `https://wa.me/${digits.length >= 11 ? digits : ''}?text=${encodeURIComponent(text)}`

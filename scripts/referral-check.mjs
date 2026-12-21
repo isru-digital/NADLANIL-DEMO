@@ -349,19 +349,19 @@ for (const dev of devices) {
     rows: [...document.querySelectorAll('[data-sheet="send-buyer"] .cp-row[role="radio"]')].length,
     btn: document.querySelector('[data-act="open-whatsapp"]')?.disabled,
   }))
-  check(`${d}: the window opens on the list of buyers, "+ לקוח חדש" first, and the button waits`, st.open === 'open' && st.first === 'picker-new-client' && st.rows >= 4 && st.btn === true, JSON.stringify(st))
+  check(`${d}: the window opens on the list of buyers, "+ לקוח חדש" first, and WhatsApp can open with no name too (prompt 75)`, st.open === 'open' && st.first === 'picker-new-client' && st.rows >= 4 && st.btn === false, JSON.stringify(st))
   await shot('9-pick-buyer')
   await click('[data-sheet="send-buyer"] .cp-row[data-id="k1"]')
   const msg = await page.evaluate(() => document.querySelector('[data-f="wa-text"]')?.value ?? '')
-  check(`${d}: the message has the city, the rooms, the price and a link to the property`, msg.includes('מיקום:') && msg.includes(card.area.split(',')[0].trim()) && /\d+(\.\d)? חדרים|מ"ר/.test(msg) && msg.includes('מחיר:') && msg.includes('/n/p?'), msg.replace(/\n/g, ' / '))
-  check(`${d}: the message greets the buyer by first name`, msg.startsWith('היי רון,'), msg.split('\n')[0])
+  const now = (await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .sh-text')?.dataset.waText ?? '')); check(`${d}: the message has the city, the rooms, the price and a link to the property`, now.includes('📍') && now.includes(card.area.split(',')[0].trim()) && /\d+(\.\d)? חדרים|מ"ר/.test(now) && now.includes('💰') && now.includes('/n/p?') && !now.includes(card.owner) && !PHONE.test(now) && !/דירה \d/.test(now), now.replace(/\n/g, ' / '))
+  check(`${d}: the message greets the buyer by first name`, now.startsWith('היי רון 👋'), now.split('\n')[0])
   check(`${d}: no owner's name, no phone and no flat number in the message`, !msg.includes(card.owner) && !PHONE.test(msg) && !/דירה \d/.test(msg) && (!card.address || !msg.includes(card.address)), card.owner)
   check(`${d}: nothing scrolls sideways in the WhatsApp window`, (await overflow()) <= 1)
   await shot('10-message')
   await click('[data-act="open-whatsapp"]')
   const opened = await page.evaluate(() => window.__opened.at(-1) ?? '')
   const text = decodeURIComponent(opened.split('?text=')[1] ?? '')
-  check(`${d}: the broker's own WhatsApp opens on the buyer's chat with the message`, opened.startsWith('https://wa.me/972505550101?text=') && text === msg, opened.slice(0, 50))
+  check(`${d}: the broker's own WhatsApp opens on the buyer's chat with the message`, opened.startsWith('https://wa.me/972505550101?text=') && text === now, opened.slice(0, 50))
   const toastText = await page.evaluate(() => document.querySelector('.toast')?.textContent.trim() ?? '')
   check(`${d}: it says the broker sends it`, toastText.includes('שולחים בעצמכם'), toastText)
 
@@ -373,7 +373,7 @@ for (const dev of devices) {
   await click('[data-act="add-client"]')
   await wait(500)
   st = await page.evaluate(() => ({ name: document.querySelector('[data-sheet="send-buyer"] [data-picker="folded"] b')?.textContent.trim(), msg: document.querySelector('[data-f="wa-text"]')?.value ?? '' }))
-  check(`${d}: "+ לקוח חדש" comes back to the WhatsApp window with the new buyer picked`, st.name === 'קונה חדש מהנכס' && st.msg.startsWith('היי קונה,'), JSON.stringify(st.name))
+  check(`${d}: "+ לקוח חדש" comes back to the WhatsApp window with the new buyer picked`, st.name === 'קונה חדש מהנכס' && (await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .sh-text')?.dataset.waText ?? '')).startsWith('היי קונה 👋'), JSON.stringify(st.name))
   await page.keyboard.press('Escape')
   await wait(500)
 
@@ -385,13 +385,13 @@ for (const dev of devices) {
   check(`${d}: each property of a match has "שלח ללקוח בוואטסאפ"`, fromMatch > 0, String(fromMatch))
   await click('.ct-matches [data-act="send-to-buyer"]')
   st = await page.evaluate(() => ({ folded: document.querySelector('[data-sheet="send-buyer"] [data-picker="folded"] .cp-row')?.dataset.id, msg: document.querySelector('[data-f="wa-text"]')?.value ?? '' }))
-  check(`${d}: from a match, the window opens on that buyer with the message ready`, st.folded === 'k1' && st.msg.includes('תל אביב'), st.folded)
+  check(`${d}: from a match, the window opens on that buyer with the message ready`, st.folded === 'k1' && (await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .sh-text')?.dataset.waText ?? '')).includes('תל אביב'), st.folded)
   await page.keyboard.press('Escape')
   await wait(500)
 
   // ------------------------------------------------------------ the buyer's page
   const link = msg.match(/https?:\/\/\S+/)?.[0]
-  await page.goto(link, { waitUntil: 'load' })
+  await page.goto(link ?? now.match(/https?:\/\/\S+/)?.[0], { waitUntil: 'load' })
   await wait(900)
   st = await page.evaluate(() => ({ page: !!document.querySelector('[data-page="buyer"]'), title: document.querySelector('[data-buyer-title]')?.textContent.trim(), text: document.body.innerText }))
   check(`${d}: the link opens the property's page for the buyer`, st.page && !!st.title, st.title)
