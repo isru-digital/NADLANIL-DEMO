@@ -49,6 +49,37 @@ function rootHostNo404(base: string): Plugin {
   }
 }
 
+/**
+ * WhatsApp reads the share tags from the HTML it is given, before any script runs, so the community page gets its
+ * own file (prompt 74): dist/kehila/index.html is dist/index.html with only the title and the share tags changed.
+ * It loads the same scripts and styles, so /kehila opens the same app. The home page file is not touched.
+ */
+function kehilaShareHtml(): Plugin {
+  let out = 'dist'
+  const swaps: [string, string][] = [
+    ['<title>NadlanUP | הדבר הבא בעולם המתווכים</title>', '<title>מתווכים לעסקאות | הקהילה החינמית למתווכים בישראל</title>'],
+    ['property="og:title" content="NadlanUP - הדבר הבא בעולם המתווכים"', 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
+    ['property="og:description" content="הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל&quot;ן עצמאיים בישראל."', 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
+    ['property="og:url" content="https://nadlanup.co.il/"', 'property="og:url" content="https://nadlanup.co.il/kehila"'],
+    ['property="og:image" content="https://nadlanup.co.il/og-share.jpg"', 'property="og:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
+    ['name="twitter:image" content="https://nadlanup.co.il/og-share.jpg"', 'name="twitter:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
+  ]
+  return {
+    name: 'kehila-share-html',
+    apply: 'build',
+    configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) },
+    closeBundle: () => {
+      let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+      for (const [from, to] of swaps) {
+        if (html.split(from).length !== 2) throw new Error(`kehila share page: expected once in index.html: ${from}`)
+        html = html.replace(from, to)
+      }
+      fs.mkdirSync(path.join(out, 'kehila'), { recursive: true })
+      fs.writeFileSync(path.join(out, 'kehila', 'index.html'), html)
+    },
+  }
+}
+
 // base is relative to the GitHub Pages project path; override with VITE_BASE if the host changes.
 export default defineConfig(({ mode }) => {
   const site = mode === 'site'
@@ -58,6 +89,6 @@ export default defineConfig(({ mode }) => {
     base,
     define: { __THEME__: JSON.stringify(green ? 'green' : 'navy') },
     build: { outDir: site ? 'dist' : green ? 'dist/green' : 'dist' },
-    plugins: [react(), themeHtml(green), rootHostNo404(base)],
+    plugins: [react(), themeHtml(green), rootHostNo404(base), ...(site ? [kehilaShareHtml()] : [])],
   }
 })
