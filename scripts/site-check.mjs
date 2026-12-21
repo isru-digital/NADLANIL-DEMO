@@ -54,14 +54,14 @@ check('the main address is the green and white demo', s.path === `${base}/` && s
 check("its title carries the office's name", s.title === 'NadlanUP | משרד תיווך ארצי', s.title)
 const meta = await page.evaluate(() => ({ og: document.querySelector('meta[property="og:image"]')?.content, twitter: document.querySelector('meta[name="twitter:image"]')?.content, ogTitle: document.querySelector('meta[property="og:title"]')?.content, desc: document.querySelector('meta[property="og:description"]')?.content, icon: document.querySelector('link[rel="icon"]')?.getAttribute('href') }))
 // the address in the page is always the published one, even when this runs against a local copy
-check('the share image is the share picture of nadlanup.co.il', meta.og === 'https://nadlanup.co.il/og-share.jpg' && meta.twitter === meta.og, JSON.stringify(meta))
+check('the share image is the share picture of nadlanup.co.il', meta.og === 'https://nadlanup.co.il/og-share.jpg?v=2' && meta.twitter === meta.og, JSON.stringify(meta))
 const img = await page.evaluate(async (u) => {
   const r = await fetch(u)
   const b = await createImageBitmap(await r.blob())
   return { ok: r.ok, type: r.headers.get('content-type'), w: b.width, h: b.height }
 }, `${origin}${base}/og-green.jpg`)
 check('... it loads, and it is 1200 x 630', img.ok && img.type.includes('jpeg') && img.w === 1200 && img.h === 630, JSON.stringify(img))
-check('the share text is the line of nadlanup.co.il, not the old system line', meta.ogTitle === 'NadlanUP - הדבר הבא בעולם המתווכים' && meta.desc === 'הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל"ן עצמאיים בישראל.' && !meta.desc.includes('למערכת'), meta.desc)
+check('the share text is the line of nadlanup.co.il, not the old system line', meta.ogTitle === 'NadlanUP - הדבר הבא בעולם המתווכים' && meta.desc === 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.' && !meta.desc.includes('למערכת'), meta.desc)
 const html = await (await fetch(origin + base + '/')).text()
 check('nothing in the page points to the old navy files or to /green/', !html.includes('og.jpg') && !html.includes('/green/') && !html.includes('favicon.png') && !html.includes('apple-touch-icon.png'))
 

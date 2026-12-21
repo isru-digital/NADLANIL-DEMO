@@ -28,11 +28,11 @@ check('... and its page loads the site from /NADLANIL-DEMO/', /src="\/NADLANIL-D
 const html = read('dist/index.html') ?? ''
 const un = (s) => s?.replace(/&quot;/g, '"').replace(/&amp;/g, '&')
 const meta = (key) => un(html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1])
-const IMG = 'https://nadlanup.co.il/og-share.jpg'
+const IMG = 'https://nadlanup.co.il/og-share.jpg?v=2'
 check('dist/index.html is there', html.length > 0)
 check('the title is "NadlanUP | הדבר הבא בעולם המתווכים"', html.includes('<title>NadlanUP | הדבר הבא בעולם המתווכים</title>'), html.match(/<title>[^<]*<\/title>/)?.[0])
 check('og:title', meta('og:title') === 'NadlanUP - הדבר הבא בעולם המתווכים', meta('og:title'))
-check('og:description', meta('og:description') === 'הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל"ן עצמאיים בישראל.', meta('og:description'))
+check('og:description', meta('og:description') === 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.', meta('og:description'))
 check('og:url is https://nadlanup.co.il/', meta('og:url') === 'https://nadlanup.co.il/', meta('og:url'))
 check('og:image is the share picture of nadlanup.co.il', meta('og:image') === IMG, meta('og:image'))
 check('twitter:image is the same picture', meta('twitter:image') === IMG, meta('twitter:image'))

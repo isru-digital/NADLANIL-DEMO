@@ -21,9 +21,10 @@ function themeHtml(green: boolean): Plugin {
     // the green site is shared as nadlanup.co.il (prompt 72): its own title, words, address and share picture
     '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', 'NadlanUP | הדבר הבא בעולם המתווכים'),
     '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'NadlanUP - הדבר הבא בעולם המתווכים'),
-    '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל&quot;ן עצמאיים בישראל.'),
+    '%DESC%': pick('דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
+    '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
     '%OG_URL%': pick('https://isru-digital.github.io/NADLANIL-DEMO/', 'https://nadlanup.co.il/'),
-    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-share.jpg'),
+    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-share.jpg?v=2'), // ?v= makes WhatsApp fetch a changed picture again
   }
   return {
     name: 'theme-html',
@@ -59,10 +60,12 @@ function kehilaShareHtml(): Plugin {
   const swaps: [string, string][] = [
     ['<title>NadlanUP | הדבר הבא בעולם המתווכים</title>', '<title>מתווכים לעסקאות | הקהילה החינמית למתווכים בישראל</title>'],
     ['property="og:title" content="NadlanUP - הדבר הבא בעולם המתווכים"', 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
-    ['property="og:description" content="הדבר הבא בעולם המתווכים - הקהילה החינמית למתווכי נדל&quot;ן עצמאיים בישראל."', 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
+    ['property="og:description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
+    // the page's own description stays as it was: the new one (prompt 76) speaks of the office
+    ['name="description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'name="description" content="דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך."'],
     ['property="og:url" content="https://nadlanup.co.il/"', 'property="og:url" content="https://nadlanup.co.il/kehila"'],
-    ['property="og:image" content="https://nadlanup.co.il/og-share.jpg"', 'property="og:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
-    ['name="twitter:image" content="https://nadlanup.co.il/og-share.jpg"', 'name="twitter:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
+    ['property="og:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'property="og:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
+    ['name="twitter:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'name="twitter:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
   ]
   return {
     name: 'kehila-share-html',
