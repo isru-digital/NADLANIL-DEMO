@@ -23,6 +23,7 @@ import { fromMatch } from './sendProperty'
 import type { SendProp } from './sendProperty'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import NewClient from './NewClient'
+import { useServerWait } from './ServerNote'
 import { ConfirmDelete } from './Confirm'
 import { LogButton } from './ActivityLog'
 import { AskPhone } from './AskPhone'
@@ -46,6 +47,8 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
   const { isOffice } = useMember()
   const { crm, toast, addCrm, removeCrm, restoreCrm, publishedIds } = useStore()
   const all = useClients()
+  // nothing to show yet because the server has not answered (prompt 77): the note above says so, not "לא נמצאו"
+  const waiting = useServerWait(all.length)
   const [q, setQ] = useState('')
   const [picked, setPicked] = useState<ClientType[]>([])
   const [sort, setSort] = useState<Sort>('recent')
@@ -95,6 +98,8 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
     setParams({}, { replace: true })
   }, [asked, setParams])
   const open = all.find((x) => x.id === openId) ?? null
+  // the property the client came with. On another device only the property itself says whose it is (prompt 77)
+  const openHome = open ? (open.crmId ?? crm.find((x) => x.kind === 'property' && x.ownerId === open.id)?.id) : undefined
   const matching = all.find((x) => x.id === matchId) ?? null
   // stable closers: the shared Modal refocuses when its onClose changes, and these windows have text fields
   const closeOpen = useCallback(() => setOpenId(null), [])
@@ -314,7 +319,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
             })}
           </tbody>
         </table>
-        {shown.length === 0 && (
+        {shown.length === 0 && !waiting && (
           <div className="ct-empty" role="status" data-empty="clients">
             <span className="ct-empty-ico" aria-hidden>
               <Search />
@@ -361,12 +366,12 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
           setOpenId(null)
           setReferId(id)
         }}
-        property={open?.crmId ? crm.find((x) => x.id === open.crmId && x.kind === 'property') : undefined}
-        published={open?.crmId ? publishedIds[open.crmId] : undefined}
+        property={openHome ? crm.find((x) => x.id === openHome && x.kind === 'property') : undefined}
+        published={openHome ? publishedIds[openHome] : undefined}
         onPublish={
-          open?.crmId && crm.some((x) => x.id === open.crmId)
+          openHome && crm.some((x) => x.id === openHome)
             ? () => {
-                const item = crm.find((x) => x.id === open.crmId)!
+                const item = crm.find((x) => x.id === openHome)!
                 setOpenId(null)
                 onPublish(item)
               }

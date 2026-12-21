@@ -1,0 +1,364 @@
+/* prompt 77: nadlanup.co.il/p/:id, the page of a property as a client sees it. Day and night, phone and computer. */
+.pubp {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+.pubp-top {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 18px 8px;
+}
+.pubp-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.pubp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-width: 620px;
+  margin: 0 auto;
+  /* the bar with the button is fixed at the bottom of a phone, and the day / night switch stands above it */
+  padding: 6px 18px calc(168px + env(safe-area-inset-bottom));
+}
+.pubp-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 11;
+  border-radius: 24px;
+  /* the logo is made for a light ground, by day and by night, as on the cards of the CRM */
+  background: radial-gradient(120% 100% at 50% 0%, #ffffff, #eef6f1 62%, #e4f1ea);
+  box-shadow: var(--shadow-1);
+}
+.pubp-photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pubp-photo > .pubp-logo {
+  width: min(58%, 260px);
+  height: auto;
+  object-fit: contain;
+}
+.pubp-photo em {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  font-style: normal;
+  color: #0a5c3a;
+}
+.pubp-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pubp-thumbs button {
+  overflow: hidden;
+  width: 72px;
+  height: 56px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.pubp-thumbs button[aria-pressed='true'] {
+  border-color: var(--gold-soft);
+}
+.pubp-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pubp-head {
+  display: grid;
+  gap: 6px;
+}
+.pubp-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.pubp-kind svg {
+  width: 18px;
+  height: 18px;
+}
+.pubp h1 {
+  font-size: clamp(27px, 7vw, 38px);
+  font-weight: 800;
+  line-height: 1.18;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pubp-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+}
+.pubp-price small {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.pubp-act {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.pubp-act .btn {
+  min-height: 52px;
+  font-size: 17px;
+}
+.btn.pubp-wa {
+  flex: 1;
+  justify-content: center;
+  border-color: #0c7d43;
+  background: #0c7d43;
+  color: #fff;
+}
+.btn.pubp-wa:hover {
+  background: #0a6b39;
+}
+.pubp-wa svg {
+  width: 22px;
+  height: 22px;
+}
+.pubp-reply {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pubp-facts {
+  display: grid;
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.pubp-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  padding: 10px 0;
+  font-size: 16px;
+}
+.pubp-facts > div + div {
+  border-top: 1px solid var(--line);
+}
+.pubp-facts dt {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-dim);
+}
+.pubp-facts svg {
+  width: 19px;
+  height: 19px;
+  color: var(--gold-soft);
+}
+.pubp-facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.pubp-part {
+  display: grid;
+  gap: 10px;
+}
+.pubp h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.pubp-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pubp-extras li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 15.5px;
+}
+.pubp-extras svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold-soft);
+}
+.pubp-words {
+  font-size: 16.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.pubp-broker {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.pubp-broker > div {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.pubp-broker small,
+.pubp-broker span {
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.pubp-broker b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.pubp-safe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.pubp-safe svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--gold-soft);
+}
+
+/* waiting, not found, no connection */
+.pubp-wait {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  color: var(--text-dim);
+}
+.pubp-wait svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gold-soft);
+}
+.pubp-spin {
+  animation: pubp-spin 0.9s linear infinite;
+}
+@keyframes pubp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pubp-bone {
+  aspect-ratio: 16 / 11;
+  border-radius: 24px;
+  background: var(--surface-2);
+}
+.pubp-empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 8vh;
+  padding: 38px 22px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: center;
+}
+.pubp-empty > span {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--gold-soft);
+}
+.pubp-empty > span svg {
+  width: 30px;
+  height: 30px;
+}
+.pubp-empty p {
+  max-width: 32em;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.pubp-empty .btn {
+  min-height: 48px;
+}
+
+@media (max-width: 899px) {
+  /* the day / night switch stands above the fixed button, not on it */
+  body:has(.pubp[data-state='ready']) .dn {
+    inset-block-end: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 900px) {
+  .pubp-act {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .pubp-main {
+    padding-bottom: 96px;
+  }
+  .pubp[data-state='ready'] .pubp-main {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+    max-width: 1040px;
+  }
+  /* the pictures on one side; the name, the price, the button and the details on the other */
+  .pubp[data-state='ready'] .pubp-main > * {
+    grid-column: 2;
+  }
+  .pubp[data-state='ready'] .pubp-main > .pubp-photo {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .pubp[data-state='ready'] .pubp-main > .pubp-thumbs {
+    grid-column: 1;
+    grid-row: 5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pubp-spin {
+    animation: none;
+  }
+}

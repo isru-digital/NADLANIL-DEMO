@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { found, hasQuery } from '../crm/searchText'
 import { CURRENT_BROKER_ID } from '../config'
+import { ServerNote, useServerWait } from '../crm/ServerNote'
 import { REFERRAL_DISCLAIMER, REFERRAL_TERMS, topicById, topics } from '../config/topics'
 import type { TopicId } from '../config/topics'
 import { brokerById, cities, crmStages, fitsSearch, formatPriceShort, roomsLabel, simulatedListings, propPriceShort } from '../data/demo'
@@ -177,6 +178,7 @@ export default function Crm() {
   const ofKindAll = kind === 'all' ? crm : crm.filter((c) => c.kind === kind)
   const ofKind = searching ? ofKindAll.filter((c) => found(q, [c.title, c.city, c.neighborhood, c.street, c.area, ...(c.placeManual ?? []), c.kind === 'client' ? c.client : undefined])) : ofKindAll
   const ofCat = cats && catOf && cat !== 'all' ? ofKind.filter((c) => c.kind !== 'property' || catOf(c) === cat) : ofKind
+  const waiting = useServerWait(ofKindAll.length)
   const items = renewalOnly ? ofCat.filter((c) => c.kind === 'property' && c.renewal) : ofCat
 
   const onDrop = (status: CrmStatus) => (e: DragEvent) => {
@@ -395,6 +397,7 @@ export default function Crm() {
         )}
       </PageHead>
 
+      <ServerNote rows={table ? null : ofKindAll.length} />
       {crmSlots.Top && <crmSlots.Top />}
       {table && Clients && <Clients onPublish={(item) => setPublishing({ item, topicId: item.kind === 'property' ? 'coop' : 'seeking' })} />}
       {!table && (
@@ -472,7 +475,7 @@ export default function Crm() {
         <LayoutGroup>
           <div className="kan-flat" data-flat>
             {items.map((it) => cardOf(it))}
-            {items.length === 0 && !searching && <div className="kan-empty">אין נכסים להצגה.</div>}
+            {items.length === 0 && !searching && !waiting && <div className="kan-empty">אין נכסים להצגה.</div>}
           </div>
         </LayoutGroup>
       ) : (

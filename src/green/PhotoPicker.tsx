@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ExternalLink, ImagePlus, RefreshCw, X } from 'lucide-react'
 import { asset } from '../config'
+import { PhotosSoon } from '../crm/ServerNote'
 
 /**
  * Photos for a property in the new CRM card (green version, Itzik 13.11.2026): up to three. Since 17.11.2026 a photo
@@ -153,6 +154,7 @@ export default function PhotoPicker({ photos, onChange, swap = false }: { photos
           </label>
         )}
       </div>
+      <PhotosSoon />
       {error && (
         <em className="ga-photo-err" role="alert">
           {error}

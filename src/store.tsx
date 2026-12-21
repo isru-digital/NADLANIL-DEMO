@@ -7,8 +7,11 @@ import { feedFor } from './auth/profile'
 import { cityOnce } from './config/propertyTypes'
 import { builderDefaults, canBump, communityItems as seedItems, crmItems as seedCrm, notices as seedNotices } from './data/demo'
 import type { BuilderState, Comment, CommunityItem, CrmItem, CrmStatus, Notice } from './data/demo'
+import { connect, onServer, onServerTrouble, seen } from './crm/serverCrm'
+import { propertyBody, propertyFrom } from './crm/serverRows'
 
-// Client-side demo state only. Nothing here talks to a server.
+// Client-side state. Only the CRM's properties of a signed-in, approved broker reach a server (prompt 77): this list
+// is then the copy of what crm/serverCrm.ts reads and sends.
 
 export type MatchAlert = {
   id: string
@@ -199,6 +202,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     edited.current = false
   }, [state, toast])
+
+  // prompt 77: the properties of a real broker. What changes here is sent, and what the server has comes in here
+  const crmNow = useRef(state.crm)
+  useEffect(() => {
+    crmNow.current = state.crm
+    if (onServer) seen('property', state.crm.filter((c) => c.kind === 'property'))
+  }, [state.crm])
+  useEffect(() => {
+    if (!onServer) return
+    onServerTrouble((text) => toast(text))
+    connect<CrmItem>('property', {
+      get: () => crmNow.current.filter((c) => c.kind === 'property'),
+      put: (merge) =>
+        setState((s) => {
+          const next = merge(s.crm.filter((c) => c.kind === 'property'))
+          const stays = new Set(next.map((c) => c.id))
+          // a property that was deleted on another device goes down from the community here too, as it does by hand
+          const gone = new Set(s.crm.filter((c) => c.kind === 'property' && !stays.has(c.id)).map((c) => c.id))
+          return {
+            ...s,
+            crm: [...next, ...s.crm.filter((c) => c.kind !== 'property')],
+            items: gone.size ? s.items.filter((p) => !(p.sourceId && gone.has(p.sourceId) && p.authorId === CURRENT_BROKER_ID)) : s.items,
+          }
+        }),
+      body: propertyBody,
+      read: propertyFrom,
+    })
+  }, [toast])
 
   const actions = useMemo(
     () => ({

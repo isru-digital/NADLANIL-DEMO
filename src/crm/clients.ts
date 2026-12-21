@@ -1,10 +1,13 @@
 import { searchDeal } from '../config/deal'
 import { useSyncExternalStore } from 'react'
 import type { CrmStatus } from '../data/demo'
+import { connect, seen, useServerCrm } from './serverCrm'
+import { clientBody, clientFrom } from './serverRows'
 
 /**
  * The clients of the CRM as a simple table (green version, Itzik 12.11.2026). Everything here is demo data: the names,
- * the phone numbers (the 555 range, not real lines) and the sums are invented. The list lives in this browser only.
+ * the phone numbers (the 555 range, not real lines) and the sums are invented. The list lives in this browser only;
+ * for a signed-in, approved broker it is the server's list, and this is its copy (prompt 77, serverCrm.ts).
  */
 export type ClientType = 'buyer' | 'seller' | 'renter' | 'landlord' | 'manage' | 'commercial' | 'land' | 'pro'
 
@@ -127,12 +130,17 @@ const save = (next: Client[]) => {
     kept = false
   }
   listeners.forEach((l) => l())
+  seen('client', list)
   return kept
 }
+// prompt 77: with a real broker signed in, what is saved here is sent to the server, and what is there comes here
+connect<Client>('client', { get: () => list, put: (merge) => void save(merge(list)), body: clientBody, read: clientFrom })
+seen('client', list)
 // the CRM open in two tabs (prompt 59): what one saves the other shows, so neither writes an old list over a new note
 window.addEventListener('storage', (e) => {
   if (e.key !== KEY) return
   list = load()
+  seen('client', list, true)
   listeners.forEach((l) => l())
 })
 
@@ -171,6 +179,8 @@ export const clientActions = {
 }
 
 export function useClients() {
+  // the first screen that needs the clients asks the server for them (nothing in the demo)
+  useServerCrm()
   return useSyncExternalStore(
     (cb) => {
       listeners.add(cb)

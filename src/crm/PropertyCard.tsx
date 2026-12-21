@@ -8,6 +8,7 @@ import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
 import { ConfirmDelete } from './Confirm'
 import { LogButton } from './ActivityLog'
 import { postFollows } from './editProperty'
+import { PhotosSoon } from './ServerNote'
 import { BumpButton } from '../community/BumpButton'
 import '../styles/crm-edit.css'
 
@@ -75,6 +76,7 @@ export function CardFrame({ item }: { item: CrmItem }) {
         <Camera aria-hidden />
         {busy ? 'מעלה...' : 'הוספת תמונה'}
       </label>
+      <PhotosSoon />
     </div>
   )
 }

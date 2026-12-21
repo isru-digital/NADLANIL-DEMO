@@ -4,6 +4,7 @@ import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import type { Client, Match } from './clients'
+import { serverId } from './serverCrm'
 
 /**
  * "שלח ללקוח בוואטסאפ" (24.11.2026): the broker picks a buyer of the CRM, and their own WhatsApp opens on a wa.me link
@@ -89,16 +90,16 @@ export function buyerLink(p: SendProp, by?: { name: string }) {
 
 /**
  * The short address of a property, for the picture card WhatsApp draws from a link: https://nadlanup.co.il/p/:id.
- * It needs the server to know the property, which is part of the MVP. Until then this gives nothing, and the message
- * carries no link at all: the long address of the buyer's page (`buyerLink`, with the details inside it) is ugly in
- * a chat, so it stays out. MVP: when the server gives an id of its own, return the address here, and every message
- * ends with it by itself.
+ * Only a property that is kept on the server has one (prompt 77). A property of the demo, one that is still only in
+ * this browser, and another broker's match have none, and their message carries no link at all: the long address of
+ * the buyer's page (`buyerLink`, with the details inside it) is ugly in a chat, so it stays out.
  */
 export const SHORT_LINK_BASE = 'https://nadlanup.co.il/p/'
-export function shortLink(_p: SendProp): string | null {
-  return null
+export function shortLink(p: SendProp): string | null {
+  const id = serverId('property', p.id)
+  return id ? SHORT_LINK_BASE + id : null
 }
-/** the link a message ends with: only the short one, so for now none */
+/** the link a message ends with: only the short one, or none */
 export const linkFor = (p: SendProp) => shortLink(p) ?? ''
 
 /** "רון" of "רון ומיכל ק.", and nothing for "משפחת אבירם" (the greeting then has no name). */

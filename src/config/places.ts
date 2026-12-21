@@ -35,6 +35,8 @@ type IndexRow = { code: number; streets: number; hoods: number; map: boolean; ma
 const index = INDEX as unknown as Record<string, IndexRow>
 
 export const hasPlaces = (city: string) => !!index[city]
+/** the city's official code, for the server (prompt 77); '' for a city that is not on the list */
+export const cityCode = (city: string) => (index[city] ? String(index[city].code) : '')
 export const hasMap = (city: string) => !!index[city]?.map
 /** the cities that have a map, and those whose neighbourhoods are picked from the list only */
 export const mapCities = () => Object.keys(index).filter((c) => index[c].map)

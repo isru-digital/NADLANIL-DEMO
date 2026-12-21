@@ -62,6 +62,7 @@ import { CardBump, CardFrame, CardTools } from './crm/PropertyCard'
 import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
+import PublicProperty from './crm/PublicProperty'
 import ZoneShell from './zone/ZoneShell'
 import { ZoneIndex, ZoneScreen } from './zone/ZoneScreens'
 import { ZONE } from './zone/zoneNav'
@@ -208,6 +209,8 @@ start(<HomeGreen />, {
       <Route path={OWNER_PATH} element={<OwnerPage />} />
       {/* the property as the buyer sees it, from the broker's WhatsApp message */}
       <Route path={BUYER_PATH} element={<BuyerPage />} />
+      {/* and the short one, of a property that is kept on the server: nadlanup.co.il/p/:id (prompt 77) */}
+      <Route path="/p/:id" element={<PublicProperty />} />
     </>
   ),
   // the "start again" tab is for the demo only: a real launch builds with VITE_DEMO_RESET=false

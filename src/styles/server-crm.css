@@ -1,0 +1,114 @@
+/* prompt 77: the CRM of a real broker, read from the server: loading, a failure, and the note beside the photos */
+.sv-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.sv-note > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--gold-soft);
+}
+.sv-note.is-bad {
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid rgb(192 57 43 / 0.45);
+  background: rgb(192 57 43 / 0.08);
+}
+.sv-note.is-bad > svg {
+  color: #b03425;
+}
+html[data-mode='night'] .sv-note.is-bad > svg {
+  color: #ffa39b;
+}
+.sv-note.is-bad > span {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 2px;
+  min-width: 0;
+}
+.sv-note b {
+  font-size: 15.5px;
+  color: var(--text);
+}
+.sv-note small {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.sv-note .btn {
+  min-height: 44px;
+}
+.sv-spin {
+  animation: sv-spin 0.9s linear infinite;
+}
+@keyframes sv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sv-bones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.sv-bones i {
+  height: 220px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  animation: sv-breathe 1.4s ease-in-out infinite alternate;
+}
+.sv-bones.is-rows {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.sv-bones.is-rows i {
+  height: 64px;
+  border-radius: var(--r-md);
+}
+@keyframes sv-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+.sv-photos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+.sv-photos svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+/* on a card with no photo: under its small button, on the light ground the frame keeps by day and by night */
+.cr-frame > .sv-photos {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 18px;
+  justify-content: center;
+  font-size: 13px;
+  color: #3b574b;
+}
+.cr-frame:has(> .sv-photos) > .cr-add {
+  inset-block-end: 40px;
+}
+.cr-frame:has(> .sv-photos) > .cr-frame-logo {
+  margin-bottom: 56px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-spin,
+  .sv-bones i {
+    animation: none;
+  }
+}

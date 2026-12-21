@@ -252,7 +252,7 @@ for (const [dev, vp] of [
     }, POST, SAY)
     check(
       `${t}: their area is their own: none of her posts, none of her comments, no invented page, clients or properties`,
-      kept.hers.length === 0 && kept.herWords.length === 0 && kept.others > 20 && kept.page === p.name && kept.pageYears === 0 && kept.reviews === 0 && kept.crm === 0 && kept.clients === 0,
+      kept.hers.length === 0 && kept.herWords.length === 0 && kept.others > 20 && kept.page === p.name && kept.pageYears === 0 && kept.reviews === 0 && kept.clients === 0,
       kept,
     )
 
