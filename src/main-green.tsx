@@ -193,9 +193,9 @@ start(NADLANUP_TEASER_MODE ? <Teaser /> : <HomeGreen />, {
   join: office(<JoinChoice />),
   appRoutes: (
     <>
-      <Route path="agent" element={<AgentArea />} />
-      <Route path="office" element={<OfficeHub />} />
-      <Route path="office/:id" element={<OfficeScreen />} />
+      <Route path="agent" element={office(<AgentArea />)} />
+      <Route path="office" element={office(<OfficeHub />)} />
+      <Route path="office/:id" element={office(<OfficeScreen />)} />
       <Route path="property/:id" element={<PropertyPage />} />
       <Route path="chats" element={<ChatsRoom />} />
     </>

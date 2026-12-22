@@ -13,6 +13,7 @@ import Dashboard from '../pages/Dashboard'
 import CommunityBrand from './CommunityBrand'
 import GetApp from '../pwa/GetApp'
 import { runningAsApp } from '../pwa/pwa'
+import { OFFICE_CALL_LINE, officeCallTo } from '../config/launchMode'
 import '../styles/office.css'
 import '../styles/kehila.css'
 
@@ -98,14 +99,14 @@ export function UpgradePost() {
   const { isOffice } = useMember()
   if (isOffice) return null
   return (
-    <Link to={OFFICE_PAGE} className="upost" data-upgrade="post">
+    <Link to={officeCallTo(OFFICE_PAGE)} className="upost" data-upgrade="post">
       <i aria-hidden>
         <BadgeCheck />
       </i>
       <span>
         <small>מהמשרד</small>
         <b>{UPGRADE_LABEL}</b>
-        <span>0% עמלה למשרד, 100% עמלה למתווך</span>
+        <span>{OFFICE_CALL_LINE}</span>
       </span>
       <em>
         לפרטים <ArrowLeft aria-hidden />

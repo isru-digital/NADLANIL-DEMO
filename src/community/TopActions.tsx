@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Bell, Clock, KeyRound, LogOut, Moon, Search, ShieldCheck, Sun, Undo2, UserRoundPen } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
 import { OFFICE_PAGE, UPGRADE_LABEL } from '../config/community'
+import { OFFICE_CALL_LINE, officeCallTo } from '../config/launchMode'
 import { dayNight, useDayNight } from '../config/dayNight'
 import { useMember } from '../config/member'
 import { brokerById } from '../data/demo'
@@ -144,13 +145,13 @@ function ProfileMenu({ open, onClose, name, picture, role, onEdit }: { open: boo
           </Link>
         )}
         {!isOffice && (
-          <Link to={OFFICE_PAGE} className="pfm-row" onClick={onClose} data-upgrade="menu">
+          <Link to={officeCallTo(OFFICE_PAGE)} className="pfm-row" onClick={onClose} data-upgrade="menu">
             <i aria-hidden>
               <BadgeCheck />
             </i>
             <span>
               <b>{UPGRADE_LABEL}</b>
-              <small>0% עמלה למשרד, 100% עמלה למתווך</small>
+              <small>{OFFICE_CALL_LINE}</small>
             </span>
             <ArrowLeft className="pfm-go" aria-hidden />
           </Link>

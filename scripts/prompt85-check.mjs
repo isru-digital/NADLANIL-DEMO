@@ -221,6 +221,31 @@ async function routes() {
     await demo.go(to, 700)
     check(`${t}: ${to} בדמו נטען כרגיל, עם הסרגל של האפליקציה`, demo.where().path.startsWith('/app') && (await demo.has('.shell')) && !(await demo.has('[data-teaser]')), demo.where())
   }
+  // inside the app: the office's own screens lead to the teaser, and so does the call to them in the account's menu
+  for (const to of ['/app/office', '/app/office/leads', '/app/agent']) {
+    await demo.goto(green + to, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await demo.waitForSelector('[data-teaser]', { timeout: 20000 }).catch(() => {})
+    await wait(400)
+    check(`${t}: ${to} (מסך של המשרד בתוך האפליקציה) מוביל לטיזינג`, demo.where().path === '/' && (await demo.has('[data-teaser]')), demo.where())
+  }
+  await demo.go('/app/community', 900)
+  const post = await demo.evaluate(() => document.querySelector('[data-upgrade="post"]')?.innerText.replace(/\s+/g, ' ').trim() ?? null)
+  check(`${t}: גם בשורת המשרד שבפיד לא כתוב "0% עמלה למשרד"`, post === null || (post.includes('NadlanUP - ב-ק-ר-ו-ב') && !post.includes('עמלה')), post)
+  // the account's button is drawn twice (the phone's bar and the computer's): the one on the screen is pressed
+  await demo.evaluate(() => [...document.querySelectorAll('[data-act="open-profile"]')].find((b) => b.getClientRects().length > 0)?.click())
+  await demo.waitForSelector('[data-profile-menu] [data-upgrade="menu"]', { timeout: 9000 }).catch(() => {})
+  await wait(500)
+  const row = await demo.evaluate(() => {
+    const a = document.querySelector('[data-profile-menu] [data-upgrade="menu"]')
+    return a ? { name: a.querySelector('b').innerText.trim(), line: a.querySelector('small').innerText.trim(), path: new URL(a.href).pathname, window: document.querySelector('[data-profile-menu]').innerText } : null
+  })
+  check(`${t}: ב"החשבון שלי" מתחת ל"בדיקת התאמה למשרד" כתוב "NadlanUP - ב-ק-ר-ו-ב"`, !!row && row.name === 'בדיקת התאמה למשרד' && row.line === 'NadlanUP - ב-ק-ר-ו-ב', row)
+  check(`${t}: "0% עמלה למשרד" לא נחשף בחלון החשבון`, !!row && !/עמלה|0%|100%/.test(row.window), row?.window)
+  await demo.shot('account-menu-390')
+  await demo.evaluate(() => document.querySelector('[data-profile-menu] [data-upgrade="menu"]')?.click())
+  await demo.waitForSelector('[data-teaser]', { timeout: 15000 }).catch(() => {})
+  await wait(500)
+  check(`${t}: לחיצה על "בדיקת התאמה למשרד" מגיעה ישר לעמוד הטיזינג (/)`, demo.where().path === '/' && (await demo.has('[data-teaser]')) && !(await demo.has('[data-profile-menu]')), demo.where())
   check(`${t}: אין שגיאות במסך בתוך האפליקציה`, demo.errors.length === 0, demo.errors)
   await demo.browserContext().close()
 }
@@ -237,6 +262,7 @@ function code() {
   const gone = Object.entries(kept).filter(([f, tag]) => read(f).length < 1500 || !entry.includes(tag)).map(([f]) => f)
   check(`${t}: עמודי המשרד הישנים (עמוד הבית, ההצטרפות, המשרד, אודות, שדרוג, עמוד המתווך) קיימים בקבצים ומחוברים לראוטר`, gone.length === 0, gone)
   check(`${t}: הנוסח הקודם של תגיות השיתוף שמור בקובץ הבנייה`, config.includes("title: 'NadlanUP | הדבר הבא בעולם המתווכים'") && config.includes("ogTitle: 'קהילת מתווכים לעסקאות'"))
+  check(`${t}: השורה המקורית של המשרד ("0% עמלה למשרד, 100% עמלה למתווך") שמורה ליד המתג וחוזרת איתו`, /OFFICE_CALL_LINE = NADLANUP_TEASER_MODE \? 'NadlanUP - ב-ק-ר-ו-ב' : '0% עמלה למשרד, 100% עמלה למתווך'/.test(flag) && ['<AgentArea />', '<OfficeHub />', '<OfficeScreen />'].every((x) => entry.includes(x)))
   const added = ['src/pages/Teaser.tsx', 'src/styles/teaser.css', 'src/config/launchMode.ts'].map(read).join('\n')
   check(`${t}: ניסוח: בלי מקף ארוך ובלי "סוכן" בקבצים החדשים`, added.length > 3000 && !/[–—]/.test(added) && !added.includes('סוכן'))
 }
