@@ -1,0 +1,124 @@
+/* prompt 79: "הזמנת קולגה לקהילה" in the menu, and the way into the community at the foot of a property's public page */
+.inv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--text);
+  touch-action: manipulation;
+  transition: background-color 180ms var(--ease);
+}
+.inv i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  /* white on this green reads at 5.2 to 1 */
+  background: #0c7d43;
+  color: #fff;
+}
+.inv i svg {
+  width: 19px;
+  height: 19px;
+}
+.inv span {
+  display: grid;
+  line-height: 1.3;
+}
+.inv strong {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.inv small {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.inv-go {
+  width: 17px;
+  height: 17px;
+  color: var(--text-dim);
+}
+.inv.is-side .inv-go {
+  display: none;
+}
+.inv.is-side {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.inv.is-more {
+  margin-bottom: 6px;
+  padding: 12px 16px;
+}
+.inv.is-more strong {
+  font-size: 16.5px;
+}
+.inv.is-more small {
+  font-size: 13.5px;
+}
+.inv:hover {
+  background: var(--surface-2);
+}
+.inv:active {
+  background: var(--surface);
+}
+.inv:focus-visible,
+.jnb-go:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.jnb {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 24px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  text-align: center;
+}
+.jnb p {
+  max-width: 38em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.jnb-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 99px;
+  background: #0b6b49;
+  color: #fff;
+  font-size: 16.5px;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: background-color 180ms var(--ease);
+}
+.jnb-go svg {
+  width: 18px;
+  height: 18px;
+}
+.jnb-go:hover {
+  background: #085a3c;
+}
+@media (min-width: 900px) {
+  /* under both columns of the property */
+  .pubp[data-state='ready'] .pubp-main > .jnb {
+    grid-column: 1 / -1;
+    margin-top: 22px;
+  }
+}

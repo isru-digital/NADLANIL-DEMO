@@ -6,6 +6,7 @@ import { asset } from '../config'
 import { COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
 import { Avatar, DemoTag } from '../components/ui'
 import CommunityBrand from '../community/CommunityBrand'
+import JoinBlock from '../community/JoinBlock'
 import { priceWords } from './sendProperty'
 import '../styles/owner.css'
 import '../styles/referral.css'
@@ -93,6 +94,7 @@ export default function BuyerPage() {
           <Lock />
           <span>הכתובת המדויקת נמסרת בתיאום עם המתווך.</span>
         </p>
+        <JoinBlock />
         <p className="own-foot">עמוד הדגמה. הנתונים בדמו מומצאים.</p>
       </main>
     </div>

@@ -28,7 +28,7 @@ check('הקוד: יש מקום אחד לקישור הקצר nadlanup.co.il/p/ ש
 check('הקוד: האימוג\'ים שמורים תקין, בלי תו שבור', !code.includes('\uFFFD') && !win.includes('\uFFFD') && ['👋', '🏠', '📍', '📐', '🚗', '✨', '🏗️', '✅', '💰'].every((e) => code.includes(e)))
 check('הקוד: הקישור לוואטסאפ הוא api.whatsapp.com/send ולא wa.me', code.includes('https://api.whatsapp.com/send?') && !/https:\/\/wa\.me/.test(code) && !/https:\/\/wa\.me/.test(win))
 check('הקוד: כפתור אחד בכרטיס הנכס, לא שניים', win.split('data-act="send-to-buyer"').length === 2)
-check('הקוד: ההודעה לא קוראת את שם בעל הנכס, מספר הבניין, מספר הדירה או ההערות', !/it\.(client|note|houseNo|aptNo|desc|ownerId)\b/.test(code))
+check('הקוד: ההודעה לא קוראת את שם בעל הנכס, מספר הבניין, מספר הדירה או ההערות, חוץ מהניקוי של תיאור הנכס', !/it\.(client|note|houseNo|aptNo|desc|ownerId)\b/.test(code.replace(/export function descOf[\s\S]*?\n}\r?\n/, '')) && !/it\.(note|ownerId)\b/.test(code))
 
 // a property with everything filled in, and what must never leave the card
 const FULL = { id: 'p75', kind: 'property', title: 'דירת 4 חדרים בתל אביב', area: 'תל אביב', rooms: '4', price: 3450000, deal: 'sale', category: 'home', ptype: 'דירה', sqm: 112, floor: '3', city: 'תל אביב', street: 'הרצל', houseNo: '17', aptNo: '9', showHouseNo: true, neighborhood: 'נוה צדק', extras: ['מרפסת שמש', 'מעלית', 'ממ"ד', 'מחסן'], parking: 2, renewal: true, condition: 'משופצת', client: 'יוסי המוכר 054-7771234', note: 'הערה פנימית סודית', desc: 'תיאור שנכתב בכרטיס', image: undefined, images: undefined, ownerId: undefined, hold: true }
@@ -132,7 +132,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
     check(`${t}: חלון השליחה נפתח מנכס ב-CRM, עם "ללקוח" ו"לקבוצת וואטסאפ" בראשו, ו"ללקוח" מסומן`, !!s && s.modes.map((m) => m.text).join('|') === 'ללקוח|לקבוצת וואטסאפ' && s.modes[0].on && !s.modes[1].on && s.mode === 'client', s?.modes)
     check(`${t}: בלי לקוח: הפתיח הוא "היי 👋" ושורת ההתאמה, ואפשר לבחור לקוח או להקליד שם`, s.text.startsWith('היי 👋\nמצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:\n\n') && s.picker && s.nameField && !s.groupNote, s.text.slice(0, 90))
     check(`${t}: כל מה שהוזן לנכס מופיע, שורה לכל דבר, בסדר הנכון`, s.text.includes(BODY.join('\n')), s.text)
-    check(`${t}: בהודעה אין קישור ארוך: בלי "לפרטים ותמונות", בלי כתובת ובלי ?t=, והיא נגמרת במחיר`, s.url === null && !/https?:|\?t=|%D7|לפרטים ותמונות/.test(s.text) && s.text.endsWith('💰 *3,450,000 ₪*'), s.text.slice(-80))
+    check(`${t}: בהודעה אין קישור ארוך: בלי "לפרטים ותמונות", בלי כתובת ובלי ?t=, והיא נגמרת במחיר ובתיאור הנכס`, s.url === null && !/https?:|\?t=|%D7|לפרטים ותמונות/.test(s.text) && s.text.endsWith('💰 *3,450,000 ₪*\n\nתיאור שנכתב בכרטיס'), s.text.slice(-80))
     check(`${t}: אין תו שבור, לא בהודעה ולא בקישור לוואטסאפ, והאימוג'ים מקודדים כ-UTF-8`, !s.text.includes('\uFFFD') && !text(s.link).includes('\uFFFD') && s.link.includes('%F0%9F%91%8B') && s.link.includes('%F0%9F%8F%A0') && s.link.includes('%F0%9F%92%B0'), s.link.slice(0, 120))
     check(`${t}: התצוגה מראה את ההדגשות כמו בוואטסאפ, בלי כוכביות`, s.bold.join('|') === 'דירת 4 חדרים למכירה|3,450,000 ₪' && !s.shown.includes('*'), s.bold)
     check(`${t}: כרטיסיית הנכס בראש הבועה: כותרת, מחיר, פרטים קצרים ו-nadlanup.co.il`, /דירת 4 חדרים למכירה/.test(s.card) && /3,450,000/.test(s.card) && /4 חדרים/.test(s.card) && /nadlanup\.co\.il/.test(s.card), s.card)
@@ -158,7 +158,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
     s = await sheet()
     const groupText = s.text
     check(`${t}: "לקבוצת וואטסאפ": בלי בחירת לקוח ובלי שדה שם, עם הסבר קצר`, s.mode === 'group' && s.modes[1].on && !s.picker && !s.nameField && s.groupNote, { picker: s.picker, name: s.nameField })
-    check(`${t}: ההודעה לקבוצה, מילה במילה: פתיח לקבוצה, הפרטים, וחתימת המתווך בסוף`, words(groupText) === ['נכס חדש למכירה:', '', ...BODY, '', 'לפרטים ותיאום: מאיה לנדאו'].join('\n'), words(groupText))
+    check(`${t}: ההודעה לקבוצה, מילה במילה: פתיח לקבוצה, הפרטים, תיאור הנכס, וחתימת המתווך בסוף`, words(groupText) === ['נכס חדש למכירה:', '', ...BODY, '', 'תיאור שנכתב בכרטיס', '', 'לפרטים ותיאום: מאיה לנדאו'].join('\n'), words(groupText))
     check(`${t}: בהודעה לקבוצה אין שם של לקוח ואין "היי"`, !groupText.includes('היי') && !groupText.includes(cl?.name.split(/\s+/)[0] ?? 'xxx'), groupText.slice(0, 40))
     check(`${t}: הקישור לקבוצה הוא api.whatsapp.com/send?text= בלי מספר טלפון, עם ההודעה כולה`, s.link.startsWith('https://api.whatsapp.com/send?text=') && !s.link.includes('phone=') && text(s.link) === groupText, s.link.slice(0, 50))
     check(`${t}: אין שורה ריקה מיותרת, אין "לא צוין", ואין שורה שהיא רק סימן`, !/\n\n\n/.test(groupText) && !groupText.includes('לא צוין') && !/https?:|\?t=/.test(groupText) && !groupText.includes('\uFFFD') && groupText.endsWith('לפרטים ותיאום: מאיה לנדאו') && groupText.split('\n').every((l) => l === '' || l.replace(/[^א-תa-zA-Z0-9]/g, '').length > 1), groupText)
@@ -166,7 +166,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
       const bad = SECRET.filter((x) => v.replace(/3,450,000/, '').includes(x))
       const link = decodeURIComponent(linkOf(v))
       const badLink = ['יוסי', '054', 'הערה', 'h=17', '17', 'תיאור שנכתב'].filter((x) => link.replace(/p=3450000/, '').includes(x))
-      check(`${t}: פרטיות, ${where}: בלי שם וטלפון של בעל הנכס, בלי מספר בניין, בלי מספר דירה ובלי הערות, גם בקישור`, bad.length === 0 && badLink.length === 0, { bad, badLink })
+      check(`${t}: פרטיות, ${where}: בלי שם וטלפון של בעל הנכס, בלי מספר בניין, בלי מספר דירה ובלי הערות, גם בקישור, ותיאור הנכס כן מופיע`, bad.join() === 'תיאור שנכתב' && badLink.length === 0, { bad, badLink })
     }
     if (dev === 'phone' && mode === 'night') { await page.evaluate(() => document.querySelector('.sh-modes').scrollIntoView({ block: 'start' })); await wait(250); await page.screenshot({ path: `${out}/phone-night-group.png` }) }
 
@@ -223,7 +223,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
         const who = await page.evaluate(() => document.querySelector('[data-sheet="send-buyer"] .cp-row.is-on b')?.textContent.trim() ?? '')
         check(`${t}: מתוך התאמה לקונה: אותו חלון, הקונה כבר נבחר, והשם והטלפון שלו כבר שם`, !!s && s.mode === 'client' && !!s.picked && !!who && s.text.startsWith(`היי ${who.split(/\s+/)[0]} 👋\n`) && /^https:\/\/api\.whatsapp\.com\/send\?phone=972\d{8,9}&text=/.test(s.link) && s.modes.length === 2 && s.wide <= 1, { picked: s?.picked, who, link: s?.link?.slice(0, 40) })
         check(`${t}: מהתאמה, ההודעה היא רק ממה שידוע על הנכס: בלי שורות ריקות`, !/\n\n\n/.test(s.text) && !/undefined|null|לא צוין/.test(s.text) && /🏠 \*.+\*/.test(s.text) && /💰 \*.+₪.*\*/.test(s.text), s.text)
-      } else check(`${t}: מתוך התאמה לקונה נפתח חלון השליחה`, false, { from, sendBtn: !!sendBtn })
+      } else check(`${t}: בהתאמות של קונה (נכסים של מתווכים אחרים) אין שיתוף בוואטסאפ`, from && !sendBtn && !!(await page.$('.ct-matches .ct-m')), { from, sendBtn: !!sendBtn })
     }
     check(`${t}: אין שגיאות בקונסול`, errors.length === 0, errors.slice(0, 3))
     await ctx.close()

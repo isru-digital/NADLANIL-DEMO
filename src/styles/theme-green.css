@@ -6,6 +6,10 @@
 html[data-theme='green'] {
   color-scheme: light;
 
+  /* prompt 79: the headings are written in the same plain font as the rest of the text */
+  --font-display: var(--font-body);
+  --font-serif: var(--font-body);
+
   /* ink and paper */
   --bg: #f3faf6;
   --text: #0b2a1f;

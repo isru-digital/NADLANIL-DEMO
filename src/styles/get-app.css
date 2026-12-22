@@ -70,6 +70,8 @@
   font-size: 12px;
 }
 .ga-row.is-more {
+  /* said here again: the property form (green-actions.css) has a .ga-row of its own, with two equal columns */
+  grid-template-columns: auto minmax(0, 1fr) auto;
   margin-bottom: 6px;
   padding: 12px 16px;
 }

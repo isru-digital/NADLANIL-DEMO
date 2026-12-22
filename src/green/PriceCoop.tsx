@@ -116,7 +116,7 @@ export function CoopField({ pct, price, onPct, missing, rent = false }: { pct: n
         : 'בוחרים מחיר, ונראה כאן כמה זה בשקלים.'
   if (rent)
     return (
-      <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}`} data-f="coop" data-coop-unit="month">
+      <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}${chosen && full ? ' is-full' : ''}`} data-f="coop" data-coop-unit="month">
         <span className="field-label">
           עמלת שת"פ <b className="pf-must">חובה</b>
         </span>
@@ -127,7 +127,7 @@ export function CoopField({ pct, price, onPct, missing, rent = false }: { pct: n
           {RENT_COOP_STOPS.map((m) => {
             const on = chosen && pct === m
             return (
-              <button key={m} type="button" className="pf-full" aria-pressed={on} onClick={() => onPct(m)} data-act={m === 0 ? 'coop-full' : undefined} data-month={m}>
+              <button key={m} type="button" className={`pf-full${m === 0 ? ' is-gold' : ''}`} aria-pressed={on} onClick={() => onPct(m)} data-act={m === 0 ? 'coop-full' : undefined} data-month={m}>
                 {on ? <Check aria-hidden data-mark="on" /> : <Handshake aria-hidden data-mark="off" />}
                 {m === 0 ? 'שת"פ מלא' : monthText(m)}
               </button>
@@ -145,7 +145,7 @@ export function CoopField({ pct, price, onPct, missing, rent = false }: { pct: n
       </div>
     )
   return (
-    <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}`} data-f="coop">
+    <div className={`field pf-money pf-coop${missing && !chosen ? ' is-missing' : ''}${chosen && full ? ' is-full' : ''}`} data-f="coop">
       <span className="field-label">
         עמלת שת"פ <b className="pf-must">חובה</b>
       </span>
@@ -163,7 +163,7 @@ export function CoopField({ pct, price, onPct, missing, rent = false }: { pct: n
             to its start, nothing else is kept, so the feed's "שת"פ מלא" button and the tag on the photo read it. */}
         {/* prompt 27 (Ofek): chosen and not chosen look clearly apart, by day and by night, and not by colour
             alone: chosen carries a check mark and a thick border, not chosen the handshake */}
-        <button type="button" className="pf-full" aria-pressed={full} onClick={() => onPct(0)} data-act="coop-full">
+        <button type="button" className="pf-full is-gold" aria-pressed={full} onClick={() => onPct(0)} data-act="coop-full">
           {full ? <Check aria-hidden data-mark="on" /> : <Handshake aria-hidden data-mark="off" />}
           שת"פ מלא
         </button>

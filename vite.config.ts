@@ -20,11 +20,11 @@ function themeHtml(green: boolean): Plugin {
     '%THEME_COLOR%': pick('#0A0F20', '#0B6B49'),
     // the green site is shared as nadlanup.co.il (prompt 72): its own title, words, address and share picture
     '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', 'NadlanUP | הדבר הבא בעולם המתווכים'),
-    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'NadlanUP - הדבר הבא בעולם המתווכים'),
+    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'קהילת מתווכים לעסקאות'),
     '%DESC%': pick('דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
     '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
     '%OG_URL%': pick('https://isru-digital.github.io/NADLANIL-DEMO/', 'https://nadlanup.co.il/'),
-    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-share.jpg?v=2'), // ?v= makes WhatsApp fetch a changed picture again
+    '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-kehila.jpg'), // prompt 79: the old picture has the old words drawn in it
   }
   return {
     name: 'theme-html',
@@ -59,13 +59,12 @@ function kehilaShareHtml(): Plugin {
   let out = 'dist'
   const swaps: [string, string][] = [
     ['<title>NadlanUP | הדבר הבא בעולם המתווכים</title>', '<title>מתווכים לעסקאות | הקהילה החינמית למתווכים בישראל</title>'],
-    ['property="og:title" content="NadlanUP - הדבר הבא בעולם המתווכים"', 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
+    ['property="og:title" content="קהילת מתווכים לעסקאות"', 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
     ['property="og:description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
     // the page's own description stays as it was: the new one (prompt 76) speaks of the office
     ['name="description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'name="description" content="דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך."'],
     ['property="og:url" content="https://nadlanup.co.il/"', 'property="og:url" content="https://nadlanup.co.il/kehila"'],
-    ['property="og:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'property="og:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
-    ['name="twitter:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'name="twitter:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
+    // the picture is the community's on every page now (prompt 79), so it is not changed here
   ]
   // prompt 78: the early sign-up's landing page, for Facebook ads and WhatsApp: the community's picture, its own words
   const early: [string, string][] = [
@@ -74,8 +73,6 @@ function kehilaShareHtml(): Plugin {
     [swaps[2][0], 'property="og:description" content="קהילת שיתופי הפעולה של מתווכי ישראל. משאירים פרטים עכשיו ונכנסים ביום הפתיחה."'],
     [swaps[3][0], 'name="description" content="הרשמה מוקדמת לקהילת מתווכים לעסקאות מבית NadlanUP: קהילת שיתופי הפעולה של מתווכי ישראל."'],
     [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila/early"'],
-    swaps[5],
-    swaps[6],
   ]
   const write = (dir: string[], list: [string, string][]) => {
     let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')

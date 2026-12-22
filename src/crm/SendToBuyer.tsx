@@ -7,13 +7,14 @@ import { useStore } from '../store'
 import { Modal } from '../components/ui'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import { brokerById } from '../data/demo'
-import type { CrmItem } from '../data/demo'
+import type { CommunityItem, CrmItem } from '../data/demo'
+import { postToDraft } from './fromMyPost'
 import ClientPicker from './ClientPicker'
 import NewClient from './NewClient'
 import { AskPhone } from './AskPhone'
 import { clientActions, useClients } from './clients'
 import type { Client } from './clients'
-import { fromCard, headline, linkFor, messageFor, placeLine, priceWords, waLink } from './sendProperty'
+import { descOf, fromCard, headline, linkFor, messageFor, placeLine, priceWords, waLink } from './sendProperty'
 import type { SendMode, SendProp } from './sendProperty'
 import '../styles/referral.css'
 
@@ -121,7 +122,7 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
 
   return (
     <>
-      <Modal open={!!prop && !adding && !askFor} onClose={onClose} title="שליחת נכס בוואטסאפ" subtitle="רואים את ההודעה, ושולחים מהוואטסאפ שלכם.">
+      <Modal open={!!prop && !adding && !askFor} onClose={onClose} title="שיתוף בוואטסאפ" subtitle="רואים את ההודעה, ושולחים מהוואטסאפ שלכם.">
         <div className="modal-body sh" data-sheet="send-buyer" data-mode={mode} data-prop={p.id}>
           <div className="sh-modes" role="radiogroup" aria-label="למי שולחים">
             <button type="button" role="radio" aria-checked={mode === 'client'} className="sh-mode" onClick={() => turn('client')} data-send-mode="client">
@@ -182,8 +183,9 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
                   <span>
                     <b>{headline(p)}</b>
                     <small>
-                      <span className="num">{priceWords(p)}</span>
-                      {short ? ` · ${short}` : ''}
+                      {p.price > 0 && <span className="num">{priceWords(p)}</span>}
+                      {p.price > 0 && short ? ' · ' : ''}
+                      {short}
                     </small>
                     <small>{placeLine(p)}</small>
                     <em>nadlanup.co.il</em>
@@ -235,6 +237,53 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
   )
 }
 
+/** A post of mine that has no card in the CRM: what the post itself says. A price that was kept to itself stays so. */
+function fromPost(post: CommunityItem): SendProp {
+  const { draft: d } = postToDraft(post)
+  const p = post.property!
+  return {
+    id: post.id,
+    title: post.title ?? '',
+    city: post.city,
+    hood: d.hood,
+    rooms: d.rooms,
+    sqm: p.sqm,
+    price: p.showPrice === false ? 0 : p.price,
+    rent: d.deal === 'rent',
+    image: p.images?.[0] ?? post.image,
+    group: d.category === 'business' ? 'business' : 'home',
+    kind: d.ptype || undefined,
+    street: p.street?.replace(/\d+[א-ת]?/g, '').replace(/\s+/g, ' ').trim() || undefined,
+    floor: p.floor?.trim() || undefined,
+    parking: d.parking || undefined,
+    condition: d.condition || undefined,
+    renewal: d.renewal,
+    extras: d.extras,
+    desc: descOf({ desc: d.desc, client: '', street: p.street, houseNo: p.houseNo }),
+  }
+}
+
+/**
+ * "וואטסאפ" in the row under a property's post (prompt 79). Only on the broker's own property: the card of the CRM it
+ * came from is the source, and a post with no card tells what it has.
+ */
+export function SendPostButton({ post }: { post: CommunityItem }) {
+  const { crm } = useStore()
+  const [prop, setProp] = useState<SendProp | null>(null)
+  const close = useCallback(() => setProp(null), [])
+  if (!post.property || post.authorId !== CURRENT_BROKER_ID) return null
+  const card = post.sourceId ? crm.find((c) => c.id === post.sourceId && c.kind === 'property') : undefined
+  return (
+    <>
+      <button type="button" className="fb-action is-wa" onClick={() => setProp(card ? fromCard(card) : fromPost(post))} aria-label="שיתוף בוואטסאפ" aria-haspopup="dialog" data-act="share-whatsapp">
+        <WhatsAppIcon />
+        וואטסאפ
+      </button>
+      <SendToBuyer prop={prop} onClose={close} />
+    </>
+  )
+}
+
 /** The button on a property card of the CRM's board. */
 export function SendCardButton({ item }: { item: CrmItem }) {
   const [prop, setProp] = useState<SendProp | null>(null)
@@ -244,7 +293,7 @@ export function SendCardButton({ item }: { item: CrmItem }) {
     <>
       <button type="button" className="sh-card-btn" onClick={() => setProp(fromCard(item))} data-act="send-to-buyer">
         <WhatsAppIcon />
-        שלח ללקוח בוואטסאפ
+        שיתוף בוואטסאפ
       </button>
       <SendToBuyer prop={prop} onClose={close} />
     </>

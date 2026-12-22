@@ -48,6 +48,7 @@ import OfferProperty from '../community/OfferProperty'
 import type { PropCard } from '../community/OfferProperty'
 import ChatWindow from '../community/ChatWindow'
 import BrokerProfile from './BrokerProfile'
+import { SendPostButton } from '../crm/SendToBuyer'
 
 /**
  * One community post, Facebook-style. The same component renders the feed and the
@@ -525,7 +526,13 @@ export default function CommunityCard({
           </div>
 
           {/* ---------------------------------------------------- action bar */}
+          {/* prompt 79: from the right: "וואטסאפ" (only on a property of mine), "תגובה", and "אהבתי" at the far left */}
           <div className="fb-actions">
+            {item.property && mine && <SendPostButton post={item} />}
+            <button className="fb-action" onClick={openComments}>
+              <MessageCircle />
+              תגובה
+            </button>
             <div className="fb-like-wrap" onMouseEnter={() => showPicker(420)} onMouseLeave={() => hidePicker()}>
               <AnimatePresence>
                 {picker && (
@@ -578,10 +585,6 @@ export default function CommunityCard({
                 {mineReaction?.label ?? 'אהבתי'}
               </button>
             </div>
-            <button className="fb-action" onClick={openComments}>
-              <MessageCircle />
-              תגובה
-            </button>
           </div>
 
           {/* ------------------------------------------------------ comments */}

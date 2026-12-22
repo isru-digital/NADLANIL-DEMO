@@ -56,7 +56,7 @@ const tags = (host) => {
   check(`${host}: each of its share tags appears once, and none is left from the home page`, ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:image'].every((x) => k.split(`="${x}"`).length === 2) && !k.includes('og-share.jpg') && !k.includes('הדבר הבא בעולם המתווכים'))
   const strip = (h) => h.replace(/<title>[^<]*<\/title>/, '').replace(/<meta (?:property="og:(?:title|description|url|image)"|name="(?:twitter:image|description)") content="[^"]*" \/>/g, '')
   check(`${host}: but for the title, the description and those tags it is the home page file, with the same scripts and styles`, k.length > 0 && strip(k) === strip(home))
-  check(`${host}: the home page keeps the tags of NadlanUP and og-share.jpg`, home.includes('<title>NadlanUP | הדבר הבא בעולם המתווכים</title>') && meta(home, 'og:title') === 'NadlanUP - הדבר הבא בעולם המתווכים' && meta(home, 'og:url') === 'https://nadlanup.co.il/' && meta(home, 'og:image') === 'https://nadlanup.co.il/og-share.jpg?v=2' && meta(home, 'twitter:image') === 'https://nadlanup.co.il/og-share.jpg?v=2' && !home.includes('og-kehila'), [meta(home, 'og:title'), meta(home, 'og:image')])
+  check(`${host}: the home page keeps its own title and address, and shares the community's name and picture`, home.includes('<title>NadlanUP | הדבר הבא בעולם המתווכים</title>') && meta(home, 'og:title') === 'קהילת מתווכים לעסקאות' && meta(home, 'og:url') === 'https://nadlanup.co.il/' && meta(home, 'og:image') === IMG && meta(home, 'twitter:image') === IMG && !home.includes('og-share'), [meta(home, 'og:title'), meta(home, 'og:image')])
 }
 
 // /kehila in a real browser: the community's page, the same app, no loop, no errors

@@ -56,7 +56,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
   const [matchId, setMatchId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [pulling, setPulling] = useState(false)
-  // "העבר למתווך בקהילה" and "שלח ללקוח בוואטסאפ" (24.11.2026)
+  // "העבר למתווך בקהילה" and "שיתוף בוואטסאפ" (24.11.2026)
   const [referId, setReferId] = useState<string | null>(null)
   const [sending, setSending] = useState<{ prop: SendProp; clientId: string } | null>(null)
   // prompt 31: "הפניות" is a tab of its own beside the types. The clients' screen opens on the clients, and the
@@ -868,10 +868,11 @@ function Matches({ client, onClose, onAsk, onSend }: { client: Client | null; on
                   פנייה למתווך
                 </button>
               </div>
-              {wants && (
+              {/* prompt 79: only the broker's own property is shared in WhatsApp, never another broker's */}
+              {wants && m.brokerId === CURRENT_BROKER_ID && (
                 <button type="button" className="sh-card-btn ct-m-send" onClick={() => onSend(m, cl.id)} data-act="send-to-buyer">
                   <WhatsAppIcon />
-                  שלח ללקוח בוואטסאפ
+                  שיתוף בוואטסאפ
                 </button>
               )}
             </article>

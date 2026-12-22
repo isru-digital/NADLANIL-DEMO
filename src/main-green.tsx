@@ -64,6 +64,7 @@ import { CardBump, CardFrame, CardTools } from './crm/PropertyCard'
 import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
+import InviteColleague from './community/InviteColleague'
 import PublicProperty from './crm/PublicProperty'
 import ZoneShell from './zone/ZoneShell'
 import { ZoneIndex, ZoneScreen } from './zone/ZoneScreens'
@@ -105,7 +106,7 @@ registerCrm({
 // the feed opens with a personal hello, four cards for what a broker came to do, and the four rooms (17.11.2026)
 registerCommunity({ Top: FeedWelcome as never })
 // every property put in the CRM goes up to the community by itself; a published card carries the link for its owner
-// and "שלח ללקוח בוואטסאפ" on every property card (24.11.2026)
+// and "שיתוף בוואטסאפ" on every property card (24.11.2026)
 registerCrm({
   AutoBar: AutoPublishNote,
   CardExtra: (p) => (
@@ -143,6 +144,7 @@ registerShell({
   account: ({ place }) => (
     <>
       <SignInCard place={place} />
+      <InviteColleague place={place} />
       <GetApp place={place} />
     </>
   ),

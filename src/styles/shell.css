@@ -254,7 +254,9 @@
     inset-block-end: 0;
     z-index: var(--z-nav);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    /* as many as the menu has now, and "עוד" (prompt 79) */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: rgb(var(--k2) / 0.9);

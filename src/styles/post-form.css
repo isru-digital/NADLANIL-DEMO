@@ -561,6 +561,47 @@ html[data-mode='night'] .pf-upload {
     transition: none;
   }
 }
+/* prompt 79: "שת"פ מלא" is gold and stands out, before it is chosen and after; chosen is a full gold ground with the
+   check mark. Dark words on gold read at 7 to 1 and more, by day and by night */
+.pf-full.is-gold {
+  border-color: #b8913f;
+  background: #fbf4e3;
+  color: #6a4b12;
+}
+.pf-full.is-gold:hover {
+  border-color: #8f6a1c;
+  color: #4a3308;
+}
+.pf-full.is-gold svg {
+  color: #8f6a1c;
+}
+.pf-full.is-gold[aria-pressed='true'] {
+  border-color: #9a7428;
+  background: linear-gradient(180deg, #f3d27a, #dcae3f);
+  color: #2e2004;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -10px rgb(154 116 40 / 0.8);
+}
+.pf-full.is-gold[aria-pressed='true'] svg {
+  color: #2e2004;
+}
+.pf-coop.is-full .pf-big.is-coop {
+  color: #7d5a14;
+}
+.pf-coop.is-full .ss-thumb {
+  border-color: #c9982f;
+}
+html[data-mode='night'] .pf-full.is-gold:not([aria-pressed='true']) {
+  border-color: #d3b065;
+  background: #2b2413;
+  color: #f3d891;
+}
+html[data-mode='night'] .pf-full.is-gold:not([aria-pressed='true']) svg {
+  color: #f3d891;
+}
+html[data-mode='night'] .pf-coop.is-full .pf-big.is-coop {
+  color: #f0cf7a;
+}
 .pf-hint {
   font-size: 13.5px;
   line-height: 1.5;

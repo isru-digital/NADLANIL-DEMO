@@ -3,11 +3,12 @@ import type { PropGroup } from '../config/propertyTypes'
 import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
+import { cleanDesc, descProblem } from '../config/propDesc'
 import type { Client, Match } from './clients'
 import { serverId } from './serverCrm'
 
 /**
- * "שלח ללקוח בוואטסאפ" (24.11.2026): the broker picks a buyer of the CRM, and their own WhatsApp opens on a wa.me link
+ * "שיתוף בוואטסאפ" (24.11.2026): the broker picks a buyer of the CRM, and their own WhatsApp opens on a wa.me link
  * with a ready message: the city, the neighbourhood, the rooms, the price and a link to the property. The broker reads
  * it and sends it. Nothing is sent by the site and nothing connects to WhatsApp.
  *
@@ -39,10 +40,29 @@ export type SendProp = {
   condition?: string
   renewal?: boolean
   extras?: string[]
+  /** "תיאור הנכס", as it was written on the property's form (prompt 79) */
+  desc?: string
 }
 
 /** The neighbourhood of a CRM card: its own field, or what follows the city in "פתח תקווה, כפר גנים". */
 const hoodOfCard = (it: CrmItem) => it.neighborhood?.trim() || (it.area.includes(',') ? it.area.split(',').slice(1).join(',').trim() : '')
+
+/**
+ * The description of the property, for the message: the broker's own words, with the privacy rule kept. No phone, and
+ * no building's or flat's number of this card; words that hold the owner's name do not go at all.
+ */
+export function descOf(it: Pick<CrmItem, 'desc' | 'client' | 'street' | 'houseNo' | 'aptNo'>) {
+  if (descProblem(it.desc ?? '', it.client) === 'name') return undefined
+  const safe = (x: string) => x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  let text = cleanDesc(it.desc)
+  const street = it.street?.replace(/\d+[א-ת]?/g, '').trim()
+  if (street && it.houseNo?.trim()) text = text.replace(new RegExp(`(${safe(street)})\\s+${safe(it.houseNo)}(?!\\.?\\d)`, 'g'), '$1')
+  if (it.houseNo?.trim()) text = text.replace(new RegExp(`\\s*(בניין|בית)\\s+(מספר|מס'|מס׳)?\\s*${safe(it.houseNo)}(?!\\.?\\d)`, 'g'), '')
+  if (it.aptNo?.trim()) text = text.replace(new RegExp(`\\s*דירה\\s+(מספר|מס'|מס׳)?\\s*${safe(it.aptNo)}(?!\\.?\\d)(?!\\s*חדר)`, 'g'), '')
+  // a mark that was left hanging where a number was taken out: "הרצל,. קרובה" reads "הרצל. קרובה"
+  if (text !== cleanDesc(it.desc)) text = text.replace(/[ \t]*,(?=[ \t]*[.,\n]|[ \t]*$)/g, '').replace(/[ \t]{2,}/g, ' ')
+  return text.trim() || undefined
+}
 
 export const fromCard = (it: CrmItem): SendProp => {
   const commercial = !!it.category && it.category !== 'home'
@@ -66,6 +86,7 @@ export const fromCard = (it: CrmItem): SendProp => {
     condition: it.condition?.trim() || undefined,
     renewal: !!it.renewal,
     extras: (it.extras ?? []).map((x) => x.trim()).filter(Boolean),
+    desc: descOf(it),
   }
 }
 
@@ -140,7 +161,8 @@ export function detailLines(p: SendProp) {
     ...(p.condition ? [`✨ ${p.condition}`] : []),
     ...(p.renewal ? ['🏗️ התחדשות עירונית (תמ"א 38 / פינוי בינוי)'] : []),
     ...(extras.length ? [`✅ ${extras.join(' · ')}`] : []),
-    `💰 *${price(p.price)} ₪${p.rent ? ' לחודש' : ''}*`,
+    // a post can keep its price to itself: then no line, never "0 ₪"
+    ...(p.price > 0 ? [`💰 *${price(p.price)} ₪${p.rent ? ' לחודש' : ''}*`] : []),
   ]
 }
 
@@ -158,6 +180,7 @@ export function messageFor(p: SendProp, o: { mode: SendMode; name?: string; me?:
     ...head,
     '',
     ...detailLines(p),
+    ...(p.desc ? ['', p.desc] : []),
     ...(o.link ? ['', `לפרטים ותמונות: ${o.link}`] : []),
     ...(o.mode === 'group' && o.me ? ['', `לפרטים ותיאום: ${o.me}`] : []),
   ].join('\n')

@@ -21,6 +21,12 @@ const CRM_VIEWS = [
   { to: `${CRM_PATH}?v=properties`, label: 'נכסים', icon: Home },
 ]
 
+/**
+ * Off the menu for now, for every member (prompt 79). Their screens and addresses are still there: taking a line out
+ * of this list puts it back in the menu.
+ */
+const OFF_MENU = ['/app/office', '/app/builder', '/app/folder', '/app/agent']
+
 /** The two tools that left the free community and stay in the office only. */
 const OFFICE_TOOLS = ['/app/builder', '/app/folder']
 
@@ -31,7 +37,7 @@ const OFFICE_TOOLS = ['/app/builder', '/app/folder']
 export function useCommunityNav(all: ShellNav[]): ShellNav[] {
   const { isOffice } = useMember()
   // for everyone: opening the CRM opens its two views under it, each one a screen of its own
-  const items = all.map((x) => (x.to === CRM_PATH ? { ...x, label: 'CRM', children: CRM_VIEWS } : x))
+  const items = all.filter((x) => !OFF_MENU.includes(x.to)).map((x) => (x.to === CRM_PATH ? { ...x, label: 'CRM', children: CRM_VIEWS } : x))
   if (isOffice) return items
   const open = items.filter((x) => x.to !== '/app' && !OFFICE_TOOLS.includes(x.to))
   const locked = items.filter((x) => OFFICE_TOOLS.includes(x.to)).map((x) => ({ ...x, locked: OFFICE_ONLY }))

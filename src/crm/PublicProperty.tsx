@@ -9,6 +9,7 @@ import { Avatar } from '../components/ui'
 import CommunityBrand from '../community/CommunityBrand'
 import { addressLine } from '../community/place'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
+import JoinBlock from '../community/JoinBlock'
 import { SHORT_LINK_BASE, waLink } from './sendProperty'
 import '../styles/public-property.css'
 
@@ -237,6 +238,7 @@ function Ready({ property: p, broker }: Answer) {
         <Lock aria-hidden />
         הכתובת המדויקת נמסרת בתיאום עם המתווך.
       </p>
+      <JoinBlock />
     </main>
   )
 }
