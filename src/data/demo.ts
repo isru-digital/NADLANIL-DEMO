@@ -638,7 +638,7 @@ export const cities = [
   'נהריה',
 ]
 
-export type Comment = { authorId: string; body: string; time: string; replies?: Comment[] }
+export type Comment = { authorId: string; body: string; time: string; replies?: Comment[]; /** prompt 83, a real broker's community: the comment's row on the server, and whether I wrote it */ id?: string; mine?: boolean }
 
 /** A property shared in the community. `price` is the asking price, or the monthly rent when `deal` is 'rent'. */
 export type PropertyInfo = {
@@ -726,6 +726,10 @@ export type CommunityItem = {
   show?: 'feed' | 'story' | 'both'
   /** a buyer who looks in a city its broker does not work in (27.11.2026): the post carries "הפניה מעיר אחרת" */
   otherCity?: boolean
+  /** prompt 83, a real broker's community: how many comments the server counts (they are read when they are opened) */
+  commentsCount?: number
+  /** prompt 83: when the server lets this post of mine be lifted again */
+  nextBumpAt?: number
 }
 
 /** Is it in the feed (and in every list that is made of the feed's posts)? */
@@ -797,7 +801,7 @@ export const sortFeed = <T extends Pick<CommunityItem, 'at' | 'time' | 'bumpedAt
 /** how long a post waits between one lift and the next: 24 hours (27.11.2026; it was two days) */
 export const BUMP_GAP = 24 * 60 * 60 * 1000
 /** the moment this post may be lifted again: 24 hours after it was published, or after the last lift */
-export const bumpReadyAt = (it: Pick<CommunityItem, 'at' | 'time' | 'bumpedAt'>) => feedAt(it) + BUMP_GAP
+export const bumpReadyAt = (it: Pick<CommunityItem, 'at' | 'time' | 'bumpedAt'> & { nextBumpAt?: number }) => it.nextBumpAt ?? feedAt(it) + BUMP_GAP
 /** may it be lifted now? */
 export const canBump = (it: Pick<CommunityItem, 'at' | 'time' | 'bumpedAt'>, now = Date.now()) => now >= bumpReadyAt(it)
 /** the wait, in the words the button says: "בעוד 13 שעות" */

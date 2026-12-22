@@ -104,6 +104,11 @@ export default function AppShell() {
                   )}
                   <item.icon />
                   <span>{item.label}</span>
+                  {!!item.unread && (
+                    <b className="lv-count num" aria-label={`${item.unread} הודעות שלא נקראו`} data-nav-badge>
+                      {item.unread > 99 ? '99+' : item.unread}
+                    </b>
+                  )}
                   {item.locked && (
                     <em className="nav-lock" title={item.locked} aria-label={item.locked}>
                       <Lock />
@@ -221,6 +226,11 @@ export default function AppShell() {
           <NavLink key={item.to} to={item.to} end={item.end} className="bottom-link">
             <item.icon />
             <span>{item.short ?? item.label}</span>
+            {!!item.unread && (
+              <b className="lv-count num" aria-label={`${item.unread} הודעות שלא נקראו`} data-nav-badge>
+                {item.unread > 99 ? '99+' : item.unread}
+              </b>
+            )}
           </NavLink>
         ))}
         <button

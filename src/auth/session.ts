@@ -197,6 +197,31 @@ export function saveOwnProfile(next: OwnProfile): boolean {
   return true
 }
 
+/** prompt 83: the person's own profile as this browser keeps it now, or null when nothing was ever saved here */
+export const ownProfileNow = (): Partial<OwnProfile> | null => (signedIn ? readOwn(signedIn.key) : null)
+
+/**
+ * Prompt 83: the profile as the server holds it (the name, the line under it, the cities). It is written over what this
+ * browser keeps, so another device shows the same, and every screen is drawn again when something changed. A list of
+ * cities that comes back empty changes nothing: a broker is never locked out of every city by a missing row.
+ */
+export function applyServerProfile(p: { name: string; tagline: string; cities: string[]; nameLocked: boolean }) {
+  if (!signedIn) return
+  const before = JSON.stringify([signedIn.name, signedIn.tagline ?? '', signedIn.cities, !!signedIn.nameLocked])
+  signedIn.nameLocked = p.nameLocked
+  const own = readOwn(signedIn.key) ?? {}
+  const next: Partial<OwnProfile> = { ...own, name: p.name, tagline: p.tagline, ...(p.cities.length ? { cities: p.cities } : {}) }
+  if (p.nameLocked) signedIn.name = p.name
+  takeOwn(signedIn, next)
+  if (JSON.stringify([signedIn.name, signedIn.tagline ?? '', signedIn.cities, !!signedIn.nameLocked]) === before) return
+  try {
+    localStorage.setItem(ownKey(signedIn.key), JSON.stringify(next))
+  } catch {
+    /* no room: it is shown until the page is closed, and read from the server again next time */
+  }
+  identity.changed()
+}
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '')
 /** Goes to a page of the site with a full reload. */
 export const go = (path: string) => location.assign(`${base}${path}`)
@@ -230,6 +255,12 @@ export const sessionActions = {
     tab.set(false)
     go(read() ? '/app' : '/kehila')
   },
+}
+
+/** Prompt 83: the session ran out. The device forgets it and goes to the sign-in page. */
+export function signInAgain() {
+  set(KEY, null)
+  go('/kehila/login')
 }
 
 /** The request that waits for approval, remembered so the waiting screen is still there after a reload. */

@@ -9,6 +9,7 @@ import { builderDefaults, canBump, communityItems as seedItems, crmItems as seed
 import type { BuilderState, Comment, CommunityItem, CrmItem, CrmStatus, Notice } from './data/demo'
 import { connect, onServer, onServerTrouble, seen } from './crm/serverCrm'
 import { propertyBody, propertyFrom } from './crm/serverRows'
+import { connectFeed, deleteComment, likePost, liftPost, live, loadComments, seenPosts, sendComment } from './community/live'
 
 // Client-side state. Only the CRM's properties of a signed-in, approved broker reach a server (prompt 77): this list
 // is then the copy of what crm/serverCrm.ts reads and sends.
@@ -63,6 +64,22 @@ const keepBump = (before: CommunityItem, after: CommunityItem, why: 'hand' | 'pr
   // a lift from before the history was kept is known by its moment alone
   const was = before.bumps ?? (before.bumpedAt ? [{ at: before.bumpedAt, why: before.priceUpdatedAt === before.bumpedAt ? ('price' as const) : ('hand' as const) }] : [])
   return { ...after, bumps: [...was, { at: after.bumpedAt, why }].slice(-60) }
+}
+
+/**
+ * Prompt 83: a post of mine that came from a card of my CRM shows the card's own photo on my screen. The server has no
+ * place for an uploaded photo yet, so it is not in what other brokers get.
+ */
+const withCardPhotos = (items: CommunityItem[], crm: CrmItem[]): CommunityItem[] => {
+  let changed = false
+  const out = items.map((it) => {
+    if (it.image || !it.property || !it.sourceId || it.authorId !== CURRENT_BROKER_ID) return it
+    const card = crm.find((c) => c.id === it.sourceId)
+    if (!card?.image) return it
+    changed = true
+    return { ...it, image: card.image, property: { ...it.property, images: card.images } }
+  })
+  return changed ? out : items
 }
 
 const initial = (): State => ({
@@ -131,25 +148,35 @@ const load = (): State => {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const kept = full({ ...initial(), ...(JSON.parse(raw) as Partial<State>) })
+      // prompt 83: a real broker's feed is the server's. Nothing of the example feed, and no like that was kept here
+      if (live) return titlesOnce({ ...kept, items: [], liked: {}, publishedIds: {}, notices: kept.notices.filter((n) => !n.itemId) })
       return titlesOnce({ ...kept, items: withSamples(kept.items) })
     }
   } catch {
     /* storage unavailable: start clean */
   }
-  return initial()
+  return live ? { ...initial(), items: [], crm: [], notices: [] } : initial()
 }
 
 type Store = State & {
   /** set my reaction on a post; the same reaction again (or null) removes it */
   react: (itemId: string, reaction: string | null) => void
   addItem: (item: CommunityItem, sourceId?: string) => void
-  /** "הקפצה למעלה" (22.11.2026): my own post goes to the top of the feed, once in two days */
-  bumpItem: (id: string) => void
+  /** "הקפצה למעלה" (22.11.2026): my own post goes to the top of the feed, once in two days.
+      Prompt 83: for a real broker the server decides, and the answer comes back: true when the post went up */
+  bumpItem: (id: string) => void | Promise<boolean>
+  /** prompt 83: takes a post of mine down */
+  removeItem: (id: string) => void
+  /** prompt 83, a real broker's community: reads a post's comments from the server; gives back what went wrong, or '' */
+  readComments: (itemId: string) => Promise<string>
+  /** prompt 83: deletes a comment I wrote */
+  removeComment: (itemId: string, commentId: string) => Promise<string>
   /** prompt 63: what I changed in a post of my own, from the feed or from the property's page; no one else's post */
   editItem: (id: string, patch: Partial<CommunityItem>) => void
   /** prompt 64: a post of mine that a new CRM card was filled from now belongs to that card, as if it was shared from it */
   linkPost: (postId: string, cardId: string) => void
-  addComment: (itemId: string, comment: Comment, parentIndex?: number) => void
+  /** prompt 83: for a real broker the comment is sent, and what went wrong comes back ('' when it is in) */
+  addComment: (itemId: string, comment: Comment, parentIndex?: number) => void | Promise<string>
   clearFresh: () => void
   toggleInterested: (itemId: string) => void
   moveCrm: (id: string, status: CrmStatus) => void
@@ -204,7 +231,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // and nothing of a guest's visit is written over what this browser keeps
     if (guest) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(slim(state)))
+      // a real broker's feed is read from the server every time: it is not kept here
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(slim(live ? { ...state, items: [], liked: {}, publishedIds: {} } : state)))
     } catch {
       if (edited.current) toast('אין מקום בדפדפן, והשינוי לא נשמר. מסירים תמונה מאחד הנכסים ומנסים שוב.')
     }
@@ -239,15 +267,49 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [toast])
 
+  // prompt 83: the feed of a real broker. The server's posts come in here, and what I do to a post of mine goes out
+  const itemsNow = useRef(state.items)
+  const likedNow = useRef(state.liked)
+  useEffect(() => {
+    itemsNow.current = state.items
+    likedNow.current = state.liked
+    if (live) seenPosts(state.items)
+  }, [state.items, state.liked])
+  useEffect(() => {
+    if (!live) return
+    connectFeed({
+      get: () => itemsNow.current,
+      put: (change, liked) =>
+        setState((s) => {
+          const items = withCardPhotos(change(s.items), s.crm)
+          const nextLiked = liked ? liked(s.liked) : s.liked
+          return items === s.items && nextLiked === s.liked ? s : { ...s, items, liked: nextLiked }
+        }),
+      say: (text) => toast(text),
+    })
+  }, [toast])
+  // the cards of my CRM came in after the feed: their photos go onto my posts
+  useEffect(() => {
+    if (live) setState((s) => (withCardPhotos(s.items, s.crm) === s.items ? s : { ...s, items: withCardPhotos(s.items, s.crm) }))
+  }, [state.crm])
+
   const actions = useMemo(
     () => ({
-      react: (itemId: string, reaction: string | null) =>
+      react: (itemId: string, reaction: string | null) => {
+        const had = !!likedNow.current[itemId]
         setState((s) => {
           const liked = { ...s.liked }
           if (!reaction || liked[itemId] === reaction) delete liked[itemId]
           else liked[itemId] = reaction
           return { ...s, liked }
-        }),
+        })
+        // for a real broker "אהבתי" is kept on the server: on, or off (another kind of reaction is the same "on")
+        const has = !!reaction && likedNow.current[itemId] !== reaction
+        if (live && had !== has) void likePost(itemId)
+      },
+      removeItem: (id: string) => setState((s) => ({ ...s, items: s.items.filter((it) => !(it.id === id && it.authorId === CURRENT_BROKER_ID)) })),
+      readComments: (itemId: string) => (live ? loadComments(itemId) : Promise.resolve('')),
+      removeComment: (itemId: string, commentId: string) => (live ? deleteComment(itemId, commentId) : Promise.resolve('')),
       addItem: (item: CommunityItem, sourceId?: string) =>
         setState((s) => ({
           ...s,
@@ -263,11 +325,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
        * The two days are asked here as well, not only of the button, so that a second press (or two devices at once)
        * cannot lift it early.
        */
-      bumpItem: (id: string) =>
+      bumpItem: (id: string) => {
+        if (live) return liftPost(id)
         setState((s) => ({
           ...s,
           items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID && canBump(it) ? keepBump(it, { ...it, bumpedAt: Date.now() }, 'hand') : it)),
-        })),
+        }))
+      },
       editItem: (id: string, patch: Partial<CommunityItem>) => {
         edited.current = true
         setState((s) => ({ ...s, items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID ? keepBump(it, { ...it, ...patch }, 'price') : it)) }))
@@ -278,7 +342,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!post) return s
           return { ...s, items: s.items.map((it) => (it.id === postId ? { ...it, sourceId: cardId } : it)), publishedIds: { ...s.publishedIds, [cardId]: post.topicId } }
         }),
-      addComment: (itemId: string, comment: Comment, parentIndex?: number) =>
+      addComment: (itemId: string, comment: Comment, parentIndex?: number) => {
+        if (live) return sendComment(itemId, comment.body)
         setState((s) => ({
           ...s,
           items: s.items.map((it) => {
@@ -291,7 +356,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               ),
             }
           }),
-        })),
+        }))
+      },
       clearFresh: () =>
         setState((s) =>
           s.items.some((c) => c.fresh) ? { ...s, items: s.items.map((c) => ({ ...c, fresh: false })) } : s,
@@ -344,15 +410,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPagePublished: (v: boolean) => setState((s) => ({ ...s, pagePublished: v })),
       reset: () => {
         setMatchAlert(null)
-        setState(initial())
+        // a real broker's posts are on the server: "start again" is the demo's, and never takes them down
+        if (!live) setState(initial())
       },
     }),
     [],
   )
 
+  // for a real broker, what is "in the community" is what the server holds of mine: no list of its own is kept
+  const publishedIds = useMemo(
+    () => (live ? Object.fromEntries(state.items.filter((it) => it.authorId === CURRENT_BROKER_ID && it.sourceId).map((it) => [it.sourceId!, it.topicId])) : state.publishedIds),
+    [state.items, state.publishedIds],
+  )
   const value = useMemo(
-    () => ({ ...state, ...actions, toast, toastMessage, toastAction, closeToast, matchAlert, showMatch: setMatchAlert }),
-    [state, actions, toast, toastMessage, toastAction, closeToast, matchAlert],
+    () => ({ ...state, publishedIds, ...actions, toast, toastMessage, toastAction, closeToast, matchAlert, showMatch: setMatchAlert }),
+    [state, publishedIds, actions, toast, toastMessage, toastAction, closeToast, matchAlert],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

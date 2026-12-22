@@ -30,6 +30,8 @@ export type ShellNav = {
   icon: LucideIcon
   end?: boolean
   locked?: string
+  /** prompt 83: a small number on the line (messages that were not read) */
+  unread?: number
   /** lines that open under this one in the side menu while the visitor is inside it */
   children?: { to: string; label: string; icon?: LucideIcon }[]
 }

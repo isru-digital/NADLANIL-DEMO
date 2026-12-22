@@ -9,12 +9,19 @@ import { signedIn } from '../auth/session'
 import { nameSlots } from '../config/navExtras'
 import { EASE, PageHead, iniColor, initialsOf } from '../components/ui'
 import BrokerProfile from '../components/BrokerProfile'
+import { live } from '../community/live'
+import LiveBrokers from '../community/LiveBrokers'
 import type { CSSProperties } from 'react'
 import '../styles/brokers.css'
 import '../styles/property.css'
 import '../styles/community.css'
 
 export default function Brokers() {
+  // prompt 83: a real broker sees the approved brokers of the community, from the server
+  return live ? <LiveBrokers /> : <DemoBrokers />
+}
+
+function DemoBrokers() {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<string | null>(null)
   const [specialty, setSpecialty] = useState<string | null>(null)

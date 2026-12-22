@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import { nameSlots } from '../config/navExtras'
 import { Avatar, EASE, Modal } from '../components/ui'
 import ChatWindow from './ChatWindow'
+import { live } from './live'
 import { IconHome } from './KhIcons'
 import { propertyKind } from './match'
 import { PlaceLine } from '../components/PlaceLine'
@@ -35,6 +36,7 @@ export default function PropertyPage() {
   // "יש לי קונה לנכס": the window that says it was sent, with the broker's phone; and the chat
   const [sentOpen, setSentOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
+  const [opener, setOpener] = useState('')
   const item = items.find((it) => it.id === id && it.property)
   const [shown, setShown] = useState(0)
   const photos = item ? (item.property!.images?.length ? item.property!.images : item.image ? [item.image] : []) : []
@@ -282,6 +284,12 @@ export default function PropertyPage() {
                 aria-pressed={buyer}
                 data-act="buyer"
                 onClick={() => {
+                  // prompt 83: for a real broker this opens the real chat with the property's broker, with a line
+                  // ready to send. Nothing is "sent" by itself, and no phone is shown
+                  if (live) {
+                    setOpener(`היי, יש לי ${rent ? 'שוכר' : 'קונה'} שיכול להתאים לנכס "${item.title ?? ''}". אפשר לדבר?`)
+                    return setChatOpen(true)
+                  }
                   if (!buyer) toggleInterested(`buyer:${item.id}`)
                   setSentOpen(true)
                 }}
@@ -329,7 +337,18 @@ export default function PropertyPage() {
           </div>
         </Modal>
       )}
-      {!mine && <ChatWindow item={item} open={chatOpen} onClose={() => setChatOpen(false)} />}
+      {!mine && (
+        <ChatWindow
+          key={opener}
+          item={item}
+          open={chatOpen}
+          opener={opener || undefined}
+          onClose={() => {
+            setChatOpen(false)
+            setOpener('')
+          }}
+        />
+      )}
     </article>
   )
 }

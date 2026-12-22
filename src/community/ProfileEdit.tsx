@@ -5,6 +5,7 @@ import { cities as knownCities } from '../data/demo'
 import { useStore } from '../store'
 import { TAGLINE_MAX, saveOwnProfile, signedIn } from '../auth/session'
 import { initials } from '../config/initials'
+import { live, loadFeed, saveProfile } from './live'
 import { Modal } from '../components/ui'
 import { PlacePicker } from '../components/PlacePicker'
 import { CityFind } from '../components/CityFind'
@@ -90,8 +91,10 @@ function Form({ onClose }: { onClose: () => void }) {
     setCities((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))
   }
 
-  const save = (e: FormEvent) => {
+  const [saving, setSaving] = useState(false)
+  const save = async (e: FormEvent) => {
     e.preventDefault()
+    if (saving) return
     const list = cities
     const digits = phone.replace(/\D/g, '')
     const bad: Errors = {}
@@ -108,6 +111,14 @@ function Form({ onClose }: { onClose: () => void }) {
     const before = me.name
     const had = [...me.cities]
     const next = name.trim()
+    // prompt 83: a real broker's name, line and cities are kept on the server. When it says no, nothing is saved here
+    // either, and the reason is shown
+    if (live) {
+      setSaving(true)
+      const bad = await saveProfile({ name: me.nameLocked ? undefined : next, tagline: tagline.trim(), cities: list })
+      setSaving(false)
+      if (bad) return setErrors({ save: `הפרופיל לא נשמר. ${bad}` })
+    }
     if (!saveOwnProfile({ name: next, phone: phone.trim(), cities: list, areas: areas.trim(), photo, tagline: tagline.trim(), cover, coverKind })) {
       return setErrors({ save: 'לא הצלחנו לשמור בדפדפן הזה. אפשר לנסות שוב בלי התמונה.' })
     }
@@ -116,6 +127,7 @@ function Form({ onClose }: { onClose: () => void }) {
     if (added.length && myCities.length) setMyCities([...myCities, ...added.filter((c) => !myCities.includes(c))])
     // the personal page's draft follows the name, as long as its own name was not typed by hand
     if (builder.name === before && next !== before) setBuilder({ name: next })
+    if (live) void loadFeed(true)
     toast('הפרופיל נשמר')
     onClose()
   }
@@ -263,11 +275,11 @@ function Form({ onClose }: { onClose: () => void }) {
       {/* ------------------------------------------------------------ one button */}
       <div className="pfe-foot">
         {err('save')}
-        <button type="submit" className="btn btn-gold btn-lg btn-block" data-act="save-profile">
-          שמירה
+        <button type="submit" className="btn btn-gold btn-lg btn-block" data-act="save-profile" disabled={saving} aria-busy={saving}>
+          {saving ? 'שומר...' : 'שמירה'}
         </button>
         <p className="pfe-note">
-          <Smartphone aria-hidden /> בינתיים הפרטים נשמרים במכשיר הזה בלבד.
+          <Smartphone aria-hidden /> {live ? 'השם, שורת האפיון והערים נשמרים בחשבון שלך. התמונות נשמרות בינתיים במכשיר הזה בלבד.' : 'בינתיים הפרטים נשמרים במכשיר הזה בלבד.'}
         </p>
       </div>
     </form>

@@ -47,6 +47,10 @@ import { CoopBadge } from './CoopBadge'
 import OfferProperty from '../community/OfferProperty'
 import type { PropCard } from '../community/OfferProperty'
 import ChatWindow from '../community/ChatWindow'
+import { Trash2 } from 'lucide-react'
+import { live, postIdOf } from '../community/live'
+import { LiveChat } from '../community/LiveChat'
+import '../styles/live.css'
 import BrokerProfile from './BrokerProfile'
 import { SendPostButton } from '../crm/SendToBuyer'
 
@@ -64,7 +68,12 @@ export default function CommunityCard({
   /** shown when this post fits something of mine (a saved search or a property) */
   match?: string
 }) {
-  const { liked, react, interested, toggleInterested, toast, addComment } = useStore()
+  const { liked, react, interested, toggleInterested, toast, addComment, readComments, removeComment, removeItem } = useStore()
+  // prompt 83, a real broker: the comments are read from the server when they are opened, and the chat is the real one
+  const [cState, setCState] = useState<'' | 'loading' | 'ready'>('')
+  const [cError, setCError] = useState('')
+  const [sending, setSending] = useState(false)
+  const [talk, setTalk] = useState<string | null>(null)
   const topic = topicById(item.topicId)
   const author = brokerById(item.authorId)
   const me = brokerById(CURRENT_BROKER_ID)
@@ -86,10 +95,11 @@ export default function CommunityCard({
   const inputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  const commentCount = item.comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0)
+  const commentCount = item.commentsCount ?? item.comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0)
   const total = item.likes + (myReaction ? 1 : 0)
   // summary icons: what this kind of post usually collects, with my own reaction first
-  const seed = item.likes > 0 ? topicReactions[item.topicId] : []
+  // a real broker's community: the server counts "אהבתי" only, so no other kind of reaction is drawn for others
+  const seed: ReactionId[] = item.likes > 0 ? (live ? ['like'] : topicReactions[item.topicId]) : []
   const summary = [...new Set([...(myReaction ? [myReaction] : []), ...seed])].slice(0, 3)
 
   useEffect(() => {
@@ -113,19 +123,69 @@ export default function CommunityCard({
     hidePicker(0)
   }
 
+  const fetchComments = async () => {
+    setCState('loading')
+    setCError('')
+    const bad = await readComments(item.id)
+    setCError(bad)
+    setCState(bad ? '' : 'ready')
+  }
   const openComments = () => {
     setOpen(true)
+    if (live) void fetchComments()
     window.setTimeout(() => inputRef.current?.focus(), 250)
   }
 
-  const send = (e: FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault()
     const body = reply.trim()
-    if (!body) return
-    addComment(item.id, { authorId: me.id, body, time: 'עכשיו' }, replyTo ?? undefined)
+    if (!body || sending) return
+    if (live) {
+      // the words stay in the box until the server took the comment
+      setSending(true)
+      const bad = (await addComment(item.id, { authorId: me.id, body, time: 'עכשיו' })) || ''
+      setSending(false)
+      setCError(bad ? `התגובה לא נשלחה. ${bad}` : '')
+      if (bad) return
+    } else addComment(item.id, { authorId: me.id, body, time: 'עכשיו' }, replyTo ?? undefined)
     setReply('')
     setReplyTo(null)
   }
+  const dropComment = async (commentId: string) => {
+    const bad = await removeComment(item.id, commentId)
+    setCError(bad ? `התגובה לא נמחקה. ${bad}` : '')
+  }
+  // the three lines of the post's menu. For a real broker only what really works: the link, and taking my post down
+  const copyLink = async () => {
+    const url = window.location.href.replace(/\/app\/.*$/, `/app/property/${postIdOf(item.id)}`)
+    try {
+      await navigator.clipboard.writeText(url)
+      toast('הקישור הועתק')
+    } catch {
+      toast('לא הצלחנו להעתיק את הקישור')
+    }
+  }
+  const menuItems: { Icon: typeof Bookmark; label: string; run: () => void; danger?: boolean }[] = live
+    ? [
+        ...(item.property ? [{ Icon: Link2, label: 'העתקת קישור', run: () => void copyLink() }] : []),
+        ...(mine
+          ? [
+              {
+                Icon: Trash2,
+                label: 'מחיקת הפוסט',
+                danger: true,
+                run: () => {
+                  if (window.confirm('למחוק את הפוסט מהקהילה? אי אפשר לבטל את המחיקה.')) removeItem(item.id)
+                },
+              },
+            ]
+          : []),
+      ]
+    : [
+        { Icon: Bookmark, label: 'שמירת הפוסט', run: () => toast('הפוסט נשמר אצלך') },
+        { Icon: Link2, label: 'העתקת קישור', run: () => toast('הקישור הועתק') },
+        { Icon: Flag, label: 'דיווח למנהלי הקהילה', run: () => toast('הדיווח התקבל, תודה') },
+      ]
 
   const mineReaction = myReaction ? reactionById(myReaction) : null
   const LikeIcon = mineReaction?.icon ?? ThumbsUp
@@ -161,6 +221,11 @@ export default function CommunityCard({
           className={`btn btn-sm ci-cta ${sent ? 'btn-ghost is-sent' : 'btn-gold'}`}
           aria-pressed={sent}
           onClick={() => {
+            // a real broker: the real chat with the writer opens, with a line ready to send. Nothing is sent by itself
+            if (live) {
+              const deal = item.property && dealOf(item.property)
+              return setTalk(item.property ? `היי, יש לי ${deal === 'rent' ? 'שוכר' : 'קונה'} שיכול להתאים לנכס "${item.title ?? ''}". אפשר לדבר?` : `היי, ראיתי את הפוסט שלך${item.title ? ` "${item.title}"` : ''} ואשמח לדבר.`)
+            }
             toggleInterested(item.id)
             if (!sent) toast(`הפנייה נשלחה אל ${author.name}`)
           }}
@@ -260,7 +325,7 @@ export default function CommunityCard({
             {mine && !preview && <EditMine item={item} className="ci-edit" />}
           </div>
         </div>
-        {!preview && (
+        {!preview && menuItems.length > 0 && (
           <div className="fb-menu" ref={menuRef}>
             <button className="icon-btn" aria-label="אפשרויות נוספות" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <MoreHorizontal />
@@ -275,19 +340,15 @@ export default function CommunityCard({
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: EASE }}
                 >
-                  {(
-                    [
-                      [Bookmark, 'שמירת הפוסט', 'הפוסט נשמר אצלך'],
-                      [Link2, 'העתקת קישור', 'הקישור הועתק'],
-                      [Flag, 'דיווח למנהלי הקהילה', 'הדיווח התקבל, תודה'],
-                    ] as const
-                  ).map(([Icon, label, message]) => (
+                  {menuItems.map(({ Icon, label, run, danger }) => (
                     <button
                       key={label}
                       role="menuitem"
+                      className={danger ? 'is-danger' : undefined}
+                      data-menu={danger ? 'delete' : undefined}
                       onClick={() => {
-                        toast(message)
                         setMenu(false)
+                        run()
                       }}
                     >
                       <Icon />
@@ -603,9 +664,30 @@ export default function CommunityCard({
                 transition={{ duration: 0.32, ease: EASE }}
               >
                 <div className="fb-comments">
+                  {live && cState === 'loading' && item.comments.length === 0 && (
+                    <p className="lv-line" role="status" data-comments="loading">
+                      טוען תגובות...
+                    </p>
+                  )}
+                  {live && cError && (
+                    <p className="lv-line is-bad" role="alert" data-comments="error">
+                      {cError}
+                      {cState !== 'ready' && (
+                        <button type="button" onClick={() => void fetchComments()}>
+                          לנסות שוב
+                        </button>
+                      )}
+                    </p>
+                  )}
                   {item.comments.map((c, i) => (
-                    <div className="thread" key={i}>
-                      <CommentRow c={c} onReply={() => setReplyTo(replyTo === i ? null : i)} active={replyTo === i} />
+                    <div className="thread" key={c.id ?? i}>
+                      <CommentRow
+                        c={c}
+                        onReply={live ? undefined : () => setReplyTo(replyTo === i ? null : i)}
+                        active={replyTo === i}
+                        plain={live}
+                        onDelete={live && c.mine && c.id ? () => void dropComment(c.id!) : undefined}
+                      />
                       {c.replies && c.replies.length > 0 && (
                         <div className="thread-replies">
                           {c.replies.map((r, j) => (
@@ -632,9 +714,10 @@ export default function CommunityCard({
                               : 'כתיבת תגובה...'
                         }
                         value={reply}
+                        maxLength={live ? 1000 : undefined}
                         onChange={(e) => setReply(e.target.value)}
                       />
-                      <button aria-label="שליחת תגובה" disabled={!reply.trim()}>
+                      <button aria-label="שליחת תגובה" disabled={!reply.trim() || sending} aria-busy={sending}>
                         <Send />
                       </button>
                     </div>
@@ -646,6 +729,7 @@ export default function CommunityCard({
         </>
       )}
       {!preview && <BrokerProfile profile={profileOpen ? author : null} onClose={() => setProfileOpen(false)} />}
+      {talk !== null && <LiveChat peer={item.authorId} about={item} open opener={talk} onClose={() => setTalk(null)} />}
       {!preview && !mine && item.search && (
         <>
           <OfferProperty
@@ -664,7 +748,22 @@ export default function CommunityCard({
   )
 }
 
-function CommentRow({ c, onReply, active, small }: { c: Comment; onReply?: () => void; active?: boolean; small?: boolean }) {
+function CommentRow({
+  c,
+  onReply,
+  active,
+  small,
+  plain,
+  onDelete,
+}: {
+  c: Comment
+  onReply?: () => void
+  active?: boolean
+  small?: boolean
+  /** a real broker's community: no "אהבתי" on a comment that would be kept nowhere */
+  plain?: boolean
+  onDelete?: () => void
+}) {
   const a = brokerById(c.authorId)
   const [liked, setLiked] = useState(false)
   return (
@@ -687,9 +786,16 @@ function CommentRow({ c, onReply, active, small }: { c: Comment; onReply?: () =>
           )}
         </div>
         <div className="fb-comment-actions">
-          <button className={liked ? 'is-on' : ''} aria-pressed={liked} onClick={() => setLiked((l) => !l)}>
-            אהבתי
-          </button>
+          {!plain && (
+            <button className={liked ? 'is-on' : ''} aria-pressed={liked} onClick={() => setLiked((l) => !l)}>
+              אהבתי
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" className="fb-comment-del" onClick={onDelete} data-act="delete-comment">
+              <Trash2 aria-hidden /> מחיקה
+            </button>
+          )}
           {onReply && (
             <button className={active ? 'is-on' : ''} onClick={onReply}>
               {active ? 'ביטול' : 'הגב'}

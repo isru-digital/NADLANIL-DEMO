@@ -9,6 +9,8 @@ import type { CommunityItem } from '../data/demo'
 import { Avatar } from '../components/ui'
 import { priceText } from './PropertyPage'
 import type { PropCard } from './OfferProperty'
+import { live } from './live'
+import { LiveChat } from './LiveChat'
 import '../styles/offer.css'
 import '../styles/chat.css'
 
@@ -91,7 +93,19 @@ const REPLY_CARD = 'תודה, קיבלתי את הנכס. נראה שמתאים 
 const QUICK_REFER = ['יש לי קונה שמחפש בעיר שלך', 'מתאים לך לקבל אותו בהפניה?', 'אפשר לדבר היום?']
 const REPLIES_REFER = ['היי! בשמחה. מה הקונה מחפש ומה התקציב?', 'מתאים לי. נסכם דמי הפניה ונתקדם.', 'מעולה. נדבר בטלפון עוד היום.']
 
-export default function ChatWindow({
+type ChatProps = { item: CommunityItem; open: boolean; onClose: () => void; opener?: string; offer?: PropCard; refer?: boolean }
+/**
+ * Prompt 83: for a real broker the window is the real chat with the post's writer, on the server: nothing answers by
+ * itself. A property that is offered goes in as the first line, ready to send. The demo keeps the window below.
+ */
+export default function ChatWindow(props: ChatProps) {
+  if (!live) return <DemoChat {...props} />
+  const o = props.offer
+  const line = o ? `יש לי נכס שיכול להתאים: ${[o.title, o.area, o.rooms ? `${o.rooms} חדרים` : '', o.price].filter(Boolean).join(', ')}. אפשר לדבר?` : props.opener
+  return <LiveChat key={o?.id ?? 'chat'} peer={props.item.authorId} about={o ? undefined : props.item} open={props.open} onClose={props.onClose} opener={line} />
+}
+
+function DemoChat({
   item,
   open,
   onClose,

@@ -1,3 +1,5 @@
+import { live, useLive } from './live'
+import '../styles/live.css'
 import type { ReactElement } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Check, Home, Lock, UserRound } from 'lucide-react'
@@ -38,8 +40,12 @@ const OFFICE_TOOLS = ['/app/builder', '/app/folder']
  */
 export function useCommunityNav(all: ShellNav[]): ShellNav[] {
   const { isOffice } = useMember()
+  // prompt 83: the number of messages a real broker has not read yet, on "צ'אטים"
+  const { unread } = useLive()
   // for everyone: opening the CRM opens its two views under it, each one a screen of its own
-  const items = all.filter((x) => !OFF_MENU.includes(x.to)).map((x) => (x.to === CRM_PATH ? { ...x, label: 'CRM', children: CRM_VIEWS } : x))
+  const items = all
+    .filter((x) => !OFF_MENU.includes(x.to))
+    .map((x) => (x.to === CRM_PATH ? { ...x, label: 'CRM', children: CRM_VIEWS } : x.to === CHATS_PATH && unread > 0 ? { ...x, unread } : x))
   // prompt 81: "צ'אטים" stands right after the community, so on a phone it is in the bottom bar for every member. An
   // office member has the dashboard too: there the list of brokers moves to "עוד"
   const chats = items.filter((x) => x.to === CHATS_PATH)
@@ -123,10 +129,11 @@ export function DemoFoot() {
   const next = member === 'office' ? 'community' : 'office'
   return (
     <p className="demo-foot" data-foot>
-      <span>נתוני דמו: השמות, הנכסים והמחירים מומצאים</span>
+      {/* prompt 83: a real broker's community holds real posts and real brokers, so it does not say "demo" */}
+      {!live && <span>נתוני דמו: השמות, הנכסים והמחירים מומצאים</span>}
       {!runningAsApp() && (
         <>
-          <i aria-hidden>·</i>
+          {!live && <i aria-hidden>·</i>}
           <GetApp place="line" />
         </>
       )}

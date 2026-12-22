@@ -1,3 +1,4 @@
+import { asMember } from '../auth/session'
 import { addressLine, fullAddress } from '../community/place'
 import { dealOf } from '../config/deal'
 import { CoopBadge } from '../components/CoopBadge'
@@ -114,7 +115,8 @@ function usePublisher() {
 
     if (draft.search) {
       // demo simulation: a few seconds later "another broker" lists a property that fits this saved search
-      const sim = simulatedListings[source.id]
+      // prompt 83: a real broker's feed gets no invented property of "another broker"
+      const sim = asMember ? undefined : simulatedListings[source.id]
       if (sim?.property && fitsSearch(draft.search, { ...sim.property, city: sim.city }) && !items.some((it) => it.id.startsWith(sim.id))) {
         window.setTimeout(() => {
           const id = `${sim.id}-${stamp}`

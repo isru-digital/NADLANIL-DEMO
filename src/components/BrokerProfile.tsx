@@ -1,4 +1,7 @@
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
+import { live } from '../community/live'
+import { LiveChat } from '../community/LiveChat'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Handshake, MessageCircle } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -15,7 +18,10 @@ import '../styles/brokers.css'
  */
 export default function BrokerProfile({ profile, onClose }: { profile: Broker | null; onClose: () => void }) {
   const { toast } = useStore()
+  // prompt 83: for a real broker "הודעה" opens the real chat with this broker
+  const [chat, setChat] = useState<string | null>(null)
   return (
+    <>
     <Modal open={!!profile} onClose={onClose} title={profile?.name} subtitle={profile?.title}>
       {profile && (
         <div className="modal-body profile">
@@ -34,6 +40,8 @@ export default function BrokerProfile({ profile, onClose }: { profile: Broker | 
                 <span>אזור פעילות</span>
                 <strong>{profile.area}</strong>
               </li>
+              {!live && (
+              <>
               <li>
                 <span>ניסיון</span>
                 <strong>
@@ -50,6 +58,8 @@ export default function BrokerProfile({ profile, onClose }: { profile: Broker | 
                 <span>התמחויות</span>
                 <strong>{profile.specialties.join(', ')}</strong>
               </li>
+              </>
+              )}
             </ul>
           </div>
           <p className="profile-bio">{profile.bio}</p>
@@ -60,6 +70,7 @@ export default function BrokerProfile({ profile, onClose }: { profile: Broker | 
             </Link>
           ) : (
             <div className="profile-actions">
+              {live ? null : (
               <button
                 className="btn btn-gold"
                 onClick={() => {
@@ -70,20 +81,25 @@ export default function BrokerProfile({ profile, onClose }: { profile: Broker | 
                 <Handshake />
                 הצעת שיתוף פעולה
               </button>
+              )}
               <button
-                className="btn btn-ghost"
+                className={live ? 'btn btn-gold' : 'btn btn-ghost'}
+                data-act="profile-message"
                 onClick={() => {
-                  toast(`הצ'אט עם ${profile.name} ייפתח בקרוב`)
+                  if (live) setChat(profile.id)
+                  else toast(`הצ'אט עם ${profile.name} ייפתח בקרוב`)
                   onClose()
                 }}
               >
                 <MessageCircle />
-                הודעה
+                {live ? 'שלח הודעה' : 'הודעה'}
               </button>
             </div>
           )}
         </div>
       )}
     </Modal>
+    {chat && <LiveChat key={chat} peer={chat} open onClose={() => setChat(null)} />}
+    </>
   )
 }

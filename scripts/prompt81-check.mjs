@@ -48,7 +48,14 @@ async function device({ vp, mode = 'day', cities }) {
     const url = new URL(req.url())
     if (url.host !== 'localhost:8787') return req.continue().catch(() => {})
     if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: CORS }).catch(() => {})
-    const body = url.pathname === '/api/me' ? { member, staff: null } : url.pathname === '/api/crm/properties' ? { properties: [] } : url.pathname === '/api/crm/clients' ? { clients: [] } : { error: 'לא נמצא.' }
+    // prompt 83: a signed-in broker's community comes from the server, so this device has a small one of its own: a
+    // feed that answers by city like the real one, a profile that is kept, and no chats
+    const srv = (page.srv ??= { profile: { id: member.id, display_name: member.name, tagline: '', cities: member.cities, name_locked: false, updated_at: 1 } })
+    if (url.pathname === '/api/community/profile' && req.method() === 'PATCH') Object.assign(srv.profile, JSON.parse(req.postData() ?? '{}'), { updated_at: Date.now() })
+    const asked = (url.searchParams.get('cities') ?? '').split(',').filter(Boolean)
+    const feed = url.searchParams.has('mine') ? [] : ['תל אביב', 'באר שבע', 'חיפה'].filter((c) => !asked.length || asked.includes(c)).map((city, i) => ({ id: `a81000000000000${i}`, author: { id: 'b810000000000001', display_name: 'דנה לדוגמה', tagline: '', cities: [city] }, is_mine: false, property_id: null, topic: 'coop', title: `דירת 4 חדרים ב${city}`, body: 'נכס חדש אצלי.', city, neighborhood: '', street: '', price: 2500000, rooms: 4, sqm: 100, property_type: 'דירה', commission_pct: 0.5, full_coop: false, tags: ['~is=property'], show_price: true, show_image: true, image_url: '', bumped_at: null, created_at: now - H, updated_at: now - H, likes_count: 0, comments_count: 0, liked_by_me: false }))
+    const community = { '/api/community/posts': { ok: true, posts: feed, next_cursor: null }, '/api/community/profile': { ok: true, profile: srv.profile }, '/api/community/chats': { ok: true, chats: [] }, '/api/community/members': { ok: true, members: [] } }[url.pathname]
+    const body = community ?? (url.pathname === '/api/me' ? { member, staff: null } : url.pathname === '/api/crm/properties' ? { properties: [] } : url.pathname === '/api/crm/clients' ? { clients: [] } : { error: 'לא נמצא.' })
     return req.respond({ status: body.error ? 404 : 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(body) }).catch(() => {})
   })
   await page.evaluateOnNewDocument((o) => {
@@ -310,10 +317,10 @@ async function member(t, vp) {
 
   // ---------------------------------------------------------- 12: referrals by area
   await page.go('/app/community?topic=referrals', 900)
-  check(`${t}: 12: בקשות הפניה רק בערים שלי, ומה ששלחתי לעיר אחרת נשאר`, (await page.has('#ci-r-bs')) && (await page.has('#ci-r-mine')) && !(await page.has('#ci-r-haifa')))
+  check(`${t}: 12: מתווך מחובר רואה רק פוסטים מהשרת, ופוסטי הפניה ששמורים בדפדפן לא מוצגים (פרומפט 83)`, !(await page.has('#ci-r-bs')) && !(await page.has('#ci-r-mine')) && !(await page.has('#ci-r-haifa')))
   await page.fill('[data-f="city-search"]', 'חיפה')
   await page.tap('[data-suggest="חיפה"]', 400)
-  check(`${t}: 12: שליחת הפניה פתוחה לכל עיר, גם לעיר נעולה`, (await page.has('[data-results="חיפה"] [data-act="refer-to"]')))
+  check(`${t}: 12: מתווכי ההדגמה לא מוצעים למתווך מחובר לשליחת הפניה (פרומפט 83)`, !(await page.has('[data-results="חיפה"] [data-act="refer-to"]')))
   await page.go('/app/crm', 700)
   await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('הפניות'))?.click())
   await wait(500)
@@ -321,8 +328,8 @@ async function member(t, vp) {
 
   // ---------------------------------------------------------- 9: a referral's talk is in the same room
   await page.go('/app/chats')
-  await page.tap('[data-chat-row="out-haifa"]', 400)
-  check(`${t}: 9: גם שיחה של הפניה בחדר הצ'אטים`, await page.has('[data-chat-ref="out-haifa"]'))
+  check(`${t}: 9: שיחת הפניה ששמורה בדפדפן לא מוצגת בחדר הצ'אטים של מתווך מחובר (פרומפט 83)`, !(await page.has('[data-chat-row="out-haifa"]')))
+  check(`${t}: 9: חדר הצ'אטים של מתווך מחובר ריק ונקי, בלי חלון של שיחת הפניה מקומית (פרומפט 83)`, !(await page.has('[data-chat-ref="out-haifa"]')) && (await page.has('[data-chats="empty"]')))
   await page.close_()
 
   // ---------------------------------------------------------- 13: the locked cities
@@ -330,7 +337,7 @@ async function member(t, vp) {
   const inFeed = await page.$$eval('.ci-list .fb-city', (l) => [...new Set(l.map((e) => e.textContent.trim()))])
   check(`${t}: 13: בפיד רק הערים שלי`, inFeed.length > 0 && inFeed.every((c) => ['תל אביב', 'באר שבע'].includes(c)), inFeed)
   const opts = await page.$$eval('[data-filter="city"] option', (l) => l.slice(1).map((o) => ({ v: o.value, off: o.disabled })))
-  check(`${t}: 13: בסינון הנכסים עיר אחרת מופיעה ונעולה`, opts.some((o) => o.off) && opts.every((o) => o.off === !['תל אביב', 'באר שבע'].includes(o.v)), opts)
+  check(`${t}: 13: בסינון הנכסים מופיעות רק הערים של המתווך, ואף אחת מהן לא נעולה (פרומפט 83)`, opts.length > 0 && opts.every((o) => !o.off && ['תל אביב', 'באר שבע'].includes(o.v)), opts)
   const openCities = async () => {
     await page.evaluate(() => (document.querySelector('[data-act="other-city"]') ?? document.querySelector('[data-act="city-chip"]'))?.click())
     await page.waitForSelector('[data-other-list]', { timeout: 6000 })

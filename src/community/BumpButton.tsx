@@ -75,7 +75,9 @@ export function BumpButton({ post, className, done }: { post: CommunityItem; cla
       data-left={ready ? undefined : clockOf(left)}
       onClick={() => {
         if (!canBump(post)) return toast(`אפשר להקפיץ שוב ${waitWords(bumpReadyAt(post) - Date.now())}`)
-        bumpItem(post.id)
+        // prompt 83: for a real broker the server answers, and "עלה לראש הפיד" is said only when it did
+        const went = bumpItem(post.id)
+        if (went instanceof Promise) return void went.then((ok) => ok && toast(done))
         toast(done)
       }}
     >

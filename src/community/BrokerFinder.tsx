@@ -1,3 +1,4 @@
+import { listedBrokers, live } from './live'
 import { useEffect, useMemo, useState } from 'react'
 import { BellRing, Check, MapPin, Search, Send, Star, X } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
@@ -39,7 +40,8 @@ const write = (k: string, v: unknown) => {
 }
 
 /** the brokers who work in a city: the city is part of the area they wrote ("תל אביב ורמת גן" works in both) */
-export const brokersIn = (city: string) => brokers.filter((b) => b.id !== CURRENT_BROKER_ID && b.area.includes(city))
+// prompt 83: a real broker finds only the approved brokers the server listed, never the example ones
+export const brokersIn = (city: string) => (live ? listedBrokers() : brokers).filter((b) => b.id !== CURRENT_BROKER_ID && b.area.includes(city))
 /** the cities that have at least one broker, to suggest first */
 const citiesWithBrokers = () => knownCities.filter((c) => brokersIn(c).length > 0).sort((a, b) => a.localeCompare(b, 'he'))
 

@@ -19,6 +19,7 @@ import {
   Lock,
   MapPin,
   MessageCircle,
+  MessagesSquare,
   Plus,
   Radar,
   Search,
@@ -53,6 +54,9 @@ import { shrinkPhoto } from '../green/PhotoPicker'
 import '../styles/post-form.css'
 import { useStore } from '../store'
 import { signedIn } from '../auth/session'
+import { live, loadFeed, useLive } from '../community/live'
+import { LiveExpired, LiveSkeleton, LiveTrouble } from '../community/LiveChat'
+import '../styles/live.css'
 import { actionSlots, communitySlots } from '../config/navExtras'
 import FeedSearch from '../community/FeedSearch'
 import { Avatar, EASE, Modal } from '../components/ui'
@@ -136,6 +140,7 @@ const demoPhotos = ['img/win-01.webp', 'img/prop-07.webp', 'img/prop-05.webp', '
 
 export default function Community() {
   const [params, setParams] = useSearchParams()
+  const lv = useLive()
   const { items: everything, myCities: chosenCities, setMyCities, notices, markNoticesRead, clearFresh, addItem, toast, crm } = useStore()
   // the feed and every list made of it hold posts only: a story that was not also published as a post is not in them.
   // The order is newest first, always (22.11.2026): what was lifted by "הקפצה למעלה" counts as published then.
@@ -649,7 +654,28 @@ export default function Community() {
             </div>
           )}
 
-          <div className="ci-list">
+          {/* prompt 83, a real broker: the feed is the server's. On its way, failed, signed out, or still empty */}
+          {live && lv.expired ? (
+            <LiveExpired />
+          ) : live && everything.length === 0 && lv.phase === 'failed' ? (
+            <LiveTrouble text={lv.error} onRetry={() => void loadFeed()} />
+          ) : live && everything.length === 0 && lv.phase !== 'ready' ? (
+            <LiveSkeleton rows={3} />
+          ) : live && everything.length === 0 ? (
+            <div className="lv-empty fb" role="status" data-feed="empty">
+              <i aria-hidden>
+                <MessagesSquare />
+              </i>
+              <strong>הקהילה מתחילה כאן</strong>
+              <p>עוד לא פורסם כלום בערים שלך. פוסט ראשון, נכס או קונה שמפרסמים עכשיו יופיעו כאן לכל המתווכים בעיר.</p>
+              <div className="lv-empty-acts">
+                <button type="button" className="btn btn-gold" onClick={() => openComposer('posts')} data-act="first-post">
+                  <Plus aria-hidden /> פוסט ראשון
+                </button>
+              </div>
+            </div>
+          ) : null}
+          <div className="ci-list" data-feed={live ? lv.phase : 'demo'}>
             <AnimatePresence initial={false}>
               {visible.flatMap((it, i) => [
                 <motion.div
@@ -674,7 +700,7 @@ export default function Community() {
                   : []),
               ])}
             </AnimatePresence>
-            {visible.length === 0 && (
+            {visible.length === 0 && !(live && everything.length === 0) && (
               <div className="empty fb">
                 <Search />
                 {/* the full co-operation filter says what it is on its own: nothing was marked that way yet (23.11.2026) */}
@@ -781,6 +807,8 @@ export default function Community() {
             <NoticeList notices={notices.slice(0, 3)} onPick={(n) => focus(n.topicId, n.itemId)} />
           </section>
 
+          {/* who is "online" is not known for a real broker's community, so nothing is claimed */}
+          {!live && (
           <section className="fb side-card">
             <div className="side-head">
               <h2>מחוברים עכשיו</h2>
@@ -806,6 +834,7 @@ export default function Community() {
                 ))}
             </ul>
           </section>
+          )}
 
         </aside>
       </div>

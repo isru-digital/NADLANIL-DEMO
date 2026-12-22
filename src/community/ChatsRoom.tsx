@@ -9,6 +9,8 @@ import { openChat, useReferrals } from '../crm/referral'
 import { dayOf, hourOf } from '../crm/when'
 import ChatWindow, { chatRows, onChats } from './ChatWindow'
 import type { ChatRow } from './ChatWindow'
+import { live } from './live'
+import { LiveChatsRoom } from './LiveChat'
 import '../styles/chats-room.css'
 
 /**
@@ -16,6 +18,11 @@ import '../styles/chats-room.css'
  * talks about a property or a buyer, and the talks of a referral. A tap opens the same chat window as everywhere.
  */
 export default function ChatsRoom() {
+  // prompt 83: a real broker's chats are on the server
+  return live ? <LiveChatsRoom /> : <DemoChatsRoom />
+}
+
+function DemoChatsRoom() {
   const { items } = useStore()
   const refs = useReferrals()
   const [, again] = useState(0)

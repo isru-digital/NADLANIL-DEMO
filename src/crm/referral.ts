@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { CURRENT_BROKER_ID } from '../config'
+import { asMember } from '../auth/session'
 import { brokerById, brokerPhone, brokers, formatPriceShort } from '../data/demo'
 import { assignedCities, cityLocked } from '../config/cityAccess'
 import { clientActions } from './clients'
@@ -60,6 +61,8 @@ export function referralCities(first: string[] = []) {
 export type CityBroker = { id: string; hoods: string[]; near: string[] }
 /** The brokers who work in a city, by their profile's neighbourhoods; whoever works in the client's own ones first. */
 export function brokersIn(city: string, wanted: string[] = []): CityBroker[] {
+  // prompt 83: the brokers of this list are the example ones; a real broker's community never offers them
+  if (asMember) return []
   return brokers
     .filter((b) => b.id !== CURRENT_BROKER_ID && WORK[b.id]?.some((w) => w.city === city))
     .map((b) => {
@@ -294,6 +297,8 @@ const due = (r: Referral) =>
     : r.status === 'talking' && !!r.takerAgreedAt && !r.sharedAt
 let timer: number | null = null
 const run = () => {
+  // prompt 83: nobody answers for another broker in a real broker's community
+  if (asMember) return
   tick()
   if (list.some(due)) {
     if (timer === null) timer = window.setInterval(run, 400)
