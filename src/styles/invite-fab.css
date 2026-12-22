@@ -1,0 +1,419 @@
+/* prompt 84: "הזמנת קולגה" as a floating button on a phone (up to 767px), and the sheet it opens from the bottom */
+
+.ifab {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .ifab {
+    position: fixed;
+    left: 14px;
+    /* no bottom bar on the page: low, above the phone's own line */
+    inset-block-end: calc(16px + env(safe-area-inset-bottom));
+    /* over the cards of the page, under the bars, the menus, the sheets and the windows */
+    z-index: calc(var(--z-nav) - 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    overflow: hidden;
+    border-radius: 99px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    /* white reads at 5.2 to 1 on the lightest of these greens */
+    background: linear-gradient(140deg, #0c7d43 0%, #086a44 46%, #044a33 100%);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow:
+      0 14px 28px -12px rgb(6 92 58 / 0.75),
+      0 4px 10px -4px rgb(4 59 43 / 0.45),
+      inset 0 1px 0 rgb(255 255 255 / 0.34);
+    transition:
+      opacity 180ms var(--ease),
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s;
+  }
+  /* inside the app: clear of the bottom bar, whose height already holds env(safe-area-inset-bottom) */
+  .ifab.over-bar {
+    inset-block-end: calc(var(--ifab-bar, calc(66px + env(safe-area-inset-bottom))) + 12px);
+  }
+  /* the light on the upper half */
+  .ifab::before {
+    content: '';
+    position: absolute;
+    inset: 1px 1px 52%;
+    border-radius: 99px 99px 40px 40px;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0));
+    pointer-events: none;
+  }
+  .ifab svg {
+    position: relative;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.2;
+  }
+  .ifab-t {
+    position: relative;
+    max-width: 130px;
+    margin-inline-start: 8px;
+    overflow: hidden;
+    transition:
+      max-width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms var(--ease);
+  }
+  .ifab:active {
+    transform: scale(0.96);
+  }
+  .ifab:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+  /* on the way down the page: a round 48 by 48, the icon only */
+  .ifab[data-state='small'] {
+    padding: 0;
+    width: 48px;
+  }
+  .ifab[data-state='small'] .ifab-t {
+    max-width: 0;
+    margin-inline-start: 0;
+    opacity: 0;
+  }
+  /* something else needs the place */
+  .ifab[data-state='hidden'] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(14px) scale(0.96);
+    transition:
+      opacity 160ms var(--ease),
+      transform 160ms var(--ease),
+      visibility 0s 160ms;
+  }
+
+  /* the hello: a soft ring and one line of light, twice, and never again after a tap */
+  .ifab.is-fresh {
+    animation: ifab-ring 1.9s ease-out 0.7s 2;
+  }
+  .ifab.is-fresh::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 46%;
+    background: linear-gradient(100deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.42), rgb(255 255 255 / 0));
+    transform: translateX(-130%) skewX(-18deg);
+    pointer-events: none;
+    animation: ifab-shine 1.9s ease-in-out 0.7s 2;
+  }
+
+  html[data-mode='night'] .ifab {
+    border-color: rgb(167 243 208 / 0.42);
+    background: linear-gradient(140deg, #0a6a45 0%, #064a33 50%, #032a1e 100%);
+    box-shadow:
+      0 14px 30px -12px rgb(0 0 0 / 0.8),
+      0 0 0 1px rgb(52 211 153 / 0.14),
+      0 0 22px -6px rgb(52 211 153 / 0.45),
+      inset 0 1px 0 rgb(209 250 229 / 0.3);
+  }
+
+  /* the public page of the community has no bottom bar, and its day and night switch is in the same corner */
+  body.has-ifab-low .dn {
+    left: auto;
+    right: 12px;
+  }
+}
+
+@keyframes ifab-ring {
+  0% {
+    box-shadow:
+      0 14px 28px -12px rgb(6 92 58 / 0.75),
+      0 0 0 0 rgb(16 164 107 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.34);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 14px 28px -12px rgb(6 92 58 / 0.75),
+      0 0 0 14px rgb(16 164 107 / 0),
+      inset 0 1px 0 rgb(255 255 255 / 0.34);
+  }
+}
+@keyframes ifab-shine {
+  0%,
+  20% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  70%,
+  100% {
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+/* ---------------------------------------------------------------- the sheet */
+.isheet-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-items: end;
+}
+.isheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(3 20 14 / 0.52);
+  opacity: 0;
+  transition: opacity 240ms var(--ease);
+  touch-action: none;
+}
+.isheet {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-height: 92dvh;
+  padding: 0 18px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px 26px 0 0;
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  background: var(--card);
+  color: var(--text);
+  text-align: center;
+  box-shadow: 0 -24px 60px -24px rgb(0 0 0 / 0.5);
+  outline: none;
+  transform: translateY(104%);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.isheet-wrap[data-phase='in'] .isheet-scrim {
+  opacity: 1;
+}
+/* lite.css takes the blur off every phone, because a blur over a page that moves makes it stutter. Under this sheet
+   the page stands still (its scroll is locked), so the soft blur that was asked for is safe here, and only here */
+.isheet-wrap > .isheet-scrim {
+  -webkit-backdrop-filter: blur(4px) !important;
+  backdrop-filter: blur(4px) !important;
+}
+.isheet-wrap[data-phase='in'] .isheet {
+  transform: translateY(var(--pull, 0px));
+}
+.isheet-wrap[data-phase='out'] .isheet {
+  transition-duration: 200ms;
+  transition-timing-function: ease-in;
+}
+.isheet-wrap[data-phase='out'] .isheet-scrim {
+  transition-duration: 200ms;
+}
+.isheet[data-pulled] {
+  transition: none;
+}
+.isheet-grab {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  cursor: grab;
+  touch-action: none;
+}
+.isheet-grab i {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line-strong);
+}
+.isheet-x {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 180ms var(--ease);
+}
+.isheet-x:active {
+  background: rgb(var(--g) / 0.12);
+}
+.isheet-x svg {
+  width: 20px;
+  height: 20px;
+}
+.isheet-mark {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: 4px;
+  border-radius: 18px;
+  background: linear-gradient(140deg, #0c7d43, #044a33);
+  color: #fff;
+  box-shadow:
+    0 14px 26px -14px rgb(6 92 58 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.32);
+}
+.isheet-mark svg {
+  width: 24px;
+  height: 24px;
+}
+.isheet h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.isheet-sub {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  text-wrap: balance;
+}
+.isheet-wa,
+.isheet-more,
+.isheet-copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms var(--ease),
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease);
+}
+.isheet-wa:active,
+.isheet-more:active,
+.isheet-copy:active {
+  transform: scale(0.98);
+}
+.isheet-wa:focus-visible,
+.isheet-more:focus-visible,
+.isheet-copy:focus-visible,
+.isheet-x:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.isheet-wa {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: linear-gradient(140deg, #0c7d43 0%, #086a44 50%, #044a33 100%);
+  color: #fff;
+  box-shadow:
+    0 16px 30px -16px rgb(6 92 58 / 0.95),
+    inset 0 1px 0 rgb(255 255 255 / 0.32);
+}
+.isheet-wa svg {
+  width: 22px;
+  height: 22px;
+}
+.isheet-more {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+.isheet-more svg {
+  width: 19px;
+  height: 19px;
+}
+.isheet-copy {
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 1px dashed var(--line-strong);
+  background: rgb(var(--g) / 0.06);
+  color: var(--text);
+  text-align: start;
+}
+.isheet-copy-t {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.isheet-copy-t strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.isheet-copy-t bdi {
+  overflow: hidden;
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.isheet-copy-s {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.isheet-copy-s svg {
+  width: 18px;
+  height: 18px;
+}
+.isheet-copy[data-copied] {
+  border-style: solid;
+  border-color: #0c7d43;
+}
+.isheet-copy[data-copied] .isheet-copy-s {
+  background: #0c7d43;
+  color: #fff;
+}
+.isheet-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+html[data-mode='night'] .isheet-wa,
+html[data-mode='night'] .isheet-mark {
+  border: 1px solid rgb(167 243 208 / 0.3);
+  background: linear-gradient(140deg, #0c7d43 0%, #086a44 50%, #05553a 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ifab,
+  .ifab-t,
+  .isheet,
+  .isheet-scrim {
+    transition: none !important;
+  }
+  .ifab.is-fresh,
+  .ifab.is-fresh::after {
+    animation: none;
+  }
+  .ifab.is-fresh::after {
+    content: none;
+  }
+}

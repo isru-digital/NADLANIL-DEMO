@@ -118,7 +118,7 @@ async function app(t, vp, mode) {
   let place = 'side'
   if (phone) {
     const bar = await page.$$eval('.bottom-nav > *', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: r.height, in: r.left >= 0 && r.right <= innerWidth } }))
-    check(`${t}: הסרגל התחתון מלא, בלי חור במקום הפריט שיצא`, bar.length === 4 && bar.every((b) => b.in && b.h >= 44 && Math.abs(b.w - bar[0].w) <= 1) && bar[0].w * 4 > 360, bar)
+    check(`${t}: הסרגל התחתון מלא, בלי חור במקום הפריט שיצא`, bar.length === 5 && bar.every((b) => b.in && b.h >= 44 && Math.abs(b.w - bar[0].w) <= 1) && bar[0].w * 5 > 360, bar)
     await page.tap('.bottom-nav button', 500)
     const more = await page.$eval('.more-sheet', (e) => e.innerText)
     check(`${t}: גם ב"עוד" אין את ארבעת הפריטים`, !OFF.some((x) => more.includes(x)), more)

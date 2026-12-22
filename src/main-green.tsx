@@ -67,6 +67,7 @@ import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
 import InviteColleague from './community/InviteColleague'
+import InviteFab from './community/InviteFab'
 import PublicProperty from './crm/PublicProperty'
 import ZoneShell from './zone/ZoneShell'
 import { ZoneIndex, ZoneScreen } from './zone/ZoneScreens'
@@ -249,6 +250,8 @@ start(<HomeGreen />, {
       <MatchMoment sim={demo} />
       {/* prompt 67: the invitation to join, for a visitor who walked into the feed and is not signed in */}
       <GuestJoin />
+      {/* prompt 84: "הזמנת קולגה" as a floating button, on a phone only */}
+      <InviteFab />
       {/* the demo's own example data and its start-again tab are not for a real broker's area */}
       {demo && <CommercialSeed />}
       {demo && import.meta.env.VITE_DEMO_RESET !== 'false' ? <DemoReset /> : null}
