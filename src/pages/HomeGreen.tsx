@@ -334,7 +334,6 @@ export default function HomeGreen() {
           <div className="foot-note">
             <DemoTag />
             <p>אב טיפוס להדגמה בלבד. כל השמות, הנכסים והמחירים באתר מומצאים.</p>
-            <p className="faint">נבנה על ידי ISRU-E איציק עוזיאל</p>
           </div>
         </div>
       </footer>
