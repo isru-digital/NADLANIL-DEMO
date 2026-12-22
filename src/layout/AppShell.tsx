@@ -21,6 +21,7 @@ import { brokerById } from '../data/demo'
 import { useStore } from '../store'
 import { Avatar, BackButton, DemoTag, EASE, Logo, Modal } from '../components/ui'
 import MatchAlert from '../components/MatchAlert'
+import BuiltBy from '../components/BuiltBy'
 import BetaLab, { labItems } from '../components/BetaLab'
 import type { LabView } from '../components/BetaLab'
 import '../styles/shell.css'
@@ -173,6 +174,7 @@ export default function AppShell() {
               </button>
             </div>
           )}
+          <BuiltBy place="side" />
         </div>
       </aside>
 
@@ -275,6 +277,7 @@ export default function AppShell() {
               <span>איפוס נתוני הדמו</span>
             </button>
           )}
+          <BuiltBy place="more" />
         </div>
       </Modal>
     </div>

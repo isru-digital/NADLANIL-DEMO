@@ -8,6 +8,7 @@ import { OFFICE_NAME } from '../config/office'
 import { useMember } from '../config/member'
 import { brokerById } from '../data/demo'
 import { Avatar, EASE } from '../components/ui'
+import BuiltBy from '../components/BuiltBy'
 import { DayNightCompact } from '../components/DayNightSwitch'
 import { useZoneIsDemo } from './data/store'
 import type { Role } from './data/schema'
@@ -103,6 +104,7 @@ export default function ZoneShell() {
             <span>{role === 'manager' ? 'ניהול המשרד' : 'סוכן במשרד'}</span>
           </div>
         </div>
+        <BuiltBy place="side" />
       </aside>
 
       <div className="zn-body">
@@ -143,6 +145,7 @@ export default function ZoneShell() {
               נתוני דמו: השמות והמספרים באזור הסוכן מומצאים, ונשמרים בדפדפן הזה בלבד
             </p>
           )}
+          <BuiltBy place="zone" />
         </main>
       </div>
 

@@ -9,6 +9,7 @@ import { PLATFORM_NAME } from './config'
 import { siteOpen } from './config/construction'
 import { identity } from './config/identity'
 import Construction from './construction/Construction'
+import BuiltBy from './components/BuiltBy'
 
 /** Mounts the demo. Each look has its own entry file and passes its own home page. */
 type Extra = {
@@ -51,6 +52,7 @@ function Root({ home, extra }: { home?: ReactElement; extra?: Extra }) {
         <MotionConfig reducedMotion="user">
           <StoreProvider>
             <App key={who} home={home} join={extra?.join} routes={extra?.routes} appRoutes={extra?.appRoutes} overlay={extra?.overlay} switcher={extra?.switcher} appIndex={extra?.appIndex} gate={extra?.gate} appGuard={extra?.appGuard} />
+            <BuiltBy />
           </StoreProvider>
         </MotionConfig>
       </BrowserRouter>
