@@ -3,6 +3,7 @@ import { approvalMail, approveConfirmPage, donePage, leadMail, loginMail, reject
 import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin } from './waitlist.js'
+import { community } from './community.js'
 
 /**
  * The community's sign-up, for real: a broker asks to join, an approver says yes or no from an e-mail (or from the
@@ -571,7 +572,7 @@ export default {
     const origin = url.origin
     const from = request.headers.get('origin') ?? ''
     const okOrigin = SITE_ORIGINS.has(from) || (env.TEST_MODE === '1' && LOCAL.test(from))
-    const cors = okOrigin ? { 'access-control-allow-origin': from, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-max-age': '86400' } : {}
+    const cors = okOrigin ? { 'access-control-allow-origin': from, vary: 'Origin', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'access-control-max-age': '86400' } : {}
     const withCors = (res) => {
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
       return res
@@ -604,7 +605,7 @@ export default {
       // local testing only: the e-mails that would have gone out
       if (path === '/api/test/outbox' && env.TEST_MODE === '1') {
         if (request.method === 'DELETE') {
-          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'leads'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'leads', 'community_posts', 'community_comments', 'community_likes', 'community_chats', 'community_messages', 'member_profiles'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
           return withCors(json({ ok: true }))
         }
         return withCors(json({ outbox: (await env.DB.prepare('SELECT * FROM outbox ORDER BY id').all()).results }))
@@ -633,6 +634,13 @@ export default {
         }
         return withCors(json({ ok: true }))
       }
+      if (path === '/api/test/community-age' && env.TEST_MODE === '1' && request.method === 'POST') {
+        // local testing only: makes a post older by some hours, to check the 24 hours between two lifts
+        const b = await request.json().catch(() => ({}))
+        const by = Number(b.hours ?? 0) * HOUR
+        await env.DB.prepare('UPDATE community_posts SET created_at = created_at - ?, bumped_at = bumped_at - ? WHERE id = ?').bind(by, by, String(b.post_id ?? '')).run()
+        return withCors(json({ ok: true }))
+      }
       if (path === '/api/test/rate' && env.TEST_MODE === '1' && request.method === 'DELETE') {
         await env.DB.prepare('DELETE FROM rate').run()
         return withCors(json({ ok: true }))
@@ -652,6 +660,11 @@ export default {
         // a broker's own properties and clients: an approved broker only, and only his own (crm.js)
         if (!s?.member) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, s ? 403 : 401))
         return withCors(await crm(env, request, path, s.member))
+      }
+      if (path.startsWith('/api/community/')) {
+        // the community itself: signed-in brokers; staff may only take a post or a comment down (community.js)
+        if (!s) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, 401))
+        return withCors(await community(env, request, path, s, { allowed }))
       }
       if (path.startsWith('/api/admin/')) {
         // brokers' details are for staff only
