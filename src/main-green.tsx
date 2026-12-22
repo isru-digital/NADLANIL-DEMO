@@ -15,7 +15,10 @@ import { COMMUNITY_HOME, COMMUNITY_JOIN } from './config/community'
 import CommunityHome from './community/CommunityHome'
 import GuestJoin from './community/GuestJoin'
 import { AppIndex, CHATS_PATH, DemoFoot, OfficeOnly, ShellBrand, UpgradePost, useCommunityNav, useQuietShell } from './community/CommunityShell'
+import type { ReactElement } from 'react'
 import HomeGreen from './pages/HomeGreen'
+import Teaser, { ToTeaser } from './pages/Teaser'
+import { NADLANUP_TEASER_MODE } from './config/launchMode'
 import AgentArea from './agent/AgentArea'
 import AgentPage from './agent/AgentPage'
 import JoinChoice from './join/JoinChoice'
@@ -181,9 +184,13 @@ registerActions({
   copied: 'הקישור הועתק',
 })
 
-start(<HomeGreen />, {
+// prompt 85: while NADLANUP_TEASER_MODE is on (config/launchMode.ts) the home page is the teaser and every address of
+// the office leads to it. The office's pages are all here, untouched: with the switch off they are back as they were.
+const office = (page: ReactElement) => (NADLANUP_TEASER_MODE ? <ToTeaser /> : page)
+
+start(NADLANUP_TEASER_MODE ? <Teaser /> : <HomeGreen />, {
   // joining is a choice: the free community (the existing onboarding) or the office
-  join: <JoinChoice />,
+  join: office(<JoinChoice />),
   appRoutes: (
     <>
       <Route path="agent" element={<AgentArea />} />
@@ -219,13 +226,13 @@ start(<HomeGreen />, {
       <Route path="/kehila/admin" element={<Admin />} />
       {/* the link for presentations: the open demo, with the example user */}
       <Route path="/demo" element={<DemoStart />} />
-      <Route path="/join/office" element={<JoinOffice />} />
+      <Route path="/join/office" element={office(<JoinOffice />)} />
       {/* the office's page on its own, for the community's public page (inside the app it is "המשרד") */}
-      <Route path="/office" element={<OfficeStory standalone />} />
-      <Route path="/agent/:slug" element={<AgentPage />} />
-      <Route path="/about" element={<About />} />
+      <Route path="/office" element={office(<OfficeStory standalone />)} />
+      <Route path="/agent/:slug" element={office(<AgentPage />)} />
+      <Route path="/about" element={office(<About />)} />
       <Route path="/install" element={<InstallGuide />} />
-      <Route path="/upgrade" element={<Upgrade />} />
+      <Route path="/upgrade" element={office(<Upgrade />)} />
       <Route path={OWNER_PATH} element={<OwnerPage />} />
       {/* the property as the buyer sees it, from the broker's WhatsApp message */}
       <Route path={BUYER_PATH} element={<BuyerPage />} />

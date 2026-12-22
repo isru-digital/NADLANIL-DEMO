@@ -13,7 +13,7 @@ const wait = (ms) => settle(() => browser, ms) // prompt 53: the short wait, and
 const results = []
 const check = (name, ok, detail = '') => console.error((ok ? 'ok   ' : 'FAIL ') + name, detail) || results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  [' + detail + ']' : ''}`)
 
-const routes = (process.env.ROUTES ?? '/,/join,/join/office,/about,/upgrade,/app,/app/community,/app/brokers,/app/crm,/app/builder,/app/folder,/app/office,/app/office/leads,/app/office/report,/app/office/pitch,/app/office/growth,/app/office/deal,/app/office/assistant,/app/office/benefits,/app/office/badge,/app/agent,/b/demo,/f/demo,/agent/demo')
+const TEASER = /^export const NADLANUP_TEASER_MODE = true$/m.test((await import('node:fs')).readFileSync('src/config/launchMode.ts', 'utf8')); const OFFICE = ['/', 'home', '/join', '/join/office', '/about', '/upgrade', '/agent/demo']; const live = (r) => !(TEASER && OFFICE.includes(r)); /* prompt 85: while the teaser is up the office's addresses all show it, so they are skipped; with the switch off they are checked again */ const routes = (process.env.ROUTES ?? '/,/join,/join/office,/about,/upgrade,/app,/app/community,/app/brokers,/app/crm,/app/builder,/app/folder,/app/office,/app/office/leads,/app/office/report,/app/office/pitch,/app/office/growth,/app/office/deal,/app/office/assistant,/app/office/benefits,/app/office/badge,/app/agent,/b/demo,/f/demo,/agent/demo').split(',').filter(live).join(',')
   .split(',')
   .map((r) => (r === 'home' ? '/' : r.startsWith('/') ? r : '/' + r))
 
@@ -63,7 +63,7 @@ for (const dev of [{ name: 'desktop', vp: { width: 1440, height: 900 } }, { name
     if (process.env.SHOTS) await page.screenshot({ path: `${out}/logo-${dev.name}-${r === '/' ? 'home' : r.slice(1).replace(/\//g, '-')}.png`, clip: { x: 0, y: 0, width: dev.vp.width, height: 160 } })
   }
   // a click on it from a deep screen goes to the home page
-  for (const r of ['/app/office/leads', '/app/crm', '/about', '/b/demo', '/f/demo', '/agent/demo']) {
+  for (const r of ['/app/office/leads', '/app/crm', '/about', '/b/demo', '/f/demo', '/agent/demo'].filter(live)) {
     await page.goto(green + r, { waitUntil: 'load' })
     await wait(1400)
     const clicked = await page.evaluate(() => {

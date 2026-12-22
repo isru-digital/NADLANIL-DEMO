@@ -3,6 +3,17 @@ import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
+import { NADLANUP_TEASER_MODE, TEASER_DESC, TEASER_TITLE } from './src/config/launchMode'
+
+/**
+ * What a shared link of the green site says (the title of the tab, and the words WhatsApp shows).
+ * Prompt 85: while the teaser is up (NADLANUP_TEASER_MODE) the home page is shared as "coming soon", so a link in
+ * WhatsApp shows nothing of the office. The words from before are the second set: they are back with the switch.
+ * /kehila and /kehila/early get their own words below, the same ones as before, whatever this says.
+ */
+const SHARE = NADLANUP_TEASER_MODE
+  ? { title: TEASER_TITLE, ogTitle: TEASER_TITLE, desc: TEASER_DESC }
+  : { title: 'NadlanUP | הדבר הבא בעולם המתווכים', ogTitle: 'קהילת מתווכים לעסקאות', desc: 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.' }
 
 /**
  * The demo is the green and white look (src/main-green.tsx), published at the main address:
@@ -19,10 +30,10 @@ function themeHtml(green: boolean): Plugin {
     '%APPLE_ICON%': pick('apple-touch-icon.png', 'icons/apple-touch-icon-180.png'),
     '%THEME_COLOR%': pick('#0A0F20', '#0B6B49'),
     // the green site is shared as nadlanup.co.il (prompt 72): its own title, words, address and share picture
-    '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', 'NadlanUP | הדבר הבא בעולם המתווכים'),
-    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', 'קהילת מתווכים לעסקאות'),
-    '%DESC%': pick('דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
-    '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', 'משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך.'),
+    '%TITLE%': pick('הדבר הבא בעולם המתווכים - דמו', SHARE.title),
+    '%OG_TITLE%': pick('הדבר הבא בעולם המתווכים', SHARE.ogTitle),
+    '%DESC%': pick('דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', SHARE.desc),
+    '%OG_DESC%': pick('משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך.', SHARE.desc),
     '%OG_URL%': pick('https://isru-digital.github.io/NADLANIL-DEMO/', 'https://nadlanup.co.il/'),
     '%OG_IMAGE%': pick('https://isru-digital.github.io/NADLANIL-DEMO/og.jpg', 'https://nadlanup.co.il/og-kehila.jpg'), // prompt 79: the old picture has the old words drawn in it
   }
@@ -58,11 +69,11 @@ function rootHostNo404(base: string): Plugin {
 function kehilaShareHtml(): Plugin {
   let out = 'dist'
   const swaps: [string, string][] = [
-    ['<title>NadlanUP | הדבר הבא בעולם המתווכים</title>', '<title>מתווכים לעסקאות | הקהילה החינמית למתווכים בישראל</title>'],
-    ['property="og:title" content="קהילת מתווכים לעסקאות"', 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
-    ['property="og:description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
+    [`<title>${SHARE.title}</title>`, '<title>מתווכים לעסקאות | הקהילה החינמית למתווכים בישראל</title>'],
+    [`property="og:title" content="${SHARE.ogTitle}"`, 'property="og:title" content="מתווכים לעסקאות - הקהילה החינמית למתווכים בישראל"'],
+    [`property="og:description" content="${SHARE.desc}"`, 'property="og:description" content="שיתופי פעולה, נכסים וקונים במקום אחד - מבית NadlanUP."'],
     // the page's own description stays as it was: the new one (prompt 76) speaks of the office
-    ['name="description" content="משרד תיווך ארצי - 0% עמלה למשרד, 100% עמלה למתווך."', 'name="description" content="דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך."'],
+    [`name="description" content="${SHARE.desc}"`, 'name="description" content="דמו של NadlanUP: משרד תיווך ארצי, והקהילה החינמית מתווכים לעסקאות. 0% עמלה למשרד, 100% עמלה למתווך."'],
     ['property="og:url" content="https://nadlanup.co.il/"', 'property="og:url" content="https://nadlanup.co.il/kehila"'],
     // the picture is the community's on every page now (prompt 79), so it is not changed here
   ]
