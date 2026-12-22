@@ -144,23 +144,23 @@ export default function EarlySignup() {
 
               <label className="ke-field">
                 <span>שם מלא</span>
-                <input className="ke-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="ישראל ישראלי" autoComplete="name" maxLength={80} data-f="full_name" {...aria('full_name')} />
+                <input className="ke-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} data-f="full_name" {...aria('full_name')} />
                 {err('full_name')}
               </label>
               <label className="ke-field">
                 <span>מספר רישיון תיווך</span>
-                <input className="ke-input" value={license} onChange={(e) => setLicense(e.target.value)} placeholder="מספר הרישיון" inputMode="numeric" autoComplete="off" maxLength={12} dir="ltr" data-f="license_no" {...aria('license_no')} />
+                <input className="ke-input" value={license} onChange={(e) => setLicense(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={12} dir="ltr" data-f="license_no" {...aria('license_no')} />
                 {err('license_no')}
               </label>
               <div className="ke-two">
                 <label className="ke-field">
                   <span>טלפון נייד</span>
-                  <input className="ke-input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="050-0000000" inputMode="tel" autoComplete="tel" maxLength={20} dir="ltr" data-f="phone" {...aria('phone')} />
+                  <input className="ke-input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} dir="ltr" data-f="phone" {...aria('phone')} />
                   {err('phone')}
                 </label>
                 <label className="ke-field">
                   <span>אימייל</span>
-                  <input className="ke-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" inputMode="email" autoComplete="email" maxLength={160} dir="ltr" data-f="email" {...aria('email')} />
+                  <input className="ke-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" maxLength={160} dir="ltr" data-f="email" {...aria('email')} />
                   {err('email')}
                 </label>
               </div>
