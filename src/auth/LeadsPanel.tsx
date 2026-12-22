@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownWideNarrow, Check, Copy, LoaderCircle, Phone, Search, X } from 'lucide-react'
 import { call } from './session'
 import '../styles/leads.css'
+import '../styles/early-admin.css'
 
 /**
  * "לידים נכנסים" in the admin (24.11.2026): everyone who asked for details on the office page, newest first. Each card
@@ -140,7 +141,9 @@ export default function LeadsPanel({ onCount }: { onCount?: (fresh: number) => v
   const asked = q.trim()
 
   return (
-    <section id="dk-leads" className="dk-section" aria-label="לידים נכנסים" data-panel="leads">
+    <section id="dk-leads" className="dk-section" aria-label="לידים למשרד" data-panel="leads">
+      <h2 className="lds-title">לידים למשרד</h2>
+      <p className="lds-what">מי שהשאיר פרטים בדף המשרד של NadlanUP. הנרשמים של הקהילה נמצאים בלשונית "הרשמה מוקדמת".</p>
       <p className="lds-mode" data-mail-mode={mailTo ? 'set' : 'none'}>
         {mailTo ? (
           <>

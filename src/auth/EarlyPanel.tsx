@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, X } from 'lucide-react'
+import { call } from './session'
+import { ago } from './LeadsPanel'
+import '../styles/early-admin.css'
+
+/**
+ * "הרשמה מוקדמת" in the admin (prompt 78): the brokers who left their details on /kehila/early before the community
+ * opens. It reads GET /api/admin/early-signups and writes POST /api/admin/early-signups/:id/status, staff only.
+ * This is the COMMUNITY's list. It has nothing to do with "לידים למשרד" (the office's leads), which is another tab,
+ * another table and another address of the server.
+ */
+type Status = 'new' | 'verified' | 'contacted' | 'invited'
+type License = 'verified' | 'not_found' | 'pending_check'
+export type Signup = {
+  id: string
+  full_name: string
+  license_no: string
+  license_status: License
+  phone: string
+  email: string
+  cities: string[]
+  utm_source: string
+  utm_medium: string
+  utm_campaign: string
+  utm_content: string
+  fbclid: string
+  status: Status
+  notes: string
+  updated_by: string | null
+  created_at: number
+  updated_at: number | null
+}
+const STATUS: { id: Status; label: string }[] = [
+  { id: 'new', label: 'חדש' },
+  { id: 'verified', label: 'אומת' },
+  { id: 'contacted', label: 'בטיפול' },
+  { id: 'invited', label: 'הוזמן' },
+]
+const LICENSE: Record<License, { label: string; icon: typeof BadgeCheck }> = {
+  verified: { label: 'רישיון נמצא ברשם המתווכים', icon: BadgeCheck },
+  not_found: { label: 'רישיון לא נמצא ברשם', icon: CircleHelp },
+  pending_check: { label: 'רישיון ממתין לבדיקה', icon: Clock3 },
+}
+const TZ = 'Asia/Jerusalem'
+const when = (ms: number) => new Date(ms).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const pretty = (phone: string) => (/^05\d{8}$/.test(phone) ? `${phone.slice(0, 3)}-${phone.slice(3)}` : phone)
+const squash = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** where the sign-up came from, in words: "פייסבוק · paid_social · early-dec", or '' when it came with no campaign */
+export function sourceOf(s: Pick<Signup, 'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'fbclid'>) {
+  const from = /^(facebook|fb|meta|ig|instagram)$/i.test(s.utm_source) ? (/^(ig|instagram)$/i.test(s.utm_source) ? 'אינסטגרם' : 'פייסבוק') : s.utm_source || (s.fbclid ? 'פייסבוק' : '')
+  return [from, s.utm_medium, s.utm_campaign, s.utm_content].filter(Boolean).join(' · ')
+}
+
+/** a sign-up answers a search by name, phone, address, licence number or city */
+function matches(s: Signup, q: string) {
+  const t = squash(q)
+  if (!t) return true
+  if ([s.full_name, s.email, ...s.cities].some((v) => squash(v).includes(t))) return true
+  const digits = t.replace(/\D/g, '')
+  return digits.length >= 2 && !/[^\d\s+()-]/.test(t) && (s.phone.includes(digits.replace(/^972/, '0')) || s.license_no.includes(digits))
+}
+
+const cell = (v: string) => {
+  // a cell that starts with = + - @ would run as a formula in a spreadsheet: it gets a ' in front
+  const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+/** the list as a CSV file that Excel opens in Hebrew (UTF-8 with a mark at its start) */
+export function toCsv(list: Signup[]) {
+  const head = ['תאריך הרשמה', 'שם מלא', 'מספר רישיון', 'סטטוס רישיון', 'טלפון', 'אימייל', 'ערים', 'סטטוס', 'הערה', 'מקור', 'קמפיין', 'מודעה', 'עודכן על ידי']
+  const rows = list.map((s) =>
+    [when(s.created_at), s.full_name, s.license_no, LICENSE[s.license_status]?.label ?? s.license_status, pretty(s.phone), s.email, s.cities.join(' | '), STATUS.find((x) => x.id === s.status)?.label ?? s.status, s.notes, sourceOf({ ...s, utm_campaign: '', utm_content: '' }), s.utm_campaign, s.utm_content, s.updated_by ?? ''].map((v) => cell(String(v))).join(','),
+  )
+  return '\uFEFF' + [head.join(','), ...rows].join('\r\n')
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const box = document.createElement('textarea')
+    box.value = text
+    box.setAttribute('readonly', '')
+    box.style.cssText = 'position:fixed;opacity:0;inset:0 auto auto 0'
+    document.body.appendChild(box)
+    box.select()
+    let ok = false
+    try {
+      ok = document.execCommand('copy')
+    } catch {
+      ok = false
+    }
+    box.remove()
+    return ok
+  }
+}
+
+export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => void }) {
+  const [list, setList] = useState<Signup[] | null>(null)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState<'all' | Status>('all')
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState('')
+  const [copied, setCopied] = useState('')
+  // the notes being written, by sign-up, and the one that was just saved
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [saved, setSaved] = useState('')
+  const timer = useRef(0)
+  const searchBox = useRef<HTMLInputElement>(null)
+
+  const load = useCallback(async () => {
+    const r = await call<{ signups: Signup[] }>('/api/admin/early-signups')
+    if (!r.ok) return setError(r.data.error ?? 'לא הצלחנו לטעון את הנרשמים.')
+    setError('')
+    setList(r.data.signups)
+  }, [])
+  useEffect(() => {
+    load()
+  }, [load])
+  useEffect(() => {
+    if (list) onCount?.(list.filter((s) => s.status === 'new').length)
+  }, [list, onCount])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  /** one address for both: a new status, and a note (the server keeps the note when none is sent) */
+  const save = async (s: Signup, status: Status, notes?: string) => {
+    setBusy(s.id)
+    const r = await call<{ signup: Signup }>(`/api/admin/early-signups/${s.id}/status`, { method: 'POST', body: { status, ...(notes === undefined ? {} : { notes }) } })
+    setBusy('')
+    if (!r.ok) return setError(r.data.error ?? 'לא הצלחנו לשמור. נסו שוב.')
+    setError('')
+    setList((all) => all?.map((x) => (x.id === s.id ? r.data.signup : x)) ?? null)
+    if (notes !== undefined) {
+      setDrafts(({ [s.id]: _gone, ...rest }) => rest)
+      setSaved(s.id)
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setSaved(''), 2200)
+    }
+  }
+  const copyPhone = async (s: Signup) => {
+    const ok = await copyText(pretty(s.phone))
+    window.clearTimeout(timer.current)
+    setCopied(ok ? s.id : `no-${s.id}`)
+    timer.current = window.setTimeout(() => setCopied(''), 2200)
+  }
+  const clearSearch = () => {
+    setQ('')
+    searchBox.current?.focus()
+  }
+
+  const count = useMemo(() => {
+    const c = { all: list?.length ?? 0, new: 0, verified: 0, contacted: 0, invited: 0 }
+    for (const s of list ?? []) c[s.status]++
+    return c
+  }, [list])
+  const shown = useMemo(() => (list ?? []).filter((s) => (filter === 'all' || s.status === filter) && matches(s, q)).sort((a, b) => b.created_at - a.created_at), [list, filter, q])
+  const asked = q.trim()
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([toCsv(shown)], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `early-signups-${new Date().toLocaleDateString('en-CA', { timeZone: TZ })}.csv`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return (
+    <section id="dk-early" className="dk-section es" aria-label="הרשמה מוקדמת לקהילה" data-panel="early">
+      <div className="es-top">
+        <div>
+          <h2>הרשמה מוקדמת לקהילה</h2>
+          <p className="es-what">מתווכים שהשאירו פרטים בדף ההרשמה המוקדמת של הקהילה. זו רשימה נפרדת מהלידים למשרד.</p>
+        </div>
+        <button type="button" className="btn btn-ghost es-csv" onClick={download} disabled={!shown.length} data-act="csv">
+          <Download aria-hidden /> ייצוא CSV
+        </button>
+      </div>
+      <div className="es-nums" data-nums>
+        <p>
+          <b className="num" data-num="new">
+            {count.new}
+          </b>
+          <span>חדשים</span>
+        </p>
+        <p>
+          <b className="num" data-num="all">
+            {count.all}
+          </b>
+          <span>סך הכול</span>
+        </p>
+      </div>
+      <div className="es-search" role="search">
+        <Search aria-hidden />
+        <input
+          ref={searchBox}
+          type="search"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="חיפוש: שם, טלפון, מייל, רישיון או עיר"
+          aria-label="חיפוש נרשם לפי שם, טלפון, מייל, רישיון או עיר"
+          data-f="early-search"
+        />
+        {q && (
+          <button type="button" onClick={clearSearch} aria-label="ניקוי חיפוש" data-act="clear-search-x">
+            <X aria-hidden />
+          </button>
+        )}
+      </div>
+      <div className="es-filter" role="group" aria-label="סינון לפי סטטוס">
+        {([{ id: 'all', label: 'הכול' }, ...STATUS] as { id: 'all' | Status; label: string }[]).map((f) => (
+          <button key={f.id} type="button" className="es-chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} data-filter={f.id}>
+            {f.label} <b className="num">{count[f.id]}</b>
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p className="au-fail" role="alert">
+          <X /> {error}
+        </p>
+      )}
+      {list === null ? (
+        !error && (
+          <p className="dk-none">
+            <LoaderCircle className="au-spin" /> טוענים...
+          </p>
+        )
+      ) : shown.length === 0 ? (
+        <div className="es-empty" role="status" data-empty={list.length === 0 ? 'none' : asked ? 'search' : 'status'}>
+          <p>{list.length === 0 ? 'עוד אין נרשמים. כשמתווכים ישאירו פרטים בדף ההרשמה המוקדמת, הם יופיעו כאן.' : asked ? `לא נמצא נרשם שמתאים לחיפוש "${asked}"${filter !== 'all' ? ' בסטטוס הזה' : ''}.` : 'אין נרשמים בסטטוס הזה.'}</p>
+          {asked && (
+            <button type="button" className="btn btn-ghost" onClick={clearSearch} data-act="clear-search">
+              <X aria-hidden /> ניקוי חיפוש
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="es-sort" aria-live="polite">
+            <b className="num" data-shown={shown.length}>
+              {shown.length}
+            </b>{' '}
+            {shown.length === 1 ? 'נרשם' : 'נרשמים'}
+            {asked || filter !== 'all' ? ` מתוך ${count.all}` : ''} · החדשים קודם
+          </p>
+          <ul className="es-list">
+            {shown.map((s) => {
+              const lic = LICENSE[s.license_status] ?? LICENSE.pending_check
+              const LicIcon = lic.icon
+              const source = sourceOf(s)
+              const draft = drafts[s.id]
+              const note = draft ?? s.notes
+              return (
+                <li key={s.id} className="es-card" data-signup={s.id} data-status={s.status}>
+                  <div className="es-head">
+                    <span className="es-face" aria-hidden>
+                      {s.full_name.trim().charAt(0)}
+                    </span>
+                    <span className="es-who">
+                      <b data-name>{s.full_name}</b>
+                      <span className="es-meta">
+                        רישיון{' '}
+                        <bdi dir="ltr" className="num" data-license>
+                          {s.license_no}
+                        </bdi>
+                        <i aria-hidden>·</i>
+                        <span title={when(s.created_at)} data-ago>
+                          {ago(s.created_at)}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="es-lic" data-license-status={s.license_status}>
+                      <LicIcon aria-hidden /> {lic.label}
+                    </span>
+                  </div>
+                  <ul className="es-cities" aria-label="אזורי עבודה" data-cities>
+                    <MapPin aria-hidden />
+                    {s.cities.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                  <p className="es-mail">
+                    <a href={`mailto:${s.email}`} dir="ltr" data-email>
+                      {s.email}
+                    </a>
+                  </p>
+                  {source && (
+                    <p className="es-source" data-source>
+                      <Megaphone aria-hidden /> הגיע מקמפיין: <bdi>{source}</bdi>
+                    </p>
+                  )}
+                  <div className="es-acts">
+                    <a className="es-call" href={`tel:${s.phone}`} aria-label={`התקשרות אל ${s.full_name}, ${pretty(s.phone)}`} data-phone>
+                      <Phone aria-hidden />
+                      <span>התקשרות</span>
+                      <bdi dir="ltr" className="num">
+                        {pretty(s.phone)}
+                      </bdi>
+                    </a>
+                    <button type="button" className="es-copy" onClick={() => copyPhone(s)} data-act="copy-phone" data-copied={copied === s.id ? 'yes' : undefined}>
+                      {copied === s.id ? <Check aria-hidden /> : <Copy aria-hidden />}
+                      <span aria-live="polite">{copied === s.id ? 'הועתק' : copied === `no-${s.id}` ? 'לא הועתק' : 'העתקת טלפון'}</span>
+                    </button>
+                  </div>
+                  <div className="es-status" role="group" aria-label={`הסטטוס של ${s.full_name}`}>
+                    {STATUS.map((x) => (
+                      <button key={x.id} type="button" aria-pressed={s.status === x.id} data-v={x.id} disabled={busy === s.id} onClick={() => s.status !== x.id && save(s, x.id)}>
+                        {x.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="es-note">
+                    <label htmlFor={`es-note-${s.id}`}>הערה פנימית (רק הצוות רואה)</label>
+                    <textarea id={`es-note-${s.id}`} rows={2} maxLength={1000} value={note} onChange={(e) => setDrafts((d) => ({ ...d, [s.id]: e.target.value }))} placeholder="למשל: דיברנו, לחזור ביום הפתיחה" data-f="note" />
+                    <div className="es-note-row">
+                      <span className="es-by" data-by>
+                        {saved === s.id ? 'ההערה נשמרה' : s.updated_by && s.updated_at ? `עודכן על ידי ${s.updated_by}, ${ago(s.updated_at)}` : ''}
+                      </span>
+                      <button type="button" className="btn btn-ghost" disabled={busy === s.id || draft === undefined || draft.trim() === s.notes} onClick={() => save(s, s.status, note)} data-act="save-note">
+                        <Check aria-hidden /> שמירת הערה
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}

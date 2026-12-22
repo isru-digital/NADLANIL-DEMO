@@ -67,18 +67,32 @@ function kehilaShareHtml(): Plugin {
     ['property="og:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'property="og:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
     ['name="twitter:image" content="https://nadlanup.co.il/og-share.jpg?v=2"', 'name="twitter:image" content="https://nadlanup.co.il/og-kehila.jpg"'],
   ]
+  // prompt 78: the early sign-up's landing page, for Facebook ads and WhatsApp: the community's picture, its own words
+  const early: [string, string][] = [
+    [swaps[0][0], '<title>הרשמה מוקדמת | מתווכים לעסקאות</title>'],
+    [swaps[1][0], 'property="og:title" content="הקהילה נפתחת בקרוב - הרשמה מוקדמת למתווכים"'],
+    [swaps[2][0], 'property="og:description" content="קהילת שיתופי הפעולה של מתווכי ישראל. משאירים פרטים עכשיו ונכנסים ביום הפתיחה."'],
+    [swaps[3][0], 'name="description" content="הרשמה מוקדמת לקהילת מתווכים לעסקאות מבית NadlanUP: קהילת שיתופי הפעולה של מתווכי ישראל."'],
+    [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila/early"'],
+    swaps[5],
+    swaps[6],
+  ]
+  const write = (dir: string[], list: [string, string][]) => {
+    let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
+    for (const [from, to] of list) {
+      if (html.split(from).length !== 2) throw new Error(`${dir.join('/')} share page: expected once in index.html: ${from}`)
+      html = html.replace(from, to)
+    }
+    fs.mkdirSync(path.join(out, ...dir), { recursive: true })
+    fs.writeFileSync(path.join(out, ...dir, 'index.html'), html)
+  }
   return {
     name: 'kehila-share-html',
     apply: 'build',
     configResolved: (c) => { out = path.resolve(c.root, c.build.outDir) },
     closeBundle: () => {
-      let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
-      for (const [from, to] of swaps) {
-        if (html.split(from).length !== 2) throw new Error(`kehila share page: expected once in index.html: ${from}`)
-        html = html.replace(from, to)
-      }
-      fs.mkdirSync(path.join(out, 'kehila'), { recursive: true })
-      fs.writeFileSync(path.join(out, 'kehila', 'index.html'), html)
+      write(['kehila'], swaps)
+      write(['kehila', 'early'], early)
     },
   }
 }

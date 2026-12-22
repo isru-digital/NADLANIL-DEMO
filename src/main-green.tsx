@@ -43,6 +43,8 @@ import { registerActions, registerCommunity, registerCrm, registerLab, registerN
 import ClientsTable from './crm/ClientsTable'
 import PropertyPage from './community/PropertyPage'
 import SignUp from './auth/SignUp'
+import EarlySignup, { EARLY_PATH } from './community/EarlySignup'
+import Privacy from './pages/Privacy'
 import Admin from './auth/Admin'
 import { AppGuard, DemoStart, Enter, Login } from './auth/Access'
 import { demo } from './auth/session'
@@ -194,6 +196,9 @@ start(<HomeGreen />, {
       {/* joining the community is real now: a form, an approver's yes, and a sign-in link by e-mail */}
       <Route path={COMMUNITY_JOIN} element={<SignUp />} />
       <Route path="/join/community" element={<SignUp />} />
+      {/* the early sign-up of the community, the landing page of the Facebook campaign (prompt 78) */}
+      <Route path={EARLY_PATH} element={<EarlySignup />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/kehila/login" element={<Login />} />
       <Route path="/kehila/enter" element={<Enter />} />
       <Route path="/kehila/admin" element={<Admin />} />

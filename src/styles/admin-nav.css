@@ -6,7 +6,9 @@
   top: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* as many equal columns as there are tabs (seven since prompt 78) */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg, var(--card)) 90%, transparent);
   backdrop-filter: blur(10px);
@@ -104,8 +106,10 @@ html[data-mode='night'] .an-badge {
     flex-direction: column;
     gap: 3px;
     min-height: 62px;
-    padding: 6px 2px;
-    font-size: 12px;
+    padding: 6px 1px;
+    font-size: 11px;
+    line-height: 1.15;
+    text-align: center;
   }
   .an-tab::after {
     top: -1px;

@@ -15,6 +15,7 @@ import { Breakdown, Decisions, Directory, Engagement, Folds, Kpis, MemberDetails
 import type { Stats } from './AdminDash'
 import AdminNav from './AdminNav'
 import LeadsPanel from './LeadsPanel'
+import EarlyPanel from './EarlyPanel'
 
 /**
  * The approvers' screen: what is happening in the community (real numbers from the server), the requests with a yes
@@ -32,12 +33,14 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 // the screen's tabs: each shows only its own part. The tab is kept in the address (#requests), so a reload or a
 // link opens the same tab.
-type View = 'overview' | 'requests' | 'leads' | 'people' | 'breakdown' | 'tools'
+type View = 'overview' | 'requests' | 'early' | 'leads' | 'people' | 'breakdown' | 'tools'
 const VIEWS: { id: View; label: string }[] = [
   { id: 'overview', label: 'סקירה' },
   { id: 'requests', label: 'בקשות' },
-  // 24.11.2026: who asked for details on the office page
-  { id: 'leads', label: 'לידים נכנסים' },
+  // prompt 78: the community's early sign-up (/kehila/early), a list of its own
+  { id: 'early', label: 'הרשמה מוקדמת' },
+  // 24.11.2026: who asked for details on the office page. Named "למשרד" so it is never taken for the community's list
+  { id: 'leads', label: 'לידים למשרד' },
   { id: 'people', label: 'מתווכים' },
   { id: 'breakdown', label: 'פילוח' },
   { id: 'tools', label: 'צוות וכלים' },
@@ -90,6 +93,7 @@ export default function Admin() {
   const [view, setView] = useState<View>(() => viewOf(window.location.hash))
   // the new leads, counted on the tab
   const [freshLeads, setFreshLeads] = useState(0)
+  const [freshEarly, setFreshEarly] = useState(0)
   const go = useCallback((v: View) => {
     setView(v)
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${v}`)
@@ -112,6 +116,8 @@ export default function Admin() {
     if (t.ok) setTeam(t.data.staff)
     const l = await call<{ leads: { status: string }[] }>('/api/admin/leads')
     if (l.ok) setFreshLeads(l.data.leads.filter((x) => x.status === 'new').length)
+    const e = await call<{ signups: { status: string }[] }>('/api/admin/early-signups')
+    if (e.ok) setFreshEarly(e.data.signups.filter((x) => x.status === 'new').length)
   }, [])
 
   useEffect(() => {
@@ -234,7 +240,7 @@ export default function Admin() {
           </button>
         </div>
 
-        <AdminNav parts={VIEWS} view={view} go={go} pending={count('pending')} leads={freshLeads} />
+        <AdminNav parts={VIEWS} view={view} go={go} pending={count('pending')} leads={freshLeads} early={freshEarly} />
 
         {!mailReady && (
           <p className="ad-warn" data-warn="mail">
@@ -460,6 +466,7 @@ export default function Admin() {
         </>
         )}
 
+        {view === 'early' && <EarlyPanel onCount={setFreshEarly} />}
         {view === 'leads' && <LeadsPanel onCount={setFreshLeads} />}
         {view === 'people' && (
           <div id="dk-people" className="dk-section">

@@ -1,0 +1,573 @@
+/* /kehila/early (prompt 78): the landing page of the early sign-up. Deep green on every device and at every hour,
+   in the community's own colours: the deep greens of the heroes, the site's green, and a light mint for the accent. */
+
+.ke {
+  --ke-bg: #04140e;
+  --ke-card: #0a2219;
+  --ke-line: rgb(159 240 201 / 0.16);
+  --ke-line-strong: rgb(159 240 201 / 0.34);
+  --ke-text: #f1faf5;
+  --ke-dim: #b4cdc1;
+  --ke-mint: #9ff0c9;
+  --ke-green: #0f9a63;
+  --ke-danger: #ff9d9d;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--ke-text);
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgb(15 164 107 / 0.3), transparent 70%),
+    radial-gradient(700px 480px at 0% 100%, rgb(7 100 63 / 0.34), transparent 70%),
+    linear-gradient(160deg, #043b2b 0%, #04140e 55%, #030d09 100%);
+}
+/* the page keeps its own colours at night and by day, so the switch has nothing to do here */
+body:has(.ke) .dn {
+  display: none;
+}
+.ke ::selection {
+  background: var(--ke-mint);
+  color: #04140e;
+}
+.ke-main {
+  flex: 1;
+  display: grid;
+  gap: 28px;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 28px 20px 36px;
+}
+.ke-pitch {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.ke-pitch .cb-logo {
+  height: 84px;
+  width: auto;
+}
+.ke-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 1px solid var(--ke-line-strong);
+  border-radius: 99px;
+  background: rgb(159 240 201 / 0.08);
+  color: var(--ke-mint);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ke-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ke-mint);
+  box-shadow: 0 0 0 0 rgb(159 240 201 / 0.6);
+  animation: ke-pulse 2s ease-out infinite;
+}
+@keyframes ke-pulse {
+  to {
+    box-shadow: 0 0 0 9px rgb(159 240 201 / 0);
+  }
+}
+.ke h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.05rem, 8.6vw, 4.1rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--ke-text);
+}
+.ke h1 mark {
+  background: none;
+  color: var(--ke-mint);
+}
+.ke-sub {
+  margin: 0;
+  max-width: 34em;
+  font-size: clamp(1.02rem, 3.9vw, 1.2rem);
+  line-height: 1.65;
+  color: var(--ke-dim);
+}
+.ke-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ke-text);
+}
+.ke-value svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ke-mint);
+}
+
+/* ---------------------------------------------------------------- the card */
+.ke-card {
+  display: grid;
+  gap: 14px;
+  padding: 22px 18px 20px;
+  border: 1px solid var(--ke-line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(15 164 107 / 0.1), transparent 38%), var(--ke-card);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+.ke-card:focus {
+  outline: none;
+}
+.ke-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--ke-text);
+}
+.ke-lead {
+  margin: -8px 0 2px;
+  color: var(--ke-dim);
+  font-size: 15px;
+}
+.ke-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ke-field > span,
+.ke-field > label {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ke-text);
+}
+.ke-field small {
+  margin-inline-start: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ke-dim);
+}
+.ke-input,
+.cc-field {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid var(--ke-line-strong);
+  border-radius: 13px;
+  background: rgb(3 13 9 / 0.55);
+  color: var(--ke-text);
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.ke-input {
+  padding: 0 14px;
+}
+.ke-input[dir='ltr'] {
+  text-align: right;
+}
+.ke-input::placeholder,
+.cc-type input::placeholder {
+  color: #86a497;
+  opacity: 1;
+}
+.ke-input:focus-visible,
+.cc.is-open .cc-field,
+.cc-field:focus-within {
+  outline: none;
+  border-color: var(--ke-mint);
+  box-shadow: 0 0 0 3px rgb(159 240 201 / 0.22);
+}
+.ke-input[aria-invalid='true'],
+.cc.is-bad .cc-field {
+  border-color: var(--ke-danger);
+}
+.ke-two {
+  display: grid;
+  gap: 14px;
+}
+.ke-err {
+  display: block;
+  font-style: normal;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ke-danger);
+}
+
+/* ---------------------------------------------------------------- the cities' drop-down */
+.cc {
+  position: relative;
+}
+.cc-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  padding-inline-end: 38px;
+  cursor: text;
+}
+.cc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding-inline-start: 12px;
+  border-radius: 99px;
+  background: rgb(159 240 201 / 0.14);
+  border: 1px solid var(--ke-line-strong);
+  color: var(--ke-text);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.cc-tag button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-block: -1px;
+  border-radius: 50%;
+  color: var(--ke-mint);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cc-tag button:hover {
+  background: rgb(159 240 201 / 0.16);
+}
+.cc-tag button:focus-visible,
+.ke-btn:focus-visible,
+.ke a:focus-visible,
+.ke-check input:focus-visible {
+  outline: 2px solid var(--ke-mint);
+  outline-offset: 2px;
+}
+.cc-tag svg {
+  width: 15px;
+  height: 15px;
+}
+.cc-type {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cc-type svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ke-dim);
+}
+.cc-type input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: var(--ke-text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.cc-arrow {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 16px;
+  width: 18px;
+  height: 18px;
+  color: var(--ke-dim);
+  pointer-events: none;
+  transition: transform 0.18s ease;
+}
+.cc.is-open .cc-arrow {
+  transform: rotate(180deg);
+}
+.cc-list {
+  position: absolute;
+  z-index: 30;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  max-height: 264px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ke-line-strong);
+  border-radius: 14px;
+  background: #0c2a1f;
+  box-shadow: 0 24px 50px -18px rgb(0 0 0 / 0.8);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(159 240 201 / 0.4) transparent;
+}
+.cc-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ke-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.cc-opt.is-at {
+  background: rgb(159 240 201 / 0.12);
+}
+.cc-opt[aria-selected='true'] {
+  color: var(--ke-mint);
+  font-weight: 700;
+}
+.cc-opt svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.cc-none {
+  padding: 14px 12px;
+  color: var(--ke-dim);
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- consent, send, after */
+.ke-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ke-dim);
+  cursor: pointer;
+}
+.ke-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 11px;
+  margin-inline-start: 0;
+  accent-color: var(--ke-green);
+  cursor: pointer;
+}
+.ke-check span {
+  padding-block: 11px;
+}
+.ke a {
+  color: var(--ke-mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ke-fail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgb(255 157 157 / 0.45);
+  border-radius: 12px;
+  background: rgb(255 157 157 / 0.08);
+  color: var(--ke-danger);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ke-fail svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ke-btn,
+.ke a.ke-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 20px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #22c486, #0f9a63);
+  color: #03130c;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 16px 30px -14px rgb(34 196 134 / 0.75);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.ke-btn:hover {
+  filter: brightness(1.08);
+}
+.ke-btn:active {
+  transform: scale(0.98);
+}
+.ke-btn[disabled] {
+  opacity: 0.7;
+  cursor: progress;
+}
+.ke-btn svg {
+  width: 21px;
+  height: 21px;
+}
+.ke-spin {
+  animation: ke-turn 0.9s linear infinite;
+}
+@keyframes ke-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ke-small {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ke-dim);
+}
+.ke-done {
+  justify-items: center;
+  text-align: center;
+  padding-block: 34px 28px;
+}
+.ke-done p {
+  margin: 0;
+  max-width: 30em;
+  line-height: 1.65;
+  color: var(--ke-dim);
+}
+.ke-mark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgb(159 240 201 / 0.13);
+  border: 1px solid var(--ke-line-strong);
+  color: var(--ke-mint);
+}
+.ke-mark svg {
+  width: 34px;
+  height: 34px;
+}
+.ke-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ke-line);
+  font-size: 13.5px;
+  color: var(--ke-dim);
+}
+.ke-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -12px;
+}
+
+@media (min-width: 560px) {
+  .ke-two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ke-card {
+    padding: 28px 26px 24px;
+  }
+}
+/* a computer: two columns. In a right-to-left page the first column is the right one: the words; the card is on the left */
+@media (min-width: 980px) {
+  .ke-main {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-rows: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 64px;
+    row-gap: 0;
+    padding: 28px 40px;
+  }
+  .ke-pitch {
+    grid-area: 1 / 1 / 2 / 2;
+    align-self: end;
+  }
+  .ke-side {
+    grid-area: 1 / 2 / 4 / 3;
+  }
+  .ke-value {
+    grid-area: 2 / 1 / 3 / 2;
+    justify-content: flex-start;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ke-line);
+    font-size: 17px;
+  }
+  .ke-pitch {
+    gap: 22px;
+  }
+  .ke-pitch .cb-logo {
+    height: 112px;
+  }
+  .ke-card {
+    padding: 28px 32px 24px;
+    gap: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ke-pill i,
+  .ke-spin {
+    animation: none;
+  }
+  .ke-btn {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- /privacy: a short, plain page */
+.pv {
+  min-height: 100dvh;
+  padding: 28px 20px 60px;
+}
+.pv-in {
+  max-width: 720px;
+  margin-inline: auto;
+}
+.pv h1 {
+  margin: 22px 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 6vw, 2.5rem);
+}
+.pv h2 {
+  margin: 26px 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+.pv p,
+.pv li {
+  line-height: 1.75;
+  color: var(--text-dim);
+}
+.pv ul {
+  padding-inline-start: 20px;
+}
+.pv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+
+/* the X of a tag is small to the eye and a full target to the finger */
+.cc-tag button {
+  position: relative;
+}
+.cc-tag button::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
