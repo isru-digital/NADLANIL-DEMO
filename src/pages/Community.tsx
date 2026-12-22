@@ -26,6 +26,7 @@ import {
   Sparkles,
   Trophy,
   UserRound,
+  UserRoundPen,
   X,
 } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
@@ -40,7 +41,11 @@ import { MoneyInput } from '../components/MoneyInput'
 import { RangeSlider } from '../components/RangeSlider'
 import { RENT_LADDER, SALE_LADDER, hasCoop } from '../config/coop'
 import { ShareBanner } from '../community/ShareBanner'
-import { nameKey } from '../config/places'
+import { hasPlaces, loadPlaces, nameKey } from '../config/places'
+import { assignedCities, cityLocked } from '../config/cityAccess'
+import { CityLockNote } from '../components/CityLockNote'
+import ProfileEdit from '../community/ProfileEdit'
+import { CoverArt } from '../components/ProfileCover'
 import { addressLine, streetOf } from '../community/place'
 import { Toggle } from '../components/Toggle'
 import { findCities } from '../config/cities'
@@ -131,11 +136,27 @@ const demoPhotos = ['img/win-01.webp', 'img/prop-07.webp', 'img/prop-05.webp', '
 
 export default function Community() {
   const [params, setParams] = useSearchParams()
-  const { items: everything, myCities, setMyCities, notices, markNoticesRead, clearFresh, addItem, toast, crm } = useStore()
+  const { items: everything, myCities: chosenCities, setMyCities, notices, markNoticesRead, clearFresh, addItem, toast, crm } = useStore()
   // the feed and every list made of it hold posts only: a story that was not also published as a post is not in them.
   // The order is newest first, always (22.11.2026): what was lifted by "הקפצה למעלה" counts as published then.
   const items = useMemo(() => sortFeed(everything.filter(inFeed)), [everything])
   const me = brokerById(CURRENT_BROKER_ID)
+  // prompt 81: a broker sees the cities of their profile. What was chosen in the filter narrows them, and never opens
+  // another city; with nothing chosen, all of them. Whoever has no city in a profile chooses freely, as before
+  const assigned = assignedCities()
+  const assignedKey = assigned.join('|')
+  const myCities = useMemo(() => {
+    if (!assigned.length) return chosenCities
+    const some = chosenCities.filter((c) => assigned.includes(c))
+    return some.length ? some : assigned
+  }, [chosenCities, assignedKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the broker's own cities first (also one that is not in the platform's short list), then the others, locked
+  const allCities = useMemo(() => [...new Set([...assigned, ...cities])], [assignedKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const narrowed = !assigned.length || myCities.length < assigned.length
+  const everywhere = assigned.length ? 'כל הערים שלי' : 'כל הארץ'
+  // the locked city that was tapped, said under the list
+  const [lockedCity, setLockedCity] = useState('')
+  const [editMe, setEditMe] = useState(false)
   const firstName = me.name.split(' ')[0]
   const raw = params.get('topic')
   const view: View = topics.some((t) => t.id === raw) ? (raw as TopicId) : 'all'
@@ -171,7 +192,7 @@ export default function Community() {
   // prompt 28 (Ofek): the feed opens on "הערים שלי". "עיר אחרת" looks at one other city for a while, in the address
   // (?city=), so the broker's own list is never touched and a fresh visit is back on it
   const rawCity = params.get('city')
-  const otherCity = rawCity && cities.includes(rawCity) ? rawCity : null
+  const otherCity = rawCity && allCities.includes(rawCity) && !cityLocked(rawCity) ? rawCity : null
   const [otherOpen, setOtherOpen] = useState(false)
   const [otherFind, setOtherFind] = useState('')
   const goCity = (c: string | null) => {
@@ -186,7 +207,9 @@ export default function Community() {
   const focus = (topicId: TopicId, itemId: string) => setParams({ topic: topicId, item: itemId }, { replace: true })
 
   const inOther = (it: CommunityItem, c: string) => it.city === c || !!it.search?.cities.includes(c) || it.referral?.toCity === c
-  const inCities = (it: CommunityItem) => (otherCity ? inOther(it, otherCity) : inMine(it))
+  // prompt 81: a referral is seen, and taken, only by who works in the city it is for (and by who sent it)
+  const canTake = (it: CommunityItem) => !it.referral || it.authorId === me.id || !cityLocked(it.referral.toCity)
+  const inCities = (it: CommunityItem) => canTake(it) && (otherCity ? inOther(it, otherCity) : inMine(it))
   const inMine = (it: CommunityItem) =>
     myCities.length === 0 ||
     it.authorId === me.id ||
@@ -246,24 +269,34 @@ export default function Community() {
    */
   const [emptied, setEmptied] = useState(false)
   const toggleCity = (c: string) => {
+    if (cityLocked(c)) return setLockedCity(c)
+    setLockedCity('')
     const next = myCities.includes(c) ? myCities.filter((x) => x !== c) : [...myCities, c]
-    setEmptied(next.length === 0)
+    setEmptied(next.length === 0 && !assigned.length)
     setMyCities(next)
   }
   const clearCities = () => {
-    setEmptied(true)
+    setEmptied(!assigned.length)
     setMyCities([])
   }
   // one letter or more narrows the list; a city already chosen stays in it, with its tick, so it can be removed there
   const cityHits = useMemo(() => {
     const typed = cityFind.trim()
     // typing looks in every city of Israel (26.11.2026), the platform's own cities first
-    return typed ? [...new Set([...cities.filter((c) => c.includes(typed)), ...findCities(typed, 12)])] : cities
-  }, [cityFind])
+    return typed ? [...new Set([...allCities.filter((c) => c.includes(typed)), ...findCities(typed, 12)])] : allCities
+  }, [cityFind, allCities])
   // the box starts empty every time the picker opens
   useEffect(() => {
     if (!citiesOpen) setCityFind('')
   }, [citiesOpen])
+  // and says nothing about a locked city until one is tapped
+  useEffect(() => setLockedCity(''), [citiesOpen, otherOpen, searchOpen])
+  const toProfile = () => {
+    setCitiesOpen(false)
+    setOtherOpen(false)
+    setSearchOpen(false)
+    setEditMe(true)
+  }
   // sharing a property or a buyer: pick from the CRM, or add a new one (saved in the CRM and published)
   const [pick, setPick] = useState<'property' | 'buyer' | 'new-buyer' | 'referral' | null>(null)
   const [refCity, setRefCity] = useState('')
@@ -348,13 +381,23 @@ export default function Community() {
         {/* ---------------------------------------------- start column */}
         <aside className="fbx-start">
           <section className="fb me-card">
-            <div className="me-cover">
-              <img src={asset('img/skyline.webp')} alt="" />
-            </div>
+            {/* prompt 81: the broker's own background or logo, when there is one */}
+            {me.cover ? (
+              <CoverArt cover={me.cover} kind={me.coverKind} className="me-cover is-own" />
+            ) : (
+              <div className="me-cover">
+                <img src={asset('img/skyline.webp')} alt="" />
+              </div>
+            )}
             <div className="me-body">
               <Avatar src={me.avatar} name={me.name} size={68} ring />
               <strong>{me.name}</strong>
-              <span>{[me.title, me.area].filter(Boolean).join(' · ')}</span>
+              <span data-tagline>{[me.title, me.area].filter(Boolean).join(' · ')}</span>
+              {signedIn && (
+                <button type="button" className="me-edit" onClick={() => setEditMe(true)} data-act="me-edit">
+                  <UserRoundPen aria-hidden /> עריכת אפיון ורקע
+                </button>
+              )}
               <ul>
                 {myStats.map((s) => (
                   <li key={s.label}>
@@ -491,12 +534,14 @@ export default function Community() {
               count={visible.length}
               cities={[...new Set(items.filter((it) => it.topicId === view).flatMap((it) => (it.search ? it.search.cities : [it.city])))].sort((a, b) => a.localeCompare(b, 'he'))}
               hoods={(() => {
+                // the names written on the posts, each only under its own city. A search of several cities does not say
+                // which of them its neighbourhood is in, so it gives none (prompt 81: it used to give them to the first)
                 const seen = new Map<string, { value: string; label: string; city: string }>()
                 for (const it of items.filter((x) => x.topicId === view)) {
-                  const pairs = it.property ? [[it.city, hoodOf(it.property)]] : (it.search?.neighborhoods ?? []).map((h) => [it.search!.cities[0] ?? it.city, h])
+                  const pairs = it.property ? [[it.city, hoodOf(it.property)]] : it.search?.cities.length === 1 ? (it.search.neighborhoods ?? []).map((h) => [it.search!.cities[0], h]) : []
                   for (const [c, h] of pairs) if (h && c && !seen.has(hoodValue(c, h))) seen.set(hoodValue(c, h), { value: hoodValue(c, h), label: h, city: c })
                 }
-                return [...seen.values()].sort((a, b) => a.city.localeCompare(b.city, 'he') || a.label.localeCompare(b.label, 'he'))
+                return [...seen.values()]
               })()}
             />
           )}
@@ -583,9 +628,9 @@ export default function Community() {
                 <Plus />
                 הוספת עיר
               </button>
-              {myCities.length > 0 && (
+              {myCities.length > 0 && narrowed && (
                 <button className="city-clear" onClick={clearCities}>
-                  הצגת כל הארץ
+                  הצגת {everywhere}
                 </button>
               )}
             </div>
@@ -784,10 +829,13 @@ export default function Community() {
           onClose={() => setSearchOpen(false)}
           query={query}
           onQuery={setQuery}
-          cities={cities}
-          mine={myCities}
+          cities={allCities}
+          mine={narrowed ? myCities : []}
+          everywhere={everywhere}
+          lockedCity={lockedCity}
+          onProfile={signedIn ? toProfile : undefined}
           countIn={(c) => items.filter((it) => it.city === c).length}
-          onCity={toggleCity}
+          onCity={(c) => (assigned.length && !narrowed && !cityLocked(c) ? setMyCities([c]) : toggleCity(c))}
           onClearCities={() => setMyCities([])}
           found={found}
           onPick={(it) => {
@@ -833,22 +881,24 @@ export default function Community() {
           <div className="city-grid" data-city-list>
             {cityHits.map((c) => {
               const on = myCities.includes(c)
+              const locked = cityLocked(c)
               return (
-                <button key={c} className={`city-opt${on ? ' is-on' : ''}`} role="checkbox" aria-checked={on} onClick={() => toggleCity(c)} data-city-opt={c}>
-                  <span className="pick-check">{on && <Check />}</span>
+                <button key={c} className={`city-opt${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}`} role="checkbox" aria-checked={on} aria-disabled={locked || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => toggleCity(c)} data-city-opt={c} data-locked={locked || undefined}>
+                  <span className="pick-check">{locked ? <Lock aria-hidden /> : on && <Check />}</span>
                   {c}
                   <b className="num">{items.filter((it) => it.city === c).length}</b>
                 </button>
               )
             })}
           </div>
+          {lockedCity && <CityLockNote city={lockedCity} onEdit={signedIn ? toProfile : undefined} />}
           {cityHits.length === 0 && <p className="city-empty">לא נמצאה עיר בשם הזה. אפשר לנקות את החיפוש ולבחור מהרשימה.</p>}
         </div>
         <div className="modal-foot">
           <button className="btn btn-gold" onClick={() => setCitiesOpen(false)}>
-            {myCities.length === 0 ? 'הצגת כל הארץ' : `הצגת ${myCities.length} ערים`}
+            {!narrowed || myCities.length === 0 ? `הצגת ${everywhere}` : myCities.length === 1 ? `הצגת ${myCities[0]}` : `הצגת ${myCities.length} ערים`}
           </button>
-          {myCities.length > 0 && (
+          {myCities.length > 0 && narrowed && (
             <button className="btn btn-quiet" onClick={clearCities}>
               ניקוי
             </button>
@@ -891,29 +941,34 @@ export default function Community() {
             )}
           </label>
           <div className="city-grid" role="radiogroup" aria-label="עיר אחרת" data-other-list>
-            {cities
+            {allCities
               .filter((c) => !otherFind.trim() || c.includes(otherFind.trim()))
               .map((c) => (
                 <button
                   key={c}
                   type="button"
-                  className={`city-opt${otherCity === c ? ' is-on' : ''}`}
+                  className={`city-opt${otherCity === c ? ' is-on' : ''}${cityLocked(c) ? ' is-locked' : ''}`}
                   role="radio"
                   aria-checked={otherCity === c}
+                  aria-disabled={cityLocked(c) || undefined}
+                  aria-label={cityLocked(c) ? `${c}, נעולה` : undefined}
+                  data-locked={cityLocked(c) || undefined}
                   onClick={() => {
+                    if (cityLocked(c)) return setLockedCity(c)
                     goCity(c)
                     setOtherOpen(false)
                     setOtherFind('')
                   }}
                   data-other-opt={c}
                 >
-                  <span className="pick-check">{otherCity === c && <Check />}</span>
+                  <span className="pick-check">{cityLocked(c) ? <Lock aria-hidden /> : otherCity === c && <Check />}</span>
                   {c}
                   <b className="num">{items.filter((it) => inOther(it, c)).length}</b>
                 </button>
               ))}
           </div>
-          {!cities.some((c) => c.includes(otherFind.trim())) && <p className="city-empty">לא נמצאה עיר בשם הזה. אפשר לנקות את החיפוש ולבחור מהרשימה.</p>}
+          {lockedCity && <CityLockNote city={lockedCity} onEdit={signedIn ? toProfile : undefined} />}
+          {!allCities.some((c) => c.includes(otherFind.trim())) && <p className="city-empty">לא נמצאה עיר בשם הזה. אפשר לנקות את החיפוש ולבחור מהרשימה.</p>}
         </div>
         <div className="modal-foot">
           <button
@@ -953,6 +1008,8 @@ export default function Community() {
         </div>
       </Modal>
 
+      {signedIn && <ProfileEdit open={editMe} onClose={() => setEditMe(false)} />}
+
       <StoryViewer
         stories={stories}
         id={story}
@@ -970,6 +1027,25 @@ export default function Community() {
 
 function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'properties' | 'buyers'; filter: Filter; onChange: (f: Filter) => void; count: number; cities: string[]; hoods: { value: string; label: string; city: string }[] }) {
   const set = (patch: Partial<Filter>) => onChange({ ...filter, ...patch })
+  // prompt 81: the neighbourhoods of the city picked, all of those in its list, and with them a name that a post of
+  // that same city carries and the list does not. The list of the city before is never shown under the new one
+  const [list, setList] = useState<{ city: string; hoods: string[] }>({ city: '', hoods: [] })
+  useEffect(() => {
+    if (!filter.city) return
+    let live = true
+    void loadPlaces(filter.city).then((p) => live && setList({ city: filter.city, hoods: p?.hoods ?? [] }))
+    return () => {
+      live = false
+    }
+  }, [filter.city])
+  const hoodList = useMemo(() => {
+    if (!filter.city) return []
+    const seen = new Map<string, string>()
+    for (const h of list.city === filter.city ? list.hoods : []) seen.set(hoodValue(filter.city, h), h)
+    for (const h of hoods) if (h.city === filter.city && !seen.has(h.value)) seen.set(h.value, h.label)
+    return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'he'))
+  }, [filter.city, list, hoods])
+  const hoodsWait = !!filter.city && hasPlaces(filter.city) && list.city !== filter.city
   const rentNow = filter.deal === 'rent'
   const money = rentNow ? 'שכירות לחודש' : kind === 'buyers' ? 'תקציב' : 'מחיר'
   // what the handles say, short, for a screen reader: "עד 4 מ' ₪", "מ-2 מ' ₪ ומעלה"
@@ -1000,29 +1076,26 @@ function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'pr
     <section className="flt" aria-label={kind === 'properties' ? 'סינון נכסים' : 'סינון קונים'} data-filters={kind}>
       <label>
         <span>עיר</span>
-        <select value={filter.city} onChange={(e) => set({ city: e.target.value, hood: filter.hood.startsWith(`${e.target.value}|`) && e.target.value ? filter.hood : '' })} data-filter="city">
+        <select value={filter.city} onChange={(e) => set({ city: e.target.value, hood: '' })} data-filter="city">
           <option value="">כל הערים</option>
           {cities.map((c) => (
-            <option key={c} value={c}>
-              {c}
+            <option key={c} value={c} disabled={cityLocked(c)}>
+              {cityLocked(c) ? `${c} (נעולה)` : c}
             </option>
           ))}
         </select>
       </label>
       {/* the neighbourhoods of the posts in this room, written one way (22.11.2026); of the city picked, when there is one */}
-      {hoods.length > 0 &&
-        (filter.city ? (
+      {filter.city ? (
           <label>
             <span>שכונה</span>
             <select value={filter.hood} onChange={(e) => set({ hood: e.target.value })} data-filter="hood">
-              <option value="">כל השכונות</option>
-              {hoods
-                .filter((h) => h.city === filter.city)
-                .map((h) => (
-                  <option key={h.value} value={h.value}>
-                    {h.label}
-                  </option>
-                ))}
+              <option value="">{hoodsWait ? 'טוענים שכונות' : 'כל השכונות'}</option>
+              {hoodList.map((h) => (
+                <option key={h.value} value={h.value}>
+                  {h.label}
+                </option>
+              ))}
             </select>
           </label>
         ) : (
@@ -1039,7 +1112,7 @@ function FilterBar({ kind, filter, onChange, count, cities, hoods }: { kind: 'pr
               </em>
             )}
           </div>
-        ))}
+        )}
       {/* the same two lists as in the property form: the whole group, or one kind of it */}
       <label>
         <span>סוג נכס</span>

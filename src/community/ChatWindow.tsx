@@ -20,6 +20,41 @@ import '../styles/chat.css'
  */
 type Msg = { id: string; from: 'me' | 'them'; text: string; at: number; read?: boolean; /** a property of mine, offered to the other broker's buyer (27.11.2026) */ card?: PropCard }
 const KEY = 'nadlanup-chats-v1'
+/** prompt 81: who each chat is with and about what, so "צ'אטים" can list it and open it again also when its post is gone */
+const WITH = 'nadlanup-chat-with-v1'
+const EVENT = 'nadlanup-chats-changed'
+type Talk = { item: CommunityItem; refer?: boolean }
+const loadWith = (): Record<string, Talk> => {
+  try {
+    return JSON.parse(localStorage.getItem(WITH) ?? '{}') as Record<string, Talk>
+  } catch {
+    return {}
+  }
+}
+const remember = (item: CommunityItem, refer: boolean) => {
+  try {
+    // the post as it was, without what a list of talks does not need (its comments, an uploaded photo)
+    const slim: CommunityItem = { ...item, comments: [], image: item.image?.startsWith('data:') ? undefined : item.image, ...(item.property ? { property: { ...item.property, images: undefined } } : {}) }
+    localStorage.setItem(WITH, JSON.stringify({ ...loadWith(), [item.id]: { item: slim, ...(refer ? { refer } : {}) } }))
+  } catch {
+    /* storage unavailable */
+  }
+}
+export type ChatRow = Talk & { last: Msg; count: number }
+/** every talk in which something was said, the newest first */
+export function chatRows(items: CommunityItem[]): ChatRow[] {
+  const who = loadWith()
+  return Object.entries(load())
+    .flatMap(([id, msgs]) => {
+      const item = items.find((x) => x.id === id) ?? who[id]?.item
+      return item && msgs.length ? [{ item, refer: who[id]?.refer, last: msgs[msgs.length - 1], count: msgs.length }] : []
+    })
+    .sort((a, b) => b.last.at - a.last.at)
+}
+export const onChats = (fn: () => void) => {
+  window.addEventListener(EVENT, fn)
+  return () => window.removeEventListener(EVENT, fn)
+}
 const load = (): Record<string, Msg[]> => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, Msg[]>
@@ -33,6 +68,7 @@ const save = (all: Record<string, Msg[]>) => {
   } catch {
     /* storage unavailable */
   }
+  window.dispatchEvent(new Event(EVENT))
 }
 const timeOf = (at: number) => new Date(at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' })
 const QUICK = ['הנכס עדיין זמין?', 'יש לי קונה רציני לנכס', 'אפשר לתאם סיור השבוע?']
@@ -88,6 +124,7 @@ export default function ChatWindow({
   useEffect(() => {
     const all = load()
     all[item.id] = msgs
+    if (msgs.length) remember(item, refer)
     save(all)
   }, [item.id, msgs])
   useEffect(() => {

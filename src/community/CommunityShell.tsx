@@ -16,6 +16,8 @@ import '../styles/kehila.css'
 
 /** The CRM's two views. Each one is its own line under "CRM" in the side menu, and its own screen. */
 export const CRM_PATH = '/app/crm'
+/** every talk with another broker, in one place (prompt 81) */
+export const CHATS_PATH = '/app/chats'
 const CRM_VIEWS = [
   { to: CRM_PATH, label: 'לקוחות', icon: UserRound },
   { to: `${CRM_PATH}?v=properties`, label: 'נכסים', icon: Home },
@@ -38,6 +40,16 @@ export function useCommunityNav(all: ShellNav[]): ShellNav[] {
   const { isOffice } = useMember()
   // for everyone: opening the CRM opens its two views under it, each one a screen of its own
   const items = all.filter((x) => !OFF_MENU.includes(x.to)).map((x) => (x.to === CRM_PATH ? { ...x, label: 'CRM', children: CRM_VIEWS } : x))
+  // prompt 81: "צ'אטים" stands right after the community, so on a phone it is in the bottom bar for every member. An
+  // office member has the dashboard too: there the list of brokers moves to "עוד"
+  const chats = items.filter((x) => x.to === CHATS_PATH)
+  const at = items.findIndex((x) => x.to === COMMUNITY_FEED)
+  if (chats.length && at >= 0) {
+    const rest = items.filter((x) => x.to !== CHATS_PATH)
+    const brokers = isOffice ? rest.filter((x) => x.to === '/app/brokers') : []
+    const others = rest.slice(at + 1).filter((x) => !brokers.includes(x))
+    items.splice(0, items.length, ...rest.slice(0, at + 1), ...chats, ...others.slice(0, 1), ...brokers, ...others.slice(1))
+  }
   if (isOffice) return items
   const open = items.filter((x) => x.to !== '/app' && !OFFICE_TOOLS.includes(x.to))
   const locked = items.filter((x) => OFFICE_TOOLS.includes(x.to)).map((x) => ({ ...x, locked: OFFICE_ONLY }))

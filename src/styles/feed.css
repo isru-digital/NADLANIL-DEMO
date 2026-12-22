@@ -1684,8 +1684,14 @@ html[data-mode='night'] .fb-action.is-wa {
   }
   /* posts run edge to edge on a phone, like a native feed */
   .comm-feed > .fb,
-  .ci-list .fb {
+  .ci-list > .fb,
+  .ci-list > .ci-wrap {
+    /* prompt 81: on the wrap, not on the post in it: the wrap cuts what passes its edges, so every post lost 16px on
+       each side (the end of the countdown, the co-op badge) */
     margin-inline: -16px;
+  }
+  .comm-feed > .fb,
+  .ci-list .fb {
     border-radius: 0;
     border-inline: 0;
   }
@@ -1752,4 +1758,42 @@ html[data-mode='night'] .fb-action.is-wa {
   .composer-photos > div {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ------------------------------------------------------------ prompt 81: a property's post
+   The address has the whole width, the tags stand in a row under it, and on my own post "הפרסום שלך באוויר" and the
+   countdown stand in a row of their own under everything, never beside the address */
+.fb-prop .fb-embed-kicker {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.fb-prop .fb-embed-kicker svg {
+  flex: none;
+  margin-top: 3px;
+}
+.fb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.fb-tags em {
+  white-space: nowrap;
+}
+.fb-prop .fb-embed-body.is-mine {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.fb-embed-body.is-mine .fb-embed-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fb-embed-body.is-mine .fb-embed-cta .tag {
+  flex: none;
+  white-space: nowrap;
 }

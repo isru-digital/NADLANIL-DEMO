@@ -21,6 +21,9 @@ export type Broker = {
   years: number
   /** Only on a real, signed-in person's own card (auth/profile.ts): their own number, or none. Never invented. */
   phone?: string
+  /** prompt 81: the person's own background or logo behind their picture; none is the green strip */
+  cover?: string
+  coverKind?: 'photo' | 'logo'
 }
 
 export type CrmStatus = 'new' | 'active' | 'tour' | 'negotiation' | 'closed'
@@ -708,6 +711,8 @@ export type CommunityItem = {
    * in the feed and nothing else: the date on the property's page stays the day it was published.
    */
   bumpedAt?: number
+  /** prompt 81: every lift of this post, oldest first: pressed by hand, or brought by a new price */
+  bumps?: { at: number; why: 'hand' | 'price' }[]
   /**
    * Prompt 63 (17.12.2026): when its writer last changed the property's price by editing it. The card and the property's
    * page say "עודכן מחיר", and the change lifted the property to the top of the feed.

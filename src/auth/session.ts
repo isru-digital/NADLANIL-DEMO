@@ -119,7 +119,7 @@ export const asMember: MemberInfo | null = !demo && session?.member ? session.me
  * who has no broker's card. Null for a visitor and inside a presentation of the demo. auth/profile.ts turns the
  * app's "current broker" into this person, so a screen never has to pick a name by itself.
  */
-export type SignedIn = { key: string; name: string; title: string; phone: string; email: string; cities: string[]; areas: string; photo: string; isStaff: boolean; isBroker: boolean; nameLocked?: boolean }
+export type SignedIn = { key: string; name: string; title: string; phone: string; email: string; cities: string[]; areas: string; photo: string; isStaff: boolean; isBroker: boolean; nameLocked?: boolean; /** prompt 81: the line under the name when nothing was written, the person's own line, and their own background or logo */ role?: string; tagline?: string; cover?: string; coverKind?: 'photo' | 'logo' }
 export const signedIn: SignedIn | null = demo || !session
   ? null
   : asMember
@@ -150,7 +150,9 @@ export const signedIn: SignedIn | null = demo || !session
  * shows that. So the edit does not follow the person to another device yet; that needs the server (Itzik decides).
  * The phone is for the person's own forms: nothing in the feed shows it.
  */
-export type OwnProfile = { name: string; phone: string; cities: string[]; areas: string; photo: string }
+export type OwnProfile = { name: string; phone: string; cities: string[]; areas: string; photo: string; tagline?: string; cover?: string; coverKind?: 'photo' | 'logo' }
+/** prompt 81: the longest line a person may write under their name */
+export const TAGLINE_MAX = 40
 const ownKey = (who: string) => `nadlanup-profile-v1:${who}`
 function readOwn(who: string): Partial<OwnProfile> | null {
   try {
@@ -166,8 +168,15 @@ function takeOwn(to: SignedIn, own: Partial<OwnProfile>) {
   if (Array.isArray(own.cities)) to.cities = own.cities.filter((c) => typeof c === 'string' && c.trim()).map((c) => c.trim())
   if (typeof own.areas === 'string') to.areas = own.areas.trim()
   if (typeof own.photo === 'string' && (own.photo === '' || own.photo.startsWith('data:image/'))) to.photo = own.photo
+  if (typeof own.tagline === 'string') {
+    to.tagline = own.tagline.replace(/\s+/g, ' ').trim().slice(0, TAGLINE_MAX)
+    to.title = to.tagline || to.role || to.title
+  }
+  if (typeof own.cover === 'string' && (own.cover === '' || own.cover.startsWith('data:image/'))) to.cover = own.cover
+  if (own.coverKind === 'photo' || own.coverKind === 'logo') to.coverKind = own.coverKind
 }
 if (signedIn) {
+  signedIn.role = signedIn.title
   const own = readOwn(signedIn.key)
   if (own) takeOwn(signedIn, own)
 }

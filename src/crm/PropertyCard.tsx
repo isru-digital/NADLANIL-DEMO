@@ -10,6 +10,7 @@ import { LogButton } from './ActivityLog'
 import { postFollows } from './editProperty'
 import { PhotosSoon } from './ServerNote'
 import { BumpButton } from '../community/BumpButton'
+import { BumpHistory } from './BumpHistory'
 import '../styles/crm-edit.css'
 
 /**
@@ -95,6 +96,8 @@ export function CardTools({ item }: { item: CrmItem }) {
     toast('נמחק', { label: 'ביטול', run: () => restoreCrm(item, at, posts) })
   }
   return (
+    <>
+    <BumpHistory item={item} />
     <div className="cr-tools">
       <button type="button" className="btn btn-sm cr-edit" onClick={() => greenUi.open({ kind: 'edit', item })} data-act="edit-property">
         <Pencil aria-hidden />
@@ -106,6 +109,7 @@ export function CardTools({ item }: { item: CrmItem }) {
       </button>
       <ConfirmDelete name={item.title} note={posts.length ? 'הנכס יירד גם מהקהילה' : undefined} open={asking} onNo={no} onYes={remove} />
     </div>
+    </>
   )
 }
 

@@ -32,6 +32,9 @@ const KEYS = [
   // 19.11.2026: these are a person's own too (a typed name and phone, chats, what was sent)
   'nadlanup-callback-v1',
   'nadlanup-chats-v1',
+  // prompt 81: who each chat is with, and the referrals with their chats
+  'nadlanup-chat-with-v1',
+  'nadlanup-referrals-v2',
   'nadlanup-city-watch-v1',
   'nadlanup-crm-draft-v1',
   'nadlanup-match-v1',
@@ -180,6 +183,8 @@ function becomeMe() {
   me.avatar = signedIn.photo || initials(signedIn.name)
   me.bio = ''
   me.phone = signedIn.phone
+  me.cover = signedIn.cover || undefined
+  me.coverKind = signedIn.coverKind
 }
 becomeMe()
 // "עריכת פרופיל" was saved: the same person, with a new name or picture, before any screen is drawn again

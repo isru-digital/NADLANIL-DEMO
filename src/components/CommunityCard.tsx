@@ -342,7 +342,7 @@ export default function CommunityCard({
               </Link>
             )
           })()}
-          <div className="fb-embed-body">
+          <div className={`fb-embed-body${mine ? ' is-mine' : ''}`}>
             <div className="fb-embed-main">
               {preview ? (
                 <h3>{item.title}</h3>
@@ -356,13 +356,18 @@ export default function CommunityCard({
                 {/* under the title: the street, the neighbourhood, the city, for every broker in the community; the
                     building's number only when the broker chose to show it */}
                 <PlaceLine property={item.property} city={item.city} />
-                {dealOf(item.property) === 'rent' && <em className="fb-deal">להשכרה</em>}
-                {item.property.renewal && (
-                  <em className="fb-renew" data-renewal>
-                    התחדשות עירונית
-                  </em>
-                )}
               </span>
+              {/* prompt 81: the address has a line of its own, and the tags stand in a row under it */}
+              {(dealOf(item.property) === 'rent' || item.property.renewal) && (
+                <span className="fb-tags" data-tags>
+                  {dealOf(item.property) === 'rent' && <em className="fb-deal">להשכרה</em>}
+                  {item.property.renewal && (
+                    <em className="fb-renew" data-renewal>
+                      התחדשות עירונית
+                    </em>
+                  )}
+                </span>
+              )}
               <div className="fb-facts">
                 <span className="fb-kind" data-kind={propertyKind(item.property, item.title).kind}>
                   {propertyKind(item.property, item.title).kind}

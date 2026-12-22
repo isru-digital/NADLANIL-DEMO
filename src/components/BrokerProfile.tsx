@@ -5,6 +5,7 @@ import { CURRENT_BROKER_ID, asset } from '../config'
 import type { Broker } from '../data/demo'
 import { useStore } from '../store'
 import { Modal, iniColor, initialsOf } from './ui'
+import { CoverArt } from './ProfileCover'
 import '../styles/brokers.css'
 
 /**
@@ -18,6 +19,8 @@ export default function BrokerProfile({ profile, onClose }: { profile: Broker | 
     <Modal open={!!profile} onClose={onClose} title={profile?.name} subtitle={profile?.title}>
       {profile && (
         <div className="modal-body profile">
+          {/* prompt 81: the strip of the broker's profile, on my own always, on another's when they put one */}
+          {(profile.id === CURRENT_BROKER_ID || profile.cover) && <CoverArt cover={profile.cover} kind={profile.coverKind} />}
           <div className="profile-top">
             {profile.avatar ? (
               <img src={asset(profile.avatar)} alt={profile.name} />

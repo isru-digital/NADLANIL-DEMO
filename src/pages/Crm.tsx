@@ -578,7 +578,8 @@ function PublishModal({
   if (!current || !draft) return null
   const { item } = current
   const topic = topicById(draft.topicId)
-  const options = topics.filter((t) => t.fromCrm.includes(item.kind))
+  // prompt 81: a property is not offered "מתווך בעיר אחרת" here; a client still is
+  const options = topics.filter((t) => t.fromCrm.includes(item.kind) && !(item.kind === 'property' && t.id === 'referrals'))
   const patch = (p: Partial<CommunityItem>) => setDraft((d) => (d ? { ...d, ...p } : d))
 
   const owner = crmSlots.ownerName?.(item) ?? item.client
@@ -614,7 +615,7 @@ function PublishModal({
     >
       <AnimatePresence mode="wait" initial={false}>
         {step === 'form' && (
-          <motion.div key="form" exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+          <motion.div key="form" className="publish-wrap" exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
             <div className="modal-body publish">
               <div className="publish-fields">
                 <div className="field">

@@ -269,3 +269,32 @@ a.kan-published:hover {
   width: 100%;
   justify-content: flex-start;
 }
+
+/* prompt 81: the publish window. Its head and its two buttons stay in place, and only the form between them scrolls, so
+   "טקסט ההודעה" and "אישור ופרסום" are reached on a low screen too */
+.modal:has(.publish-wrap) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal:has(.publish-wrap) > * {
+  flex: none;
+}
+.modal > .publish-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.publish-wrap > .publish {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.publish-wrap > .modal-foot {
+  flex: none;
+  padding-top: 14px;
+  padding-bottom: 18px;
+  border-top: 1px solid var(--line);
+}

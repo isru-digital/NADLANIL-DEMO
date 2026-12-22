@@ -114,7 +114,7 @@ function ProfileMenu({ open, onClose, name, picture, role, onEdit }: { open: boo
             </i>
             <span>
               <b>עריכת פרופיל</b>
-              <small>שם, תמונה, טלפון ואזור עבודה</small>
+              <small>שם, אפיון, תמונה, רקע, טלפון ואזור עבודה</small>
             </span>
             <ArrowLeft className="pfm-go" aria-hidden />
           </button>

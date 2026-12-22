@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { CURRENT_BROKER_ID } from '../config'
 import { brokerById, brokerPhone, brokers, formatPriceShort } from '../data/demo'
+import { assignedCities, cityLocked } from '../config/cityAccess'
 import { clientActions } from './clients'
 import type { Client } from './clients'
 
@@ -336,7 +337,7 @@ export const referralActions = {
   /** "מעוניין, בוא נדבר": the chat opens with the ready message in its box. Nothing of the client is shown */
   interested(id: string) {
     const r = find(id)
-    if (!r || r.dir !== 'in' || r.status !== 'pending') return
+    if (!r || r.dir !== 'in' || r.status !== 'pending' || outOfMyCities(r)) return
     patch(id, { status: 'talking', msgs: r.msgs ?? [] })
     openChat(id)
   },
@@ -386,14 +387,20 @@ export const referralActions = {
   },
 }
 
+/** prompt 81: an offer to me, not answered yet, for a city I do not work in. It is not shown and cannot be taken */
+const outOfMyCities = (r: Referral) => r.dir === 'in' && r.status === 'pending' && cityLocked(r.city)
+
+/** The referrals this broker may see: everything they sent (to any city), and what came to them in their own cities */
 export function useReferrals() {
-  return useSyncExternalStore(
+  const all = useSyncExternalStore(
     (cb) => {
       listeners.add(cb)
       return () => listeners.delete(cb)
     },
     () => list,
   )
+  const mine = assignedCities().join('|')
+  return useMemo(() => all.filter((r) => !outOfMyCities(r)), [all, mine]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export const agoText = (at: number) => {

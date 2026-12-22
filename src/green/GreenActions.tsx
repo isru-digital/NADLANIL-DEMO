@@ -1,7 +1,7 @@
 import { searchDeal } from '../config/deal'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, ClipboardPaste, FileText, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ClipboardPaste, FileText, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
 import { brokerById, formatPriceShort, propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem } from '../data/demo'
@@ -64,6 +64,9 @@ const fromAd = (ad: Yad2Ad, text: string): Draft => {
     notes: adNotes(ad),
   }
 }
+/** prompt 81: "למלא ממודעה שפרסמתי ב-NadlanUP" is off the form. true brings the line back; its screen is still here */
+const FROM_MY_POST: boolean = false
+
 /**
  * Prompt 32: the neighbourhood and the street of a pasted message, from the lists of the city the message itself
  * named (never the form's default city). They are filled only into fields that are still empty, and only while the
@@ -415,7 +418,11 @@ export default function GreenActions() {
           ) : mineOpen ? (
             <MyPostPicker posts={myPostsForCard(items, crm)} onPick={fillFromPost} onBack={() => setMineOpen(false)} />
           ) : pasting ? (
-            <div className="ga-paste">
+            <div className="ga-paste" data-panel="whatsapp">
+              {/* prompt 81: the way back to the form's first choices; what was pasted is not lost */}
+              <button type="button" className="ga-back" onClick={() => setPasting(false)} data-act="wa-back">
+                <ArrowRight aria-hidden /> אחורה
+              </button>
               <label className="field">
                 <span className="field-label">הודעה שהועתקה מוואטסאפ</span>
                 <textarea className="textarea" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="מדביקים כאן את ההודעה" />
@@ -444,15 +451,17 @@ export default function GreenActions() {
           ) : (
             <div className="ga-fill-from">
               <button type="button" className="ga-from-wa" onClick={() => setAdOpen(true)} data-act="from-yad2">
-                <FileText /> למלא ממודעה שפרסמתי ביד2
+                <FileText /> העתקת קישור מודעה מיד 2
               </button>
               <button type="button" className="ga-from-wa" onClick={() => setPasting(true)}>
                 <ClipboardPaste /> למלא מהודעת וואטסאפ
               </button>
               {/* prompt 64: from a property I already put up in the community */}
-              <button type="button" className="ga-from-wa ga-from-mine" onClick={() => setMineOpen(true)} data-act="from-nadlanup">
-                <Home /> למלא ממודעה שפרסמתי ב-NadlanUP
-              </button>
+              {FROM_MY_POST && (
+                <button type="button" className="ga-from-wa ga-from-mine" onClick={() => setMineOpen(true)} data-act="from-nadlanup">
+                  <Home /> למלא ממודעה שפרסמתי ב-NadlanUP
+                </button>
+              )}
             </div>
           )}
           {fromPost && (

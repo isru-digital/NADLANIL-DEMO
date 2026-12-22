@@ -1,0 +1,115 @@
+/* Prompt 81: "צ'אטים", the list of a messenger */
+.crm-chats {
+  display: grid;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.crm-chats li + li {
+  border-top: 1px solid var(--line);
+}
+.chr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 16px;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease;
+}
+.chr:hover {
+  background: rgb(var(--w) / 0.05);
+}
+.chr:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.chr > .avatar,
+.chr > svg {
+  flex: none;
+}
+.chr > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+.chr-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.chr-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.chr-top b {
+  font-size: 17px;
+  color: var(--text);
+}
+.chr-top time {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.chr-about,
+.chr-last {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chr-about {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-lo2);
+}
+html[data-mode='night'] .chr-about {
+  color: var(--gold-hi3);
+}
+.chr-last {
+  font-size: 15px;
+  color: var(--text-dim);
+}
+.chr-note {
+  margin: 12px 4px 0;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.cr-none {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 760px;
+  padding: 44px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  text-align: center;
+}
+.cr-none > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--gold);
+}
+.cr-none b {
+  font-size: 19px;
+}
+.cr-none p {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chr {
+    transition: none;
+  }
+}

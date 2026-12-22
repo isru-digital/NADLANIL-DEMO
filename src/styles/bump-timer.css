@@ -5,7 +5,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-width: 0;
+  flex: none;
   white-space: nowrap;
 }
 .bump-clock svg {
@@ -36,9 +36,18 @@ html[data-mode='night'] .bump-clock-time {
 }
 
 /* ------------------------------------------------------------ in the CRM card, beside "פורסם בקהילה" */
+/* prompt 81: the words and the time are never cut. When the two do not fit side by side, the button takes a row */
+.kan-actions:has(.cr-bump) {
+  flex-wrap: wrap;
+}
+.ci-bump {
+  flex: none;
+  max-width: 100%;
+  white-space: nowrap;
+}
 .kan-actions .cr-bump {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 1 0 auto;
+  justify-content: center;
   min-height: 44px;
   padding-inline: 12px;
   font-size: 13px;

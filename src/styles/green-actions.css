@@ -753,3 +753,32 @@ html[data-mode='night'] .ga-photo-err {
   display: block;
   margin-top: -2px;
 }
+
+/* prompt 81: "אחורה" at the top of "למלא מהודעת וואטסאפ" */
+.ga-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ga-back:hover {
+  background: rgb(var(--w) / 0.06);
+}
+.ga-back:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ga-back svg {
+  width: 17px;
+  height: 17px;
+}

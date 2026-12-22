@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Lock, MapPin, Map as MapIcon, PenLine, Search, X } from 'lucide-react'
-import { clearMatch, findNames, hasMap, loadPlaces, loadStreetHoods, samePlace } from '../config/places'
+import { clearMatch, findNames, hasMap, loadPlaces, loadStreetHoods, nameKey, samePlace } from '../config/places'
 import type { CityPlaces } from '../config/places'
 import { HoodMap } from './HoodMap'
 import '../styles/places.css'
@@ -85,7 +85,18 @@ export function PlacePicker({
   useEffect(() => setTyped(''), [kind])
 
   // prompt 71: the drawn neighbourhoods of a property's street, when the map knows them
-  const hoodsOf = (street: string) => (!many && streets && streetHoods.city === cities[0] ? streetHoods.of[street] ?? [] : [])
+  // prompt 81: also when the street was written by hand in another spelling ("רח' הרצל" is "הרצל")
+  const byKey = useMemo(() => new Map(Object.entries(streetHoods.of).map(([s, h]) => [nameKey(s), h])), [streetHoods])
+  const hoodsOf = (street: string) => (!many && streets && streetHoods.city === cities[0] ? streetHoods.of[street] ?? byKey.get(nameKey(street)) ?? [] : [])
+  // prompt 81: a street that was already there when the map's answer came (a pasted message, a draft, a quick hand)
+  // fills an empty neighbourhood too. A neighbourhood the broker took off afterwards is not put back
+  const street1 = many ? '' : value.streets[0] ?? ''
+  useEffect(() => {
+    const its = street1 && !value.hoods.length ? hoodsOf(street1) : []
+    if (its.length !== 1) return
+    onChange({ streets: [street1], hoods: its, manual: value.manual })
+    setFilled({ street: street1, hood: its[0] })
+  }, [streetHoods, street1]) // eslint-disable-line react-hooks/exhaustive-deps
   const near = value.streets[0] ? hoodsOf(value.streets[0]) : []
   // the street runs through several, and none of them is picked yet: only those are offered
   const offerNear = near.length > 1 && !near.includes(value.hoods[0] ?? '')
@@ -154,6 +165,14 @@ export function PlacePicker({
     // spelling of it stays as it was typed ("להחליף לשם האחיד" offers the list's name, as before)
     const known = kind === 'street' && !many && streets ? all.street.find((x) => x === n) : undefined
     if (known) return toggle(known)
+    const its = kind === 'street' ? hoodsOf(n) : []
+    if (its.length === 1) {
+      // the street stays as it was typed, and its neighbourhood is filled in
+      onChange({ streets: [n], hoods: its, manual: [n] })
+      setFilled(its[0] === value.hoods[0] ? null : { street: n, hood: its[0] })
+      setTyped('')
+      return
+    }
     set(kind, many ? [...list, n] : [n], n)
     setTyped('')
     nextToStreet()
@@ -245,17 +264,23 @@ export function PlacePicker({
               onChange={(e) => setTyped(e.target.value)}
               // inside a form (the sign-up page) Enter must not send the form
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-              placeholder={kind === 'street' ? 'מקלידים שם של רחוב' : 'מקלידים שם של שכונה'}
+              placeholder={kind === 'street' ? (street1 ? 'להחלפה, מקלידים רחוב אחר' : 'מקלידים שם של רחוב') : 'מקלידים שם של שכונה'}
               aria-label={kind === 'street' ? 'חיפוש רחוב' : 'חיפוש שכונה'}
               autoComplete="off"
               enterKeyHint="search"
               data-f={`${kind}-search`}
             />
           </label>
+          {/* prompt 81: a property stands in one street: another one takes its place, and is never added to it */}
+          {!many && streets && kind === 'street' && street1 && (
+            <p className="pl-one" data-msg="one-street">
+              לנכס יש רחוב אחד. בחירה ברחוב אחר מחליפה אותו.
+            </p>
+          )}
           {/* prompt 71: the street filled the neighbourhood in, and says so */}
           {filled && filled.street === value.streets[0] && filled.hood === value.hoods[0] && (
             <p className="pl-filled" role="status" data-msg="hood-filled">
-              <Check aria-hidden /> השכונה מולאה לפי הרחוב: <b>{filled.hood}</b>
+              <Check aria-hidden /> השכונה מולאה לפי הרחוב: <b>{filled.hood}</b>. אפשר לתקן.
             </p>
           )}
           {/* prompt 71: a street that runs through several neighbourhoods offers only those, before anything is typed */}

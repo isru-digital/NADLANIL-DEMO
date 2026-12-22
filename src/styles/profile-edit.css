@@ -125,6 +125,7 @@ html[data-mode='night'] .pfe-pill:not(.is-quiet) {
 .pfe-field > legend {
   margin-bottom: 7px;
 }
+.pfe-field > legend i,
 .pfe-field > span i {
   margin-inline-start: 6px;
   font-style: normal;

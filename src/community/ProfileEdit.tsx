@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
-import { Camera, Check, Images, Lock, Smartphone, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Camera, Check, ImagePlus, Images, Lock, Smartphone, Trash2, ZoomIn, ZoomOut } from 'lucide-react'
 import { cities as knownCities } from '../data/demo'
 import { useStore } from '../store'
-import { saveOwnProfile, signedIn } from '../auth/session'
+import { TAGLINE_MAX, saveOwnProfile, signedIn } from '../auth/session'
 import { initials } from '../config/initials'
 import { Modal } from '../components/ui'
 import { PlacePicker } from '../components/PlacePicker'
 import { CityFind } from '../components/CityFind'
+import { CoverArt } from '../components/ProfileCover'
+import type { CoverKind } from '../components/ProfileCover'
+import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
 import '../styles/profile-edit.css'
 
 /**
@@ -26,7 +29,7 @@ export default function ProfileEdit({ open, onClose }: { open: boolean; onClose:
   )
 }
 
-type Errors = Partial<Record<'name' | 'phone' | 'cities' | 'photo' | 'save', string>>
+type Errors = Partial<Record<'name' | 'tagline' | 'phone' | 'cities' | 'photo' | 'cover' | 'save', string>>
 /** the line of neighbourhoods as it is kept, back into names: "כפר גנים, אם המושבות" */
 const splitHoods = (s: string) =>
   (s ?? '')
@@ -38,7 +41,7 @@ const OUT = 320
 
 function Form({ onClose }: { onClose: () => void }) {
   const me = signedIn!
-  const { toast, builder, setBuilder } = useStore()
+  const { toast, builder, setBuilder, myCities, setMyCities } = useStore()
   const [name, setName] = useState(me.name)
   const [phone, setPhone] = useState(me.phone)
   const [cities, setCities] = useState<string[]>(me.cities)
@@ -47,6 +50,25 @@ function Form({ onClose }: { onClose: () => void }) {
   const areas = hoods.join(', ')
   const [photo, setPhoto] = useState(me.photo)
   const [raw, setRaw] = useState<string | null>(null)
+  // prompt 81: the line under the name, and the strip behind the picture
+  const [tagline, setTagline] = useState(me.tagline ?? '')
+  const [cover, setCover] = useState(me.cover ?? '')
+  const [coverKind, setCoverKind] = useState<CoverKind>(me.coverKind ?? 'photo')
+  const [coverBusy, setCoverBusy] = useState(false)
+  const coverFile = useRef<HTMLInputElement>(null)
+  const pickCover = async (file?: File) => {
+    if (!file) return
+    const bad = !file.type.startsWith('image/') ? 'הקובץ הזה הוא לא תמונה. בוחרים JPG או PNG.' : file.size > MAX_BYTES ? `התמונה כבדה מדי. המקסימום הוא ${MAX_MB} מגה.` : undefined
+    setErrors((e) => ({ ...e, cover: bad, save: undefined }))
+    if (bad) return
+    setCoverBusy(true)
+    try {
+      setCover(await shrinkPhoto(file))
+    } catch {
+      setErrors((e) => ({ ...e, cover: 'לא הצלחנו לפתוח את התמונה הזאת. אפשר לנסות תמונה אחרת.' }))
+    }
+    setCoverBusy(false)
+  }
   const [errors, setErrors] = useState<Errors>({})
   const form = useRef<HTMLFormElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
@@ -77,15 +99,21 @@ function Form({ onClose }: { onClose: () => void }) {
     // a broker signed up with a phone and a city; one of the staff works in no city and may leave both empty
     if (digits.length ? digits.length < 9 : me.isBroker) bad.phone = 'מספר הטלפון קצר מדי. למשל: 050-1234567'
     if (me.isBroker && list.length === 0) bad.cities = 'בוחרים לפחות עיר אחת.'
+    // the line is seen by everyone: no phone number in it
+    if (tagline.replace(/[\s-]/g, '').match(/\d{7,}/)) bad.tagline = 'לא כותבים כאן מספר טלפון.'
     setErrors(bad)
-    const first = (['name', 'phone', 'cities'] as const).find((f) => bad[f])
+    const first = (['name', 'tagline', 'phone', 'cities'] as const).find((f) => bad[f])
     if (first) return form.current?.querySelector<HTMLElement>(`[data-f="${first}"]`)?.focus()
 
     const before = me.name
+    const had = [...me.cities]
     const next = name.trim()
-    if (!saveOwnProfile({ name: next, phone: phone.trim(), cities: list, areas: areas.trim(), photo })) {
+    if (!saveOwnProfile({ name: next, phone: phone.trim(), cities: list, areas: areas.trim(), photo, tagline: tagline.trim(), cover, coverKind })) {
       return setErrors({ save: 'לא הצלחנו לשמור בדפדפן הזה. אפשר לנסות שוב בלי התמונה.' })
     }
+    // prompt 81: a city that was just added is opened at once, also when the feed is narrowed to some of the cities
+    const added = list.filter((c) => !had.includes(c))
+    if (added.length && myCities.length) setMyCities([...myCities, ...added.filter((c) => !myCities.includes(c))])
     // the personal page's draft follows the name, as long as its own name was not typed by hand
     if (builder.name === before && next !== before) setBuilder({ name: next })
     toast('הפרופיל נשמר')
@@ -119,6 +147,8 @@ function Form({ onClose }: { onClose: () => void }) {
   return (
     <form ref={form} className="modal-body pfe" onSubmit={save} noValidate data-profile-edit>
       {/* ------------------------------------------------------------ the picture */}
+      <div className="pfe-top">
+      <CoverArt cover={cover} kind={coverKind} />
       <div className="pfe-photo">
         <button type="button" className="pfe-face" onClick={() => gallery.current?.click()} aria-label={photo ? 'החלפת תמונת הפרופיל' : 'העלאת תמונת פרופיל'} data-act="photo">
           <img src={photo || initials(shown)} alt="" width={112} height={112} data-photo={photo ? 'own' : 'initials'} />
@@ -144,12 +174,55 @@ function Form({ onClose }: { onClose: () => void }) {
         <input ref={camera} type="file" accept="image/*" capture="user" hidden onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ''))} data-f="photo-camera" />
         {err('photo')}
       </div>
+      </div>
+
+      {/* prompt 81: the strip behind the picture: the person's own background or logo, or back to the green */}
+      <fieldset className="pfe-field pfe-cover-set">
+        <legend>
+          תמונת רקע או לוגו <i>לא חובה</i>
+        </legend>
+        <div className="pfe-photo-acts">
+          <button type="button" className="pfe-pill" onClick={() => coverFile.current?.click()} disabled={coverBusy} data-act="cover-pick">
+            <ImagePlus aria-hidden /> {coverBusy ? 'טוענים...' : cover ? 'החלפה' : 'העלאת תמונה או לוגו'}
+          </button>
+          {cover && (
+            <button type="button" className="pfe-pill is-quiet" onClick={() => setCover('')} data-act="cover-remove">
+              <Trash2 aria-hidden /> חזרה לרקע הירוק
+            </button>
+          )}
+        </div>
+        {cover && (
+          <div className="pfe-seg" role="radiogroup" aria-label="איך להציג">
+            <button type="button" role="radio" aria-checked={coverKind === 'photo'} onClick={() => setCoverKind('photo')} data-cover-kind="photo">
+              תמונת רקע
+            </button>
+            <button type="button" role="radio" aria-checked={coverKind === 'logo'} onClick={() => setCoverKind('logo')} data-cover-kind="logo">
+              לוגו
+            </button>
+          </div>
+        )}
+        <input ref={coverFile} type="file" accept="image/*" hidden onChange={(e) => (void pickCover(e.target.files?.[0]), (e.target.value = ''))} data-f="cover-file" />
+        {err('cover') ?? <small>{cover ? 'רקע ממלא את כל הפס. לוגו מוצג בשלמותו.' : 'מופיע מאחורי תמונת הפרופיל. בלי תמונה נשאר הרקע הירוק.'}</small>}
+      </fieldset>
 
       {/* ------------------------------------------------------------ the details */}
       <label className="pfe-field">
         <span>שם תצוגה או כינוי</span>
         <input className="input" data-f="name" value={name} onChange={(e) => (mended('name'), setName(e.target.value))} readOnly={me.nameLocked} aria-readonly={me.nameLocked} maxLength={40} autoComplete="name" aria-invalid={!!errors.name} />
         {err('name') ?? (me.nameLocked ? <small data-name-locked>השם המלא מגיע מרשם המתווכים, ואי אפשר לשנות אותו כאן.</small> : <small>כך השם שלך יופיע בפיד, בפוסטים ובתגובות.</small>)}
+      </label>
+
+      {/* prompt 81: the line under the name, in the person's own words */}
+      <label className="pfe-field">
+        <span>
+          שורת אפיון <i>לא חובה</i>
+        </span>
+        <input className="input" data-f="tagline" value={tagline} onChange={(e) => (mended('tagline'), setTagline(e.target.value))} maxLength={TAGLINE_MAX} autoComplete="off" placeholder={me.role} aria-invalid={!!errors.tagline} />
+        {err('tagline') ?? (
+          <small>
+            מופיעה מתחת לשם. בלי טקסט יופיע "{me.role}". <span className="num">{tagline.length}/{TAGLINE_MAX}</span>
+          </small>
+        )}
       </label>
 
       <label className="pfe-field">

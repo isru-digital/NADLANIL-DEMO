@@ -1,0 +1,201 @@
+/* Prompt 81: "היסטוריית פרסומים" of the CRM and "בדוק היסטוריית הקפצות" of a property */
+.hs {
+  display: grid;
+  gap: 14px;
+}
+.hs-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease;
+}
+.hs-open:hover,
+.ph-bar:hover,
+.ph-row:hover {
+  background: rgb(var(--w) / 0.05);
+}
+.hs-open:focus-visible,
+.ph-bar:focus-visible,
+.ph-row:focus-visible,
+.hs-tabs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.hs-open svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold-lo2);
+}
+html[data-mode='night'] .hs-open svg {
+  color: var(--gold-hi3);
+}
+.hs-sum {
+  margin: 0;
+  color: var(--text-dim);
+}
+.hs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.hs-table th {
+  padding: 0 6px 8px;
+  text-align: start;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.hs-table td {
+  padding: 12px 6px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.hs-table td.num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hs-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.hs-st svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+.hs-st.is-ok {
+  color: var(--gold-lo2);
+}
+html[data-mode='night'] .hs-st.is-ok {
+  color: var(--gold-hi3);
+}
+.hs-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 10px;
+  text-align: center;
+}
+.hs-empty > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--gold);
+}
+.hs-empty p {
+  margin: 0;
+  color: var(--text-dim);
+}
+.ph-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ph-bar > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ph-bar b {
+  font-size: 16px;
+}
+.ph-bar small {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.ph-bar svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+.ph-bar .ph-bar-ico {
+  width: 22px;
+  height: 22px;
+  color: var(--gold);
+}
+.hs-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgb(var(--w) / 0.06);
+}
+.hs-tabs button {
+  min-height: 44px;
+  border-radius: 11px;
+  color: var(--text-dim);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hs-tabs button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.ph-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ph-list li + li {
+  border-top: 1px solid var(--line);
+}
+.ph-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  border-radius: 10px;
+  color: var(--text);
+}
+.ph-row > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+.ph-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ph-text b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15.5px;
+}
+.ph-text small {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}

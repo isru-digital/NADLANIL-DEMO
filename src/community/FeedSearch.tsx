@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Check, MapPin, Search, X } from 'lucide-react'
+import { Check, Lock, MapPin, Search, X } from 'lucide-react'
+import { cityLocked } from '../config/cityAccess'
+import { CityLockNote } from '../components/CityLockNote'
 import { topicById } from '../config/topics'
 import { brokerById } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
@@ -27,6 +29,9 @@ export default function FeedSearch({
   found,
   onPick,
   onApply,
+  everywhere = 'כל הארץ',
+  lockedCity = '',
+  onProfile,
 }: {
   open: boolean
   onClose: () => void
@@ -42,6 +47,10 @@ export default function FeedSearch({
   found: CommunityItem[]
   onPick: (it: CommunityItem) => void
   onApply: () => void
+  /** prompt 81: "כל הארץ", or "כל הערים שלי" for a broker with cities of their own; the locked city that was tapped */
+  everywhere?: string
+  lockedCity?: string
+  onProfile?: () => void
 }) {
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -94,19 +103,21 @@ export default function FeedSearch({
           </h3>
           <div className="fsr-chips" data-cities>
             <button type="button" className="fsr-chip" aria-pressed={mine.length === 0} onClick={onClearCities} data-city="">
-              כל הארץ
+              {everywhere}
             </button>
             {cities.map((c) => {
               const on = mine.includes(c)
+              const locked = cityLocked(c)
               return (
-                <button key={c} type="button" className="fsr-chip" role="checkbox" aria-checked={on} aria-pressed={on} onClick={() => onCity(c)} data-city={c}>
-                  {on && <Check aria-hidden />}
+                <button key={c} type="button" className={`fsr-chip${locked ? ' is-locked' : ''}`} role="checkbox" aria-checked={on} aria-pressed={on} aria-disabled={locked || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => onCity(c)} data-city={c} data-locked={locked || undefined}>
+                  {locked ? <Lock aria-hidden /> : on && <Check aria-hidden />}
                   {c}
                   <b className="num">{countIn(c)}</b>
                 </button>
               )
             })}
           </div>
+          {lockedCity && <CityLockNote city={lockedCity} onEdit={onProfile} />}
         </section>
 
         {/* what is found */}

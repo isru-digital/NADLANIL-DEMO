@@ -292,7 +292,7 @@ for (const [dev, vp] of [
     check(`${t}: the screen opens with what the person has now`, f.title === 'עריכת פרופיל' && f.name === p.was && f.phone === p.phone && f.areas === p.areas && same(f.cities, p.cities) && f.photo === 'initials' && f.src.startsWith('data:image/svg'), f)
     check(
       `${t}: a picture, a name, a phone, cities, neighbourhoods (optional), and one "שמירה" that is always in reach`,
-      f.labels.join(' | ') === 'שם תצוגה או כינוי | טלפון | ערים שעובדים בהן | שכונות עבודה לא חובה' && f.saves === 1 && f.saveInView && f.small.length === 0 && f.wide <= 1 && !f.dashes,
+      f.labels.join(' | ') === 'תמונת רקע או לוגו לא חובה | שם תצוגה או כינוי | שורת אפיון לא חובה | טלפון | ערים שעובדים בהן | שכונות עבודה לא חובה' && f.saves === 1 && f.saveInView && f.small.length === 0 && f.wide <= 1 && !f.dashes,
       f,
     )
     check(`${t}: it says the phone is not shown in the feed, and that the details stay on this device for now`, f.privacy === 'לא מוצג לאחרים בפיד.' && f.note === 'בינתיים הפרטים נשמרים במכשיר הזה בלבד.', { p: f.privacy, n: f.note })

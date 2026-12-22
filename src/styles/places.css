@@ -775,3 +775,10 @@ div.hm-stage.hm-wait {
     animation: none;
   }
 }
+
+/* prompt 81: a property has one street */
+.pl-one {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-dim);
+}

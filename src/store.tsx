@@ -57,6 +57,14 @@ export type ToastAction = { label: string; run: () => void }
 
 const STORAGE_KEY = 'brokers-demo-state-v5'
 
+/** prompt 81: a post that was just lifted keeps the lift in its history (by hand, or by a new price) */
+const keepBump = (before: CommunityItem, after: CommunityItem, why: 'hand' | 'price'): CommunityItem => {
+  if (!after.bumpedAt || after.bumpedAt === before.bumpedAt) return after
+  // a lift from before the history was kept is known by its moment alone
+  const was = before.bumps ?? (before.bumpedAt ? [{ at: before.bumpedAt, why: before.priceUpdatedAt === before.bumpedAt ? ('price' as const) : ('hand' as const) }] : [])
+  return { ...after, bumps: [...was, { at: after.bumpedAt, why }].slice(-60) }
+}
+
 const initial = (): State => ({
   liked: {},
   items: seedItems,
@@ -258,11 +266,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       bumpItem: (id: string) =>
         setState((s) => ({
           ...s,
-          items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID && canBump(it) ? { ...it, bumpedAt: Date.now() } : it)),
+          items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID && canBump(it) ? keepBump(it, { ...it, bumpedAt: Date.now() }, 'hand') : it)),
         })),
       editItem: (id: string, patch: Partial<CommunityItem>) => {
         edited.current = true
-        setState((s) => ({ ...s, items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID ? { ...it, ...patch } : it)) }))
+        setState((s) => ({ ...s, items: s.items.map((it) => (it.id === id && it.authorId === CURRENT_BROKER_ID ? keepBump(it, { ...it, ...patch }, 'price') : it)) }))
       },
       linkPost: (postId: string, cardId: string) =>
         setState((s) => {
@@ -301,7 +309,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState((s) => ({
           ...s,
           crm: s.crm.map((it) => (it.id === id ? { ...it, ...patch } : it)),
-          items: onPost ? s.items.map((p) => (p.sourceId === id && p.authorId === CURRENT_BROKER_ID ? onPost(p) : p)) : s.items,
+          items: onPost ? s.items.map((p) => (p.sourceId === id && p.authorId === CURRENT_BROKER_ID ? keepBump(p, onPost(p), 'price') : p)) : s.items,
         }))
       },
       removeCrm: (id: string) =>

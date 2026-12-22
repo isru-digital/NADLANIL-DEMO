@@ -6,7 +6,7 @@ import './auth/profile'
 import { ROOM_NAME } from './config/labNames'
 import './styles/global.css'
 import { Route } from 'react-router-dom'
-import { BadgeCheck, Building2 } from 'lucide-react'
+import { BadgeCheck, Building2, MessageCircle } from 'lucide-react'
 import { start } from './bootstrap'
 import { dayNight } from './config/dayNight'
 import DayNightSwitch, { DayNightCompact } from './components/DayNightSwitch'
@@ -14,7 +14,7 @@ import { PLATFORM_NAME } from './config'
 import { COMMUNITY_HOME, COMMUNITY_JOIN } from './config/community'
 import CommunityHome from './community/CommunityHome'
 import GuestJoin from './community/GuestJoin'
-import { AppIndex, DemoFoot, OfficeOnly, ShellBrand, UpgradePost, useCommunityNav, useQuietShell } from './community/CommunityShell'
+import { AppIndex, CHATS_PATH, DemoFoot, OfficeOnly, ShellBrand, UpgradePost, useCommunityNav, useQuietShell } from './community/CommunityShell'
 import HomeGreen from './pages/HomeGreen'
 import AgentArea from './agent/AgentArea'
 import AgentPage from './agent/AgentPage'
@@ -42,6 +42,8 @@ import { agentActions } from './agent/useAgent'
 import { registerActions, registerCommunity, registerCrm, registerLab, registerNames, registerNav, registerReset, registerShell } from './config/navExtras'
 import ClientsTable from './crm/ClientsTable'
 import PropertyPage from './community/PropertyPage'
+import ChatsRoom from './community/ChatsRoom'
+import { PublishHistory } from './crm/PublishHistory'
 import SignUp from './auth/SignUp'
 import EarlySignup, { EARLY_PATH } from './community/EarlySignup'
 import Privacy from './pages/Privacy'
@@ -81,6 +83,7 @@ startApp()
 
 // "הסוכן שלנו" and joining the office exist only in the green look
 // what only the office gives: its own area, and "הסוכן שלנו" (part of the office)
+registerNav({ to: CHATS_PATH, label: "צ'אטים", icon: MessageCircle })
 registerNav({ to: '/app/office', label: 'המשרד שלי', short: 'המשרד', icon: Building2 })
 registerNav({ to: '/app/agent', label: 'הסוכן שלנו', short: 'הסוכן', icon: BadgeCheck })
 // the office member's verified mark next to names, and first place in a match
@@ -125,7 +128,15 @@ registerCrm({ flatProperties: true })
 // prompt 54: every card one size, with its picture or the logo, and "עריכה" and delete at its foot
 registerCrm({ Frame: CardFrame, Tools: CardTools, Bump: CardBump })
 // prompt 61: "רישום פעילות" in the CRM, on the zone's one store of records, and the last records with the way to the report
-registerCrm({ Top: RecentActivity })
+// prompt 81: with "היסטוריית פרסומים" above it: what is in the community, since when, and what is not
+registerCrm({
+  Top: () => (
+    <>
+      <PublishHistory />
+      <RecentActivity />
+    </>
+  ),
+})
 // the top bar (the view switch with the wallet or the quota), the office member's mark, and the lab in three layers
 registerShell({ bar: MemberBar, badge: MemberBadge, lab: TieredLab })
 // the community under its own name: its name at the top for a community member, no dashboard and two locked lines
@@ -178,6 +189,7 @@ start(<HomeGreen />, {
       <Route path="office" element={<OfficeHub />} />
       <Route path="office/:id" element={<OfficeScreen />} />
       <Route path="property/:id" element={<PropertyPage />} />
+      <Route path="chats" element={<ChatsRoom />} />
     </>
   ),
   routes: (
