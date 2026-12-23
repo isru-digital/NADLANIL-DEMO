@@ -14,6 +14,7 @@
  */
 import { readBrokerCities } from './cities.js'
 import { createShare } from './shares.js'
+import { sendChatPush, sendCommentPush } from './push.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -386,7 +387,8 @@ async function listComments(env, id, me) {
 }
 
 async function addComment(env, request, id, me, tools) {
-  if (!(await livePost(env, id))) return json({ error: GONE }, 404)
+  const post = await livePost(env, id)
+  if (!post) return json({ error: GONE }, 404)
   const body = await bodyOf(request)
   if (!body) return json({ error: BAD }, 400)
   const text = readOne(words(1000, 1), body.body, 'body')
@@ -395,6 +397,9 @@ async function addComment(env, request, id, me, tools) {
   const commentId = newId()
   await env.DB.prepare('INSERT INTO community_comments (id, post_id, member_id, body, created_at) VALUES (?, ?, ?, ?, ?)').bind(commentId, id, me, text.value, Date.now()).run()
   const row = await env.DB.prepare(`${COMMENT_SELECT} WHERE c.id = ?`).bind(commentId).first()
+  // prompt 89: a notice to the post's writer (never to whoever comments on a post of their own). It runs after the
+  // answer went out, and whatever happens to it the comment is already written
+  if (post.member_id !== me) tools.later?.(sendCommentPush(env, post.member_id, me, id))
   return json({ ok: true, comment: commentView(row, me) }, 201)
 }
 
@@ -499,6 +504,8 @@ async function sendMessage(env, request, id, me, tools) {
     env.DB.prepare('INSERT INTO community_messages (id, chat_id, sender_id, body, created_at) VALUES (?, ?, ?, ?, ?)').bind(message.id, chat.id, me, message.body, now),
     env.DB.prepare('UPDATE community_chats SET last_message_at = ? WHERE id = ?').bind(now, chat.id),
   ])
+  // prompt 89: a notice to the other broker of the chat, never to the one who wrote. After the answer, and never in its way
+  tools.later?.(sendChatPush(env, chat.member_a_id === me ? chat.member_b_id : chat.member_a_id, me))
   return json({ ok: true, message: messageView(message, me) }, 201)
 }
 

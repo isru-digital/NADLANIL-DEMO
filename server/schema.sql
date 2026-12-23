@@ -307,3 +307,20 @@ CREATE TABLE IF NOT EXISTS community_property_shares (
 );
 CREATE INDEX IF NOT EXISTS community_property_shares_own ON community_property_shares (sharer_member_id, post_id, expires_at);
 CREATE INDEX IF NOT EXISTS community_property_shares_post ON community_property_shares (post_id);
+
+-- notices on the phone's own screen (migrations/0007_push_notifications.sql): one row for each device a broker turned
+-- notices on in. Tied to a broker by member_id; nothing to do with "leads".
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id               TEXT PRIMARY KEY,
+  member_id        TEXT NOT NULL,               -- members.id: whoever is signed in on that device now
+  endpoint         TEXT NOT NULL UNIQUE,        -- https://... of the browser's own push service only
+  p256dh           TEXT NOT NULL,               -- the device's public key, base64url (65 bytes)
+  auth             TEXT NOT NULL,               -- the device's secret, base64url (16 bytes)
+  notify_chat      INTEGER NOT NULL DEFAULT 1,  -- "הודעה חדשה בצ'אט"
+  notify_match     INTEGER NOT NULL DEFAULT 1,  -- "התאמה חדשה"
+  notify_comment   INTEGER NOT NULL DEFAULT 1,  -- "תגובה על פוסט שלי"
+  user_agent_short TEXT NOT NULL DEFAULT '',    -- "iPhone Safari": the kind of device, never the whole line
+  created_at       INTEGER NOT NULL,
+  updated_at       INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_member ON push_subscriptions (member_id, updated_at);

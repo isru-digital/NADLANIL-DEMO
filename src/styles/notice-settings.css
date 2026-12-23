@@ -1,0 +1,244 @@
+/* prompt 89: "התראות" in "החשבון שלי". Day and night, a phone of 390px and a computer of 1440px. */
+.ntf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.ntf-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 18px 0;
+  color: var(--text-dim);
+}
+.ntf-wait svg,
+.ntf-spin {
+  width: 20px;
+  height: 20px;
+  animation: ntf-spin 0.9s linear infinite;
+}
+@keyframes ntf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ntf-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ntf-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.ntf-card h3 svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  color: var(--gold);
+}
+.ntf-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.ntf .ntf-quiet {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.ntf-main,
+.ntf-off {
+  justify-content: center;
+  min-height: 50px;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.ntf-off {
+  margin-top: 2px;
+}
+.ntf-ok {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 11%, transparent);
+  font-weight: 700;
+}
+.ntf-ok svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  color: var(--gold);
+}
+
+/* the three switches */
+.ntf-list {
+  display: grid;
+  margin: 0;
+  padding: 2px 14px;
+  list-style: none;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.ntf-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+}
+.ntf-list li + li {
+  border-top: 1px solid var(--line);
+}
+.ntf-list li > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  color: var(--gold);
+}
+.ntf-list li > i svg {
+  width: 18px;
+  height: 18px;
+}
+.ntf-list li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.ntf-list b {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.ntf-list small {
+  font-size: 13.5px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.ntf-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  /* the place to press is 44px high, whatever the drawing's own height */
+  margin-block: 6px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  cursor: pointer;
+  transition: background 0.2s ease-out, border-color 0.2s ease-out;
+  touch-action: manipulation;
+}
+.ntf-switch::before {
+  content: '';
+  position: absolute;
+  inset: -7px -4px;
+}
+.ntf-switch > span {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: inset-inline-start 0.2s ease-out;
+}
+.ntf-switch[aria-checked='true'] {
+  border-color: #0c7d43;
+  background: #0c7d43;
+}
+.ntf-switch[aria-checked='true'] > span {
+  inset-inline-start: 23px;
+}
+.ntf-switch:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* the steps for an iPhone */
+.ntf-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ntf;
+}
+.ntf-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.45;
+  counter-increment: ntf;
+}
+.ntf-steps li > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  color: var(--gold);
+}
+.ntf-steps li > i svg {
+  width: 20px;
+  height: 20px;
+}
+.ntf-steps li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ntf-steps li > span::before {
+  content: counter(ntf) '. ';
+  font-weight: 700;
+}
+.ntf-plain {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 22px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.ntf-said {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.ntf-said:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ntf-wait svg,
+  .ntf-spin {
+    animation: none;
+  }
+  .ntf-switch,
+  .ntf-switch > span {
+    transition: none;
+  }
+}

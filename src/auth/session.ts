@@ -240,7 +240,8 @@ export const sessionActions = {
     // whoever leaves the account is a visitor: no name at all, not the example user's
     set(DEMO, null)
     tab.set(false)
-    if (s) await call('/api/logout', { method: 'POST', token: s.token }).catch(() => null)
+    // prompt 89: the notices of this device go with the account, so whoever signs in here next gets nothing of it
+    if (s) await call('/api/logout', { method: 'POST', token: s.token, body: { push_endpoint: await leaveDevice() } }).catch(() => null)
     go(to)
   },
   startDemo() {
@@ -278,6 +279,26 @@ export const pending = {
 }
 
 export type Reply<T> = { ok: boolean; status: number; data: T & { error?: string; code?: string; fields?: Record<string, string> } }
+
+/**
+ * Sign-out: the browser forgets its registration for notices, and its address is handed to the server so the row
+ * goes too. Never waits more than a moment, and never stands in the way of leaving.
+ */
+function leaveDevice(): Promise<string | null> {
+  const work = (async () => {
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL)
+      const sub = await reg?.pushManager?.getSubscription()
+      if (!sub) return null
+      const endpoint = sub.endpoint
+      await sub.unsubscribe().catch(() => false)
+      return endpoint
+    } catch {
+      return null
+    }
+  })()
+  return Promise.race([work, new Promise<null>((r) => setTimeout(() => r(null), 1500))])
+}
 
 /** One call to the server. A failure to reach it comes back as status 0, never as an exception. */
 export async function call<T = Record<string, unknown>>(path: string, opts: { method?: string; body?: unknown; token?: string } = {}): Promise<Reply<T>> {

@@ -21,3 +21,9 @@ SHARE_URL = "https://api.nadlanup.co.il"
 # the Gmail box the e-mails are sent from, and the name shown next to it
 MAIL_FROM = "nadlanup.office@gmail.com"
 MAIL_NAME = "NadlanUP"
+# prompt 89: notices on the phone (Web Push). No key is written here yet. The PRIVATE key is never in this file and
+# never in git: it is a secret of the Worker only (wrangler secret put VAPID_PRIVATE_KEY). The public key is the
+# line VAPID_PUBLIC_KEY below. With no private key nothing is sent and nothing fails.
+VAPID_SUBJECT = "mailto:nadlanup.office@gmail.com"
+# the PUBLIC half only: it is what every browser is handed in order to register
+VAPID_PUBLIC_KEY = "BIQTXtG02RJ6St7HvbhifsEM8GFv-ja289wnNfAXreXBwGFXb5M3OIGk9n98wjj3FnLvwuSf7n8DnZGZDqbtDqc"

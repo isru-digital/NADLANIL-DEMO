@@ -5,11 +5,11 @@
    2. The built files under assets/ carry their content's hash in the name, so they never change: kept after the first
       load, which makes opening the app from the home screen faster.
    The icons are kept from the first visit too, so the offline page can show one.
-   3. Ready for the next stages: shows a notice that the server sends (push), and a tap on it opens the right screen.
-      Nothing sends notices yet; the server part is stage 3.
+   3. Shows a notice that the server sends (push, prompt 89), and a tap on it opens the right screen of this site.
+      A notice can only lead to a path inside the site: never to another address.
    It never touches requests to other addresses (the server's API, fonts), and never anything but GET. */
 
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `app-shell-${VERSION}`
 const BUILT = 'app-built'
 const BASE = new URL('./', self.location).pathname
@@ -80,7 +80,13 @@ function trim(c) {
   return c.keys().then((keys) => Promise.all(keys.slice(0, Math.max(0, keys.length - KEEP)).map((k) => c.delete(k))))
 }
 
-/* ------------------------------------------------------------------ notices (sent by the server from stage 3) */
+/* ------------------------------------------------------------------ notices (sent by the server, prompt 89) */
+// where a notice may lead: a path inside this site, as the server writes it ("app/community?item=..."). No scheme, no
+// host, no slash at the start: whatever else arrives, the feed opens.
+const FEED = 'app/community'
+const innerPath = (v) => (typeof v === 'string' && v.length <= 200 && /^app\/[A-Za-z0-9/_-]*(\?[A-Za-z0-9=&_%-]*)?$/.test(v) && !v.includes('//') ? v : FEED)
+const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '')
+
 self.addEventListener('push', (event) => {
   let data = {}
   try {
@@ -88,25 +94,25 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = data.title || 'מתווכים לעסקאות'
+  if (!data || typeof data !== 'object') data = {}
+  const title = text(data.title, 80) || 'מתווכים לעסקאות'
   event.waitUntil(
     self.registration.showNotification(title, {
-      body: data.body || '',
+      body: text(data.body, 140),
       icon: `${BASE}icons/app-192.png`,
       badge: `${BASE}icons/app-96.png`,
       dir: 'rtl',
       lang: 'he',
-      tag: data.tag,
-      data: { url: data.url || `${BASE}app/community` },
+      tag: text(data.tag, 60) || undefined,
+      data: { url: innerPath(data.url) },
     }),
   )
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL(event.notification.data?.url || BASE, self.location.origin)
-  // only screens of this site open from a notice
-  const url = target.origin === self.location.origin && target.pathname.startsWith(BASE) ? target.href : new URL(BASE, self.location.origin).href
+  // only screens of this site open from a notice: the path is checked again here, and stands on the site's own address
+  const url = new URL(innerPath(event.notification.data?.url), self.location.origin + BASE).href
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const open = wins.find((w) => new URL(w.url).pathname.startsWith(BASE))

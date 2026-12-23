@@ -5,6 +5,7 @@ import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin } from './waitlist.js'
 import { community } from './community.js'
 import { publicShare, sharePage } from './shares.js'
+import { dropDevice, pushApi } from './push.js'
 import { readBrokerCities } from './cities.js'
 
 /**
@@ -572,7 +573,7 @@ async function admin(env, request, origin, path, s) {
 
 // ---------------------------------------------------------------- the door
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname.replace(/\/+$/, '') || '/'
     const origin = url.origin
@@ -582,6 +583,12 @@ export default {
     const withCors = (res) => {
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
       return res
+    }
+
+    // work that goes on after the answer left (a notice to a phone): it never holds the answer and never fails it
+    const later = (work) => {
+      const quiet = Promise.resolve(work).catch(() => null)
+      if (ctx?.waitUntil) ctx.waitUntil(quiet)
     }
 
     try {
@@ -667,6 +674,11 @@ export default {
       }
       if (path === '/api/logout' && request.method === 'POST') {
         if (s) await env.DB.prepare('DELETE FROM sessions WHERE hash = ?').bind(s.hash).run()
+        // prompt 89: the notices of this device go with the session, so the next one to sign in here gets nothing of it
+        if (s?.member) {
+          const b = await request.json().catch(() => null)
+          if (typeof b?.push_endpoint === 'string') await dropDevice(env, s.member.id, b.push_endpoint).catch(() => 0)
+        }
         return withCors(json({ ok: true }))
       }
       if (path.startsWith('/api/crm/')) {
@@ -674,10 +686,12 @@ export default {
         if (!s?.member) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, s ? 403 : 401))
         return withCors(await crm(env, request, path, s.member))
       }
+      // prompt 89: notices on the phone (push.js). The public key is for everybody; the rest is for a signed-in broker
+      if (path.startsWith('/api/push/')) return withCors(await pushApi(env, request, path, s, { allowed }))
       if (path.startsWith('/api/community/')) {
         // the community itself: signed-in brokers; staff may only take a post or a comment down (community.js)
         if (!s) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, 401))
-        return withCors(await community(env, request, path, s, { allowed }))
+        return withCors(await community(env, request, path, s, { allowed, later }))
       }
       if (path.startsWith('/api/admin/')) {
         // brokers' details are for staff only

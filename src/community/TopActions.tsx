@@ -12,6 +12,7 @@ import { demo, session, sessionActions, signedIn } from '../auth/session'
 import { LOGIN_PATH } from '../auth/SignInPrompt'
 import { Avatar, Modal } from '../components/ui'
 import ProfileEdit from './ProfileEdit'
+import NoticeSettings from '../pwa/NoticeSettings'
 import '../styles/top-actions.css'
 
 /**
@@ -81,6 +82,8 @@ export default function TopActions() {
 function ProfileMenu({ open, onClose, name, picture, role, onEdit }: { open: boolean; onClose: () => void; name: string; picture: string; role: string; onEdit: () => void }) {
   const { isOffice } = useMember()
   const { mode, byHand } = useDayNight()
+  // prompt 89: notices on the phone, for a signed-in broker only (never the example user of a presentation)
+  const [notices, setNotices] = useState(false)
   const look: { id: 'day' | 'night' | 'auto'; label: string; icon: typeof Sun; on: boolean; set: () => void }[] = [
     { id: 'day', label: 'בהיר', icon: Sun, on: byHand && mode === 'day', set: () => dayNight.set('day') },
     { id: 'night', label: 'כהה', icon: Moon, on: byHand && mode === 'night', set: () => dayNight.set('night') },
@@ -116,6 +119,19 @@ function ProfileMenu({ open, onClose, name, picture, role, onEdit }: { open: boo
             <span>
               <b>עריכת פרופיל</b>
               <small>שם, אפיון, תמונה, רקע, טלפון ואזור עבודה</small>
+            </span>
+            <ArrowLeft className="pfm-go" aria-hidden />
+          </button>
+        )}
+
+        {signedIn?.isBroker && (
+          <button type="button" className="pfm-row" onClick={() => setNotices(true)} aria-haspopup="dialog" data-act="open-notice-settings">
+            <i aria-hidden>
+              <Bell />
+            </i>
+            <span>
+              <b>התראות</b>
+              <small>הודעה חדשה, תגובה על פוסט והתאמה חדשה</small>
             </span>
             <ArrowLeft className="pfm-go" aria-hidden />
           </button>
@@ -192,6 +208,7 @@ function ProfileMenu({ open, onClose, name, picture, role, onEdit }: { open: boo
           </button>
         )}
       </div>
+      {signedIn?.isBroker && <NoticeSettings open={notices} onClose={() => setNotices(false)} />}
     </Modal>
   )
 }
