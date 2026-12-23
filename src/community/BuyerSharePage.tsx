@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Building2, CarFront, Check, HardHat, Home, ImageOff, Layers, LoaderCircle, Lock, MapPin, Phone, RotateCw, Ruler, SearchX, WifiOff } from 'lucide-react'
+import { Building2, CarFront, Check, HardHat, Home, ImageOff, Layers, LoaderCircle, Lock, MapPin, Moon, Phone, RotateCw, Ruler, SearchX, Sun, WifiOff } from 'lucide-react'
 import { call } from '../auth/session'
 import { PLATFORM_NAME } from '../config'
+import { dayNight, useDayNight } from '../config/dayNight'
 import { initials } from '../config/initials'
 import { Avatar } from '../components/ui'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
@@ -10,6 +11,18 @@ import { addressLine } from './place'
 import { headline, priceLine, sizeLine, waTo, type SharedProperty, type Sharer } from './shareText'
 import '../styles/public-property.css'
 import '../styles/buyer-share.css'
+
+/** light or dark, one tap: in the page's top line, where it covers nothing (prompt 91) */
+function ModeButton() {
+  const { mode } = useDayNight()
+  const night = mode === 'night'
+  return (
+    <button type="button" className="bsp-mode" onClick={() => dayNight.set(night ? 'day' : 'night')} aria-label={night ? 'מעבר לתצוגה בהירה' : 'מעבר לתצוגה כהה'} aria-pressed={night} data-act="mode">
+      {night ? <Moon aria-hidden /> : <Sun aria-hidden />}
+      <span>{night ? 'כהה' : 'בהיר'}</span>
+    </button>
+  )
+}
 
 type Answer = { property: SharedProperty; sharer: Sharer }
 type View = { at: 'loading' } | { at: 'gone' } | { at: 'failed'; why: string } | ({ at: 'ready' } & Answer)
@@ -57,6 +70,7 @@ export default function BuyerSharePage() {
         <span className="bsp-brand" dir="ltr">
           {PLATFORM_NAME}
         </span>
+        <ModeButton />
       </header>
       {view.at === 'loading' && (
         <main className="bsp-main is-narrow" role="status">

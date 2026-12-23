@@ -40,7 +40,8 @@ export default function DayNightSwitch() {
     }
   }, [])
 
-  if (/^\/(b|f|agent|o)\//.test(pathname)) return null
+  // prompt 91: the page a buyer opens (/p/s/:token) carries its own small switch in its top line; the float covered its details on a phone
+  if (/^\/(b|f|agent|o)\//.test(pathname) || pathname.startsWith('/p/s/')) return null
   return (
     <nav className={`dn${pathname.startsWith('/app') ? ' on-app' : ''}`} aria-label="תצוגת יום או לילה">
       <button type="button" data-mode="day" aria-pressed={mode === 'day'} onClick={() => dayNight.set('day')}>

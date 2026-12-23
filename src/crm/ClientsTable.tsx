@@ -11,6 +11,7 @@ import { FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
 import { useMember } from '../config/member'
 import { nameSlots } from '../config/navExtras'
 import { useStore } from '../store'
+import { session } from '../auth/session'
 import { Avatar, Modal } from '../components/ui'
 import { NoteField } from './NoteField'
 import { TYPES, clientActions, dateText, dateValue, daysFrom, lastText, matchLabel, matchesFor, sideOf, typeOf, useClients, yad2Demo } from './clients'
@@ -157,10 +158,12 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
             {isOffice && <option value="rating">דירוג גבוה</option>}
           </select>
         </label>
-        <button className="btn btn-ghost ct-pull" data-act="yad2" onClick={() => setPulling(true)}>
-          <Download />
-          משוך נכסים מיד 2
-        </button>
+        {YAD2_DEMO && (
+          <button className="btn btn-ghost ct-pull" data-act="yad2" onClick={() => setPulling(true)}>
+            <Download />
+            משוך נכסים מיד 2
+          </button>
+        )}
       </div>
 
       <div className="ct-types" role="group" aria-label="סינון לפי סוג, אפשר לבחור כמה">
@@ -404,9 +407,11 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
         }}
       />
       <Yad2
-        open={pulling}
+        open={pulling && YAD2_DEMO}
         onClose={closePull}
         onTake={(ids) => {
+          // never for a signed-in account: its properties are real, kept on the server and given a public page
+          if (!YAD2_DEMO) return setPulling(false)
           yad2Demo
             .filter((y) => ids.includes(y.id))
             .forEach((y, i) =>
@@ -914,6 +919,14 @@ function SearchSummary({ cl }: { cl: Client }) {
     </div>
   )
 }
+
+/**
+ * Prompt 91: "משוך נכסים מיד 2" is a simulation that makes invented properties. A signed-in account keeps its CRM on
+ * the server, where every property gets a public page (/p/:id), so the simulation is only for a visitor and for a
+ * presentation on a device where nobody is signed in. The session is read from the device before the first screen
+ * is drawn (not after a call to the server), so the button never shows for a moment and then goes.
+ */
+const YAD2_DEMO = !session
 
 /** The pull from Yad2 is a simulation: a few demo properties appear, and the broker marks which ones to take in. */
 function Yad2({ open, onClose, onTake }: { open: boolean; onClose: () => void; onTake: (ids: string[]) => void }) {

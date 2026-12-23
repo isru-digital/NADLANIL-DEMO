@@ -181,9 +181,49 @@ html[data-mode='night'] .btn.ci-buyer-share svg {
 
 /* ---------------------------------------------------------------- the buyer's page */
 .bsp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   max-width: 1040px;
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top)) 18px 10px;
+  padding: calc(12px + env(safe-area-inset-top)) 18px 8px;
+}
+/* prompt 91: light or dark, in the top line of the page (the floating switch covered the details on a phone) */
+.bsp-mode {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.2s ease-out, transform 0.15s ease-out;
+}
+.bsp-mode svg {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
+.bsp-mode:active {
+  transform: scale(0.96);
+}
+.bsp-mode:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bsp-mode {
+    transition: none;
+  }
 }
 .bsp-brand {
   display: inline-block;
