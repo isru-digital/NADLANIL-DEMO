@@ -1,0 +1,170 @@
+/* Prompt 88: a broker works in up to three cities. The count next to the title, the picked cities as tags with an X,
+   and the line under the field once three are picked. The colours are the page's own tokens, by day and by night. */
+.cm-count {
+  margin-inline-start: 6px;
+  font-style: normal;
+  font-family: var(--font-body, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cm-count.is-full {
+  color: var(--pl-blue-ink, #1f5fcf);
+}
+html[data-mode='night'] .cm-count.is-full {
+  color: #9dbdfa;
+}
+
+/* the picked cities: a tag each, with an X of a full finger's size */
+.cm-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.cm-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline-start: 14px;
+  border-radius: 99px;
+  border: 1.5px solid #1f5fcf;
+  background: rgb(31 95 207 / 0.09);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+html[data-mode='night'] .cm-tag {
+  border-color: #6f9df2;
+  background: rgb(96 150 245 / 0.16);
+}
+.cm-tag > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cm-tag button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-block: -1.5px;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.16s ease;
+}
+.cm-tag button:hover {
+  background: rgb(31 95 207 / 0.14);
+}
+.cm-tag button:focus-visible {
+  outline: 2px solid #1f5fcf;
+  outline-offset: -3px;
+}
+.cm-tag svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+
+/* the line under the field: calm, not an error */
+.cm-live:empty {
+  display: none;
+}
+.cm-note {
+  margin: 10px 0 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border-inline-start: 3px solid #1f5fcf;
+  background: rgb(31 95 207 / 0.08);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+html[data-mode='night'] .cm-note {
+  border-inline-start-color: #6f9df2;
+  background: rgb(96 150 245 / 0.14);
+}
+.cm-note.is-nudged {
+  animation: cm-nudge 0.32s ease-out;
+}
+@keyframes cm-nudge {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-5px);
+  }
+  65% {
+    transform: translateX(4px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-note.is-nudged {
+    animation: none;
+  }
+}
+
+/* a city that cannot be added now: dimmed, with a dashed edge, and still reachable by the keyboard */
+:is(.pfe-chip, .au-cities button, .cf-hit, .city-opt, .fsr-chip, .cc-opt).is-full,
+:is(.pfe-chip, .au-cities button, .cf-hit, .city-opt, .fsr-chip, .cc-opt)[aria-disabled='true'].is-full {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+:is(.pfe-chip, .au-cities button, .city-opt, .fsr-chip).is-full {
+  border: 1.5px dashed var(--line);
+  background: transparent;
+}
+
+/* on the dark page of the early sign-up */
+.ke .cm-count {
+  color: var(--ke-dim, rgb(255 255 255 / 0.72));
+}
+.ke .cm-count.is-full {
+  color: var(--ke-mint);
+}
+.ke .cm-note {
+  border-inline-start-color: var(--ke-mint);
+  background: rgb(159 240 201 / 0.1);
+  color: var(--ke-text);
+}
+
+/* "הערים שלי" of the feed: the count above the list */
+.city-count {
+  margin: 0 0 10px;
+}
+.city-count .cm-count {
+  margin-inline-start: 0;
+  font-size: 14px;
+}
+
+/* "הערים שלי" of the feed: the count above the list */
+.city-count {
+  margin: 0 0 10px;
+}
+.city-count .cm-count {
+  margin-inline-start: 0;
+  font-size: 14px;
+}
+
+/* "הערים שלי" of the feed: the count above the list */
+.city-count {
+  margin: 0 0 10px;
+}
+.city-count .cm-count {
+  margin-inline-start: 0;
+  font-size: 14px;
+}

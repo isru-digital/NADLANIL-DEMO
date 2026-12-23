@@ -9,6 +9,8 @@ import { live, loadFeed, saveProfile } from './live'
 import { Modal } from '../components/ui'
 import { PlacePicker } from '../components/PlacePicker'
 import { CityFind } from '../components/CityFind'
+import { CityCount, CityLimitNote, PickedCities, useCityNudge } from '../components/CityLimit'
+import { MAX_BROKER_CITIES, citiesOver, hasCity, hoodsWithoutCity, sameCities, sameCity, uniqueCities } from '../config/brokerCities'
 import { CoverArt } from '../components/ProfileCover'
 import type { CoverKind } from '../components/ProfileCover'
 import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
@@ -45,7 +47,10 @@ function Form({ onClose }: { onClose: () => void }) {
   const { toast, builder, setBuilder, myCities, setMyCities } = useStore()
   const [name, setName] = useState(me.name)
   const [phone, setPhone] = useState(me.phone)
-  const [cities, setCities] = useState<string[]>(me.cities)
+  // prompt 88: every city that is kept is shown, also when more than three were kept before the rule
+  const [cities, setCities] = useState<string[]>(() => uniqueCities(me.cities))
+  const [nudge, blocked] = useCityNudge()
+  const full = cities.length >= MAX_BROKER_CITIES
   // the neighbourhoods of work: kept as one line ("כפר גנים, אם המושבות"), picked from the cities' lists
   const [{ hoods, manual }, setPlaces] = useState<{ hoods: string[]; manual: string[] }>(() => ({ hoods: splitHoods(me.areas), manual: [] }))
   const areas = hoods.join(', ')
@@ -88,7 +93,13 @@ function Form({ onClose }: { onClose: () => void }) {
   const mended = (f: keyof Errors) => setErrors((e) => (e[f] || e.save ? { ...e, [f]: undefined, save: undefined } : e))
   const toggle = (c: string) => {
     mended('cities')
-    setCities((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))
+    const on = hasCity(cities, c)
+    // a fourth city is not added: the line under the field says why
+    if (!on && full) return blocked()
+    const next = on ? cities.filter((x) => !sameCity(x, c)) : [...cities, c]
+    setCities(next)
+    // the neighbourhoods that were the removed city's alone go with it
+    if (on) void hoodsWithoutCity(c, next, { hoods, manual }).then((left) => setPlaces((now) => ({ hoods: now.hoods.filter((h) => left.hoods.includes(h)), manual: now.manual.filter((m) => left.manual.includes(m)) })))
   }
 
   const [saving, setSaving] = useState(false)
@@ -96,12 +107,15 @@ function Form({ onClose }: { onClose: () => void }) {
     e.preventDefault()
     if (saving) return
     const list = cities
+    // the cities are sent, and held to three, only when they were changed here
+    const citiesChanged = !sameCities(list, me.cities)
     const digits = phone.replace(/\D/g, '')
     const bad: Errors = {}
     if (name.trim().length < 2) bad.name = 'כותבים שם של לפחות 2 אותיות.'
     // a broker signed up with a phone and a city; one of the staff works in no city and may leave both empty
     if (digits.length ? digits.length < 9 : me.isBroker) bad.phone = 'מספר הטלפון קצר מדי. למשל: 050-1234567'
     if (me.isBroker && list.length === 0) bad.cities = 'בוחרים לפחות עיר אחת.'
+    else if (citiesChanged && list.length > MAX_BROKER_CITIES) bad.cities = citiesOver(list.length)
     // the line is seen by everyone: no phone number in it
     if (tagline.replace(/[\s-]/g, '').match(/\d{7,}/)) bad.tagline = 'לא כותבים כאן מספר טלפון.'
     setErrors(bad)
@@ -115,7 +129,7 @@ function Form({ onClose }: { onClose: () => void }) {
     // either, and the reason is shown
     if (live) {
       setSaving(true)
-      const bad = await saveProfile({ name: me.nameLocked ? undefined : next, tagline: tagline.trim(), cities: list })
+      const bad = await saveProfile({ name: me.nameLocked ? undefined : next, tagline: tagline.trim(), cities: citiesChanged ? list : undefined })
       setSaving(false)
       if (bad) return setErrors({ save: `הפרופיל לא נשמר. ${bad}` })
     }
@@ -124,7 +138,11 @@ function Form({ onClose }: { onClose: () => void }) {
     }
     // prompt 81: a city that was just added is opened at once, also when the feed is narrowed to some of the cities
     const added = list.filter((c) => !had.includes(c))
-    if (added.length && myCities.length) setMyCities([...myCities, ...added.filter((c) => !myCities.includes(c))])
+    // prompt 88: a city that was taken off the profile leaves the feed's filter too, so it never points at a city that
+    // is locked now. With none of the filter's cities left, the feed is back to all of the broker's cities
+    const stays = myCities.filter((c) => hasCity(list, c))
+    const filter = stays.length ? [...stays, ...added.filter((c) => !stays.includes(c))] : []
+    if (filter.join('|') !== myCities.join('|')) setMyCities(filter)
     // the personal page's draft follows the name, as long as its own name was not typed by hand
     if (builder.name === before && next !== before) setBuilder({ name: next })
     if (live) void loadFeed(true)
@@ -248,19 +266,24 @@ function Form({ onClose }: { onClose: () => void }) {
       </label>
 
       <fieldset className="pfe-field">
-        <legend>ערים שעובדים בהן</legend>
+        <legend>
+          ערים שעובדים בהן <CityCount n={cities.length} />
+        </legend>
+        <PickedCities cities={cities} onRemove={toggle} />
         <div className="pfe-chips" role="group" aria-label="ערים">
-          {[...knownCities, ...cities.filter((c) => !knownCities.includes(c))].map((c, i) => {
-            const on = cities.includes(c)
+          {[...knownCities, ...cities.filter((c) => !hasCity(knownCities, c))].map((c, i) => {
+            const on = hasCity(cities, c)
+            const shut = full && !on
             return (
-              <button key={c} type="button" role="checkbox" aria-checked={on} className="pfe-chip" data-f={i === 0 ? 'cities' : undefined} data-city={c} onClick={() => toggle(c)}>
+              <button key={c} type="button" role="checkbox" aria-checked={on} aria-disabled={shut || undefined} className={`pfe-chip${shut ? ' is-full' : ''}`} data-f={i === 0 ? 'cities' : undefined} data-city={c} onClick={() => toggle(c)}>
                 {on && <Check aria-hidden />}
                 {c}
               </button>
             )
           })}
         </div>
-        <CityFind id="profile" many picked={cities} onPick={toggle} />
+        <CityFind id="profile" many picked={cities} onPick={toggle} full={full} onBlocked={blocked} />
+        <CityLimitNote n={cities.length} nudge={nudge} />
         {err('cities')}
       </fieldset>
 

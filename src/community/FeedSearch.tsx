@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Check, Lock, MapPin, Search, X } from 'lucide-react'
 import { cityLocked } from '../config/cityAccess'
+import { CityLimitNote } from '../components/CityLimit'
 import { CityLockNote } from '../components/CityLockNote'
 import { topicById } from '../config/topics'
 import { brokerById } from '../data/demo'
@@ -31,6 +32,7 @@ export default function FeedSearch({
   onApply,
   everywhere = 'כל הארץ',
   lockedCity = '',
+  limit,
   onProfile,
 }: {
   open: boolean
@@ -50,6 +52,8 @@ export default function FeedSearch({
   /** prompt 81: "כל הארץ", or "כל הערים שלי" for a broker with cities of their own; the locked city that was tapped */
   everywhere?: string
   lockedCity?: string
+  /** prompt 88: the cities are picked freely here (no city in a profile), three at most */
+  limit?: { full: boolean; nudge: number }
   onProfile?: () => void
 }) {
   const field = useRef<HTMLInputElement>(null)
@@ -108,8 +112,9 @@ export default function FeedSearch({
             {cities.map((c) => {
               const on = mine.includes(c)
               const locked = cityLocked(c)
+              const shut = !!limit?.full && !on
               return (
-                <button key={c} type="button" className={`fsr-chip${locked ? ' is-locked' : ''}`} role="checkbox" aria-checked={on} aria-pressed={on} aria-disabled={locked || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => onCity(c)} data-city={c} data-locked={locked || undefined}>
+                <button key={c} type="button" className={`fsr-chip${locked ? ' is-locked' : ''}${shut ? ' is-full' : ''}`} role="checkbox" aria-checked={on} aria-pressed={on} aria-disabled={locked || shut || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => onCity(c)} data-city={c} data-locked={locked || undefined}>
                   {locked ? <Lock aria-hidden /> : on && <Check aria-hidden />}
                   {c}
                   <b className="num">{countIn(c)}</b>
@@ -117,6 +122,7 @@ export default function FeedSearch({
               )
             })}
           </div>
+          {limit && <CityLimitNote n={mine.length} nudge={limit.nudge} />}
           {lockedCity && <CityLockNote city={lockedCity} onEdit={onProfile} />}
         </section>
 

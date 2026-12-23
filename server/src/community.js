@@ -12,6 +12,8 @@
  *    name, phone and notes, and the building's and the flat's number, have no way out of here.
  *  - a chat is read and written by its two brokers only; to anyone else it is closed (403).
  */
+import { readBrokerCities } from './cities.js'
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 const HOUR = 3600_000
@@ -65,6 +67,13 @@ const list = (items, max, min = 0) => (v) => {
   const all = [...new Set(v.map(line(max)).filter(Boolean))]
   return all.length < min ? no('חסר') : JSON.stringify(all)
 }
+/** prompt 88: the cities a broker works in: at least one, three at most, each once. A fourth is refused, never cut */
+const brokerCities = (v) => {
+  if (empty(v)) no('חסר')
+  const got = readBrokerCities(v)
+  if (got.error) no(got.error)
+  return got.cities.length ? JSON.stringify(got.cities) : no('חסר')
+}
 /** the address of a picture: https://... or a path of the site (/...). Never javascript:, data:, or another site by //. */
 const imageUrl = (v) => {
   if (empty(v) || v === '') return ''
@@ -100,7 +109,7 @@ const POST = {
 const PROFILE = {
   display_name: ['display_name', line(40, 2)],
   tagline: ['tagline', line(40)],
-  cities: ['cities_json', list(30, 40, 1)],
+  cities: ['cities_json', brokerCities],
 }
 
 /** Reads a request by a list. `all`: a new row, every field; else only what came. A key that is not on the list is refused. */

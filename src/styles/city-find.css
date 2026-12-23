@@ -6,6 +6,11 @@
   margin-top: 10px;
   min-width: 0;
 }
+/* prompt 88: one column, the whole width of the field. Another screen has a class of the same name with two columns
+   (crm-edit.css), which left this box at half the width and cut its own hint ("חיפוש עיר, כל הערים בישראל") */
+.cf[data-city-find] {
+  grid-template-columns: minmax(0, 1fr);
+}
 .cf-box {
   position: relative;
   display: block;

@@ -44,6 +44,8 @@ import { RENT_LADDER, SALE_LADDER, hasCoop } from '../config/coop'
 import { ShareBanner } from '../community/ShareBanner'
 import { hasPlaces, loadPlaces, nameKey } from '../config/places'
 import { assignedCities, cityLocked } from '../config/cityAccess'
+import { MAX_BROKER_CITIES } from '../config/brokerCities'
+import { CityCount, CityLimitNote, useCityNudge } from '../components/CityLimit'
 import { CityLockNote } from '../components/CityLockNote'
 import ProfileEdit from '../community/ProfileEdit'
 import { CoverArt } from '../components/ProfileCover'
@@ -273,8 +275,14 @@ export default function Community() {
    * with "הוספת עיר" takes the row's place. Adding a city puts the row back.
    */
   const [emptied, setEmptied] = useState(false)
+  // prompt 88: whoever has no city in a profile (the example user, a visitor) picks "הערים שלי" right here, three at
+  // most. A broker with cities in the profile only narrows them here, and adds a city in "עריכת פרופיל"
+  const [cityNudge, cityBlocked] = useCityNudge()
+  const freePick = !assigned.length
+  const cityFull = freePick && myCities.length >= MAX_BROKER_CITIES
   const toggleCity = (c: string) => {
     if (cityLocked(c)) return setLockedCity(c)
+    if (cityFull && !myCities.includes(c)) return cityBlocked()
     setLockedCity('')
     const next = myCities.includes(c) ? myCities.filter((x) => x !== c) : [...myCities, c]
     setEmptied(next.length === 0 && !assigned.length)
@@ -862,6 +870,7 @@ export default function Community() {
           mine={narrowed ? myCities : []}
           everywhere={everywhere}
           lockedCity={lockedCity}
+          limit={freePick ? { full: cityFull, nudge: cityNudge } : undefined}
           onProfile={signedIn ? toProfile : undefined}
           countIn={(c) => items.filter((it) => it.city === c).length}
           onCity={(c) => (assigned.length && !narrowed && !cityLocked(c) ? setMyCities([c]) : toggleCity(c))}
@@ -889,6 +898,11 @@ export default function Community() {
         <div className="modal-body">
           {/* typing narrows the list (22.11.2026), as in the picking of a street: the platform's cities are many, and
               on a phone a long list is a long scroll */}
+          {freePick && (
+            <p className="city-count" data-city-count-line>
+              <CityCount n={myCities.length} />
+            </p>
+          )}
           <label className="city-find">
             <Search aria-hidden />
             <span className="sr-only">חיפוש עיר</span>
@@ -911,8 +925,9 @@ export default function Community() {
             {cityHits.map((c) => {
               const on = myCities.includes(c)
               const locked = cityLocked(c)
+              const shut = cityFull && !on
               return (
-                <button key={c} className={`city-opt${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}`} role="checkbox" aria-checked={on} aria-disabled={locked || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => toggleCity(c)} data-city-opt={c} data-locked={locked || undefined}>
+                <button key={c} className={`city-opt${on ? ' is-on' : ''}${locked ? ' is-locked' : ''}${shut ? ' is-full' : ''}`} role="checkbox" aria-checked={on} aria-disabled={locked || shut || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => toggleCity(c)} data-city-opt={c} data-locked={locked || undefined}>
                   <span className="pick-check">{locked ? <Lock aria-hidden /> : on && <Check />}</span>
                   {c}
                   <b className="num">{items.filter((it) => it.city === c).length}</b>
@@ -920,6 +935,7 @@ export default function Community() {
               )
             })}
           </div>
+          {freePick && <CityLimitNote n={myCities.length} nudge={cityNudge} />}
           {lockedCity && <CityLockNote city={lockedCity} onEdit={signedIn ? toProfile : undefined} />}
           {cityHits.length === 0 && <p className="city-empty">לא נמצאה עיר בשם הזה. אפשר לנקות את החיפוש ולבחור מהרשימה.</p>}
         </div>

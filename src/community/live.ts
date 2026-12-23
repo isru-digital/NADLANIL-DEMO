@@ -727,11 +727,16 @@ function applyProfile(p: ApiProfile) {
   if (assignedCities().join('|') !== before && state.phase === 'ready') void loadFeed(true)
 }
 /** Saves the name, the line and the cities on the server. Gives back what went wrong, or ''. */
-export async function saveProfile(next: { name?: string; tagline: string; cities: string[] }): Promise<string> {
+export async function saveProfile(next: { name?: string; tagline: string; cities?: string[] }): Promise<string> {
   const body: Record<string, unknown> = { tagline: next.tagline }
   if (next.name !== undefined) body.display_name = next.name
-  if (next.cities.length) body.cities = next.cities
+  // prompt 88: the cities go only when the broker changed them, so whoever has more than three kept from before can
+  // still change a name or a line
+  if (next.cities?.length) body.cities = next.cities
   const r = await api<{ profile: ApiProfile }>('/profile', { method: 'PATCH', body })
+  // what the server says about the cities is said in its own words ("אפשר לבחור עד 3 ערים.")
+  const aboutCities = r.status === 400 ? (r.data.fields as Record<string, string> | undefined)?.cities : ''
+  if (aboutCities) return aboutCities
   if (!r.ok || !r.data.profile) return why(r)
   profileRead = true
   return ''

@@ -9,6 +9,8 @@
  * The licence number is looked up in the brokers' registry with the same lookup as the sign-up (index.js). When the
  * registry does not answer, the sign-up is still kept, as 'pending_check'.
  */
+import { readBrokerCities } from './cities.js'
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 const HOUR = 3600_000
@@ -26,7 +28,15 @@ export function israeliMobile(v) {
   return /^05\d{8}$/.test(d) ? d : ''
 }
 
-const cityList = (v) => [...new Set((Array.isArray(v) ? v : []).map((c) => str(c, 40)).filter((c) => c.length >= 2))].slice(0, 30)
+/**
+ * The cities of work: up to three, each once (prompt 88). A fourth is refused, never cut silently. Nothing sent is
+ * "no city", as before; a name of one letter is not a city, as before.
+ */
+const cityList = (v) => {
+  if (v === undefined || v === null) return { cities: [] }
+  const got = readBrokerCities(v)
+  return got.error ? got : { cities: got.cities.filter((c) => c.length >= 2) }
+}
 const listOf = (text) => {
   try {
     const v = JSON.parse(text)
@@ -54,14 +64,16 @@ export async function earlySignup(env, request, tools) {
     license_no: String(b.license_no ?? '').replace(/[\s-]/g, '').slice(0, 20),
     phone: israeliMobile(b.phone),
     email: str(b.email, 160).toLowerCase(),
-    cities: cityList(b.cities),
   }
+  const picked = cityList(b.cities)
+  s.cities = picked.cities ?? []
   const errors = {}
   if (s.full_name.length < 2) errors.full_name = 'צריך שם מלא.'
   if (!/^\d{4,10}$/.test(s.license_no)) errors.license_no = 'מספר רישיון תיווך הוא ספרות בלבד.'
   if (!s.phone) errors.phone = 'צריך מספר נייד ישראלי, למשל 050-1234567.'
   if (!isEmail(s.email)) errors.email = 'כתובת המייל לא נראית תקינה.'
-  if (!s.cities.length) errors.cities = 'בוחרים לפחות עיר אחת.'
+  if (picked.error) errors.cities = picked.error
+  else if (!s.cities.length) errors.cities = 'בוחרים לפחות עיר אחת.'
   if (b.consent_privacy !== true) errors.consent_privacy = 'צריך לאשר את מדיניות הפרטיות.'
   if (Object.keys(errors).length) return json({ error: 'חסרים פרטים.', fields: errors }, 400)
 

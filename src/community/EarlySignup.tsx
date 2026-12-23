@@ -8,6 +8,8 @@ import { call } from '../auth/session'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import CommunityBrand from './CommunityBrand'
 import CityCombo from './CityCombo'
+import { CityCount, CityLimitNote, useCityNudge } from '../components/CityLimit'
+import { MAX_BROKER_CITIES } from '../config/brokerCities'
 import '../styles/early.css'
 
 /**
@@ -44,6 +46,8 @@ export default function EarlySignup() {
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [cities, setCities] = useState<string[]>([])
+  // prompt 88: up to three cities of work
+  const [nudge, blocked] = useCityNudge()
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [busy, setBusy] = useState(false)
@@ -166,9 +170,10 @@ export default function EarlySignup() {
               </div>
               <div className="ke-field">
                 <label htmlFor="ke-cities">
-                  אזורי עבודה <small>אפשר לבחור כמה</small>
+                  אזורי עבודה <CityCount n={cities.length} />
                 </label>
-                <CityCombo id="ke-cities" picked={cities} onChange={setCities} invalid={!!errors.cities} describedBy={errors.cities ? 'ke-err-cities' : undefined} />
+                <CityCombo id="ke-cities" picked={cities} onChange={setCities} invalid={!!errors.cities} describedBy={errors.cities ? 'ke-err-cities' : undefined} max={MAX_BROKER_CITIES} onBlocked={blocked} />
+                <CityLimitNote n={cities.length} nudge={nudge} />
                 {err('cities')}
               </div>
 

@@ -5,6 +5,8 @@ import { ArrowLeft, BadgeCheck, Building2, Check, Info, LoaderCircle, Lock, Mail
 import { COMMUNITY_HOME, COMMUNITY_NAME } from '../config/community'
 import { cities as knownCities } from '../data/demo'
 import { CityFind } from '../components/CityFind'
+import { CityCount, CityLimitNote, PickedCities, useCityNudge } from '../components/CityLimit'
+import { MAX_BROKER_CITIES, hasCity, hoodsWithoutCity, sameCity } from '../config/brokerCities'
 import { PlacePicker } from '../components/PlacePicker'
 import CommunityBrand from '../community/CommunityBrand'
 import CommunityLine from '../community/CommunityLine'
@@ -122,7 +124,17 @@ export default function SignUp() {
     }
   }, [])
 
-  const toggle = (c: string) => setCities((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))
+  // prompt 88: up to three cities. A fourth is not added, and the line under the field says why
+  const [nudge, blocked] = useCityNudge()
+  const full = cities.length >= MAX_BROKER_CITIES
+  const toggle = (c: string) => {
+    const on = hasCity(cities, c)
+    if (!on && full) return blocked()
+    const next = on ? cities.filter((x) => !sameCity(x, c)) : [...cities, c]
+    setCities(next)
+    // the neighbourhoods that were the removed city's alone go with it
+    if (on) void hoodsWithoutCity(c, next, places).then((left) => setPlaces((now) => ({ hoods: now.hoods.filter((h) => left.hoods.includes(h)), manual: now.manual.filter((m) => left.manual.includes(m)) })))
+  }
 
   const check = (): Partial<Record<Fields, string>> => {
     const e: Partial<Record<Fields, string>> = {}
@@ -348,20 +360,23 @@ export default function SignUp() {
 
             <fieldset className="au-field">
               <legend>
-                ערים שאתם עובדים בהן <b aria-hidden>*</b>
+                ערים שאתם עובדים בהן <b aria-hidden>*</b> <CityCount n={cities.length} />
               </legend>
+              <PickedCities cities={cities} onRemove={toggle} />
               <div className="au-cities" role="group" aria-label="ערים">
-                {[...knownCities, ...cities.filter((c) => !knownCities.includes(c))].map((c, i) => {
-                  const on = cities.includes(c)
+                {[...knownCities, ...cities.filter((c) => !hasCity(knownCities, c))].map((c, i) => {
+                  const on = hasCity(cities, c)
+                  const shut = full && !on
                   return (
-                    <button key={c} type="button" role="checkbox" aria-checked={on} className={on ? 'is-on' : ''} data-f={i === 0 ? 'cities' : undefined} data-city={c} onClick={() => toggle(c)}>
+                    <button key={c} type="button" role="checkbox" aria-checked={on} aria-disabled={shut || undefined} className={`${on ? 'is-on' : ''}${shut ? ' is-full' : ''}`} data-f={i === 0 ? 'cities' : undefined} data-city={c} onClick={() => toggle(c)}>
                       {on ? <Check /> : <Plus />}
                       {c}
                     </button>
                   )
                 })}
               </div>
-              <CityFind id="signup" many picked={cities} onPick={toggle} />
+              <CityFind id="signup" many picked={cities} onPick={toggle} full={full} onBlocked={blocked} />
+              <CityLimitNote n={cities.length} nudge={nudge} />
               {err('cities')}
             </fieldset>
 

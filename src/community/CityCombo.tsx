@@ -1,13 +1,17 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { ALL_CITIES, findCities } from '../config/cities'
+import { hasCity, sameCity } from '../config/brokerCities'
 
 /**
  * A classic drop-down of the cities and local councils of Israel, with a search, for picking a few (prompt 78).
  * A press on the field opens the whole list; a typed letter shows the names that start with it first, then the names
  * that hold it. Each picked city becomes a tag with an X. Arrows, Enter, Escape and Backspace work as expected.
+ * Prompt 88: with `max` cities picked no further one is added. The others are dimmed, and a press or Enter on one of
+ * them calls `onBlocked`; a picked city can always be taken off.
  */
-export default function CityCombo({ id, picked, onChange, invalid, describedBy }: { id: string; picked: string[]; onChange: (next: string[]) => void; invalid?: boolean; describedBy?: string }) {
+export default function CityCombo({ id, picked, onChange, invalid, describedBy, max = Infinity, onBlocked }: { id: string; picked: string[]; onChange: (next: string[]) => void; invalid?: boolean; describedBy?: string; max?: number; onBlocked?: () => void }) {
+  const full = picked.length >= max
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const [at, setAt] = useState(0)
@@ -40,7 +44,9 @@ export default function CityCombo({ id, picked, onChange, invalid, describedBy }
   }, [at, open])
 
   const toggle = (city: string) => {
-    onChange(picked.includes(city) ? picked.filter((c) => c !== city) : [...picked, city])
+    const on = hasCity(picked, city)
+    if (!on && full) return onBlocked?.()
+    onChange(on ? picked.filter((c) => !sameCity(c, city)) : [...picked, city])
     setTyped('')
     input.current?.focus()
   }
@@ -81,7 +87,7 @@ export default function CityCombo({ id, picked, onChange, invalid, describedBy }
             spellCheck={false}
             enterKeyHint="search"
             value={typed}
-            placeholder={picked.length ? 'עוד עיר...' : 'בחרו עיר או הקלידו לחיפוש'}
+            placeholder={full ? 'נבחרו 3 ערים' : picked.length ? 'עוד עיר...' : 'בחרו עיר או הקלידו לחיפוש'}
             onFocus={() => setOpen(true)}
             onChange={(e) => (setTyped(e.target.value), setOpen(true))}
             onKeyDown={(e) => {
@@ -102,9 +108,10 @@ export default function CityCombo({ id, picked, onChange, invalid, describedBy }
       {open && (
         <ul ref={list} id={listId} className="cc-list" role="listbox" aria-multiselectable="true" aria-label="ערים ויישובים" data-city-list>
           {hits.map((c, i) => {
-            const on = picked.includes(c)
+            const on = hasCity(picked, c)
+            const shut = full && !on
             return (
-              <li key={c} id={`${listId}-${i}`} role="option" aria-selected={on} className={`cc-opt${i === at ? ' is-at' : ''}`} data-i={i} data-city={c} onPointerMove={() => setAt(i)} onClick={() => toggle(c)}>
+              <li key={c} id={`${listId}-${i}`} role="option" aria-selected={on} aria-disabled={shut || undefined} className={`cc-opt${i === at ? ' is-at' : ''}${shut ? ' is-full' : ''}`} data-i={i} data-city={c} onPointerMove={() => setAt(i)} onClick={() => toggle(c)}>
                 <span>{c}</span>
                 {on && <Check aria-hidden />}
               </li>

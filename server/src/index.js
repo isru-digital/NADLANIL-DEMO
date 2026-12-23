@@ -4,6 +4,7 @@ import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin } from './waitlist.js'
 import { community } from './community.js'
+import { readBrokerCities } from './cities.js'
 
 /**
  * The community's sign-up, for real: a broker asks to join, an approver says yes or no from an e-mail (or from the
@@ -253,9 +254,12 @@ async function register(env, request, origin) {
     license: str(b.license, 20),
     work: b.work === 'office' ? 'office' : b.work === 'solo' ? 'solo' : '',
     office_name: str(b.office_name, 80),
-    cities: Array.isArray(b.cities) ? b.cities.map((c) => str(c, 40)).filter(Boolean).slice(0, 30) : [],
+    cities: [],
     areas: str(b.areas, 300),
   }
+  // prompt 88: up to three cities, each once. A fourth is refused, never cut silently; nothing sent is "no city", as before
+  const picked = b.cities === undefined || b.cities === null ? { cities: [] } : readBrokerCities(b.cities)
+  m.cities = picked.cities ?? []
   // every field is required
   const errors = {}
   if (m.name.length < 2) errors.name = 'צריך שם מלא.'
@@ -264,7 +268,8 @@ async function register(env, request, origin) {
   if (!/^\d{4,10}$/.test(m.license.replace(/[\s-]/g, ''))) errors.license = 'מספר רישיון תיווך הוא ספרות בלבד.'
   if (!m.work) errors.work = 'בוחרים: במשרד או עצמאי.'
   if (m.work === 'office' && m.office_name.length < 2) errors.office_name = 'מה שם המשרד?'
-  if (m.cities.length === 0) errors.cities = 'בוחרים לפחות עיר אחת.'
+  if (picked.error) errors.cities = picked.error
+  else if (m.cities.length === 0) errors.cities = 'בוחרים לפחות עיר אחת.'
   // the neighbourhoods are optional (Itzik 18.11.2026); at least one city stays required, above
   if (Object.keys(errors).length) return json({ error: 'חסרים פרטים.', fields: errors }, 400)
   if (m.work === 'solo') m.office_name = ''
