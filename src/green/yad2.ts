@@ -1,4 +1,9 @@
 import { extraWords, knownCities } from './whatsapp'
+// prompt 92: the one routine that checks a link of Yad2, the very file the server runs (nothing in it opens the link)
+import { cleanUnseen, readYad2Link } from '../../server/src/yad2link.js'
+
+export { cleanUnseen, readYad2Link }
+export type { Yad2Link } from '../../server/src/yad2link.js'
 
 /**
  * "ממודעה ביד2" (Itzik 18.11.2026, after the check of what Yad2 allows): a broker copies the text of an ad they
@@ -30,6 +35,9 @@ export type Yad2Ad = {
   /** what was left out on purpose, to say so to the broker */
   hadPhone: boolean
   hadLink: boolean
+  /** prompt 92: the phone numbers that were taken out of the text, as they were written. They are not in `about`;
+      the import keeps the first one on the broker's private card only when the broker presses to keep it */
+  phones: string[]
 }
 
 const PHONE = /(?:\+972[-\s]?|0)(?:[2-9]|5\d|7\d)[-\s]?\d{3}[-\s]?\d{4}/g
@@ -83,11 +91,38 @@ function after(lines: string[], label: RegExp): string {
   return ''
 }
 
-export function parseYad2(raw: string): Yad2Ad {
+/** the longest text of an ad that is read (prompt 92) */
+export const AD_MAX = 10_000
+
+/**
+ * Prompt 92: what was pasted into one box, apart. A share from WhatsApp or from a phone brings the ad's words and
+ * its link together: the first link of Yad2 is the link, and everything else is the text.
+ */
+export function splitPaste(raw: string): { link: string; text: string } {
+  const clean = cleanUnseen(raw)
+  let link = ''
+  const text = clean.replace(LINK, (hit) => {
+    const one = hit.replace(/[.,;:!?)\]}'"]+$/, '')
+    if (!link && /yad2\.co\.il/i.test(one)) {
+      link = one
+      return ' '
+    }
+    return hit
+  })
+  return { link, text: link ? text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : clean }
+}
+
+/** "9,138 ₪ למ"ר": only when both the price and the size are above zero */
+export const pricePerSqm = (price: number | null | undefined, sqm: number | null | undefined): number | null => (price && sqm && price > 0 && sqm > 0 ? Math.round(price / sqm) : null)
+
+export function parseYad2(input: string): Yad2Ad {
+  // prompt 92: the marks of direction and the hard spaces Yad2 puts around numbers go first, or a price is not read
+  const raw = cleanUnseen(input).slice(0, AD_MAX)
   const hadLink = LINK.test(raw)
   LINK.lastIndex = 0
   const noLinks = raw.replace(LINK, ' ')
-  const hadPhone = PHONE.test(noLinks)
+  const phones = (noLinks.match(PHONE) ?? []).map((p) => p.trim())
+  const hadPhone = phones.length > 0
   PHONE.lastIndex = 0
   const text = norm(noLinks.replace(PHONE, ' '))
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
@@ -199,7 +234,7 @@ export function parseYad2(raw: string): Yad2Ad {
   }
   about = about.replace(/לפרטים\s*:?\s*$/, '').replace(/\s{2,}/g, ' ').trim().slice(0, 400)
 
-  return { deal, business, city, hood, street, houseNo, rooms, sqm, floor, floors, price, parking, extras, renewal, entry, about, hadPhone, hadLink }
+  return { deal, business, city, hood, street, houseNo, rooms, sqm, floor, floors, price, parking, extras, renewal, entry, about, hadPhone, hadLink, phones }
 }
 
 /** The details the card has no field for, kept in its note: "השכרה, לחודש · קומה 3 מתוך 8 · 105 מ"ר · כניסה: גמיש" */

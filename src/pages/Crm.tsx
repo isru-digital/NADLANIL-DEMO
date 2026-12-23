@@ -391,6 +391,7 @@ export default function Crm() {
             </button>
           ))}
         </div>
+        {!table && kind === 'property' && crmSlots.Import && <crmSlots.Import onPublish={(item) => setPublishing({ item, topicId: 'coop' })} />}
         {!table && (
           <button className="btn btn-ghost" data-act="new-card" onClick={() => (actionSlots.newCard ? actionSlots.newCard() : toast('בדמו לא ניתן להוסיף כרטיסים חדשים'))}>
             <Plus />

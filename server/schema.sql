@@ -149,9 +149,14 @@ CREATE TABLE IF NOT EXISTS properties (
   seller_phone        TEXT NOT NULL DEFAULT '',   -- private
   seller_notes        TEXT NOT NULL DEFAULT '',   -- private
   created_at          INTEGER NOT NULL,
-  updated_at          INTEGER NOT NULL
+  updated_at          INTEGER NOT NULL,
+  -- migrations/0008: where the property came from (an ad on Yad2 the broker pasted). Private, the broker's own CRM only
+  source_url          TEXT,                       -- private: https://www.yad2.co.il/...
+  external_source     TEXT,                       -- private: 'yad2'
+  external_id         TEXT                        -- private: the ad's id on that site
 );
 CREATE INDEX IF NOT EXISTS properties_member ON properties (member_id, updated_at);
+CREATE INDEX IF NOT EXISTS properties_external ON properties (member_id, external_source, external_id);
 CREATE INDEX IF NOT EXISTS properties_shared ON properties (shared_in_community, city_name);
 
 CREATE TABLE IF NOT EXISTS clients (

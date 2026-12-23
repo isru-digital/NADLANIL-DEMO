@@ -78,6 +78,13 @@ export type CrmItem = {
   condition?: string
   /** "תיאור הנכס" (27.11.2026): free words, a few lines. They are read by the community, so never a phone or a client's name */
   desc?: string
+  /** prompt 92: how many floors the building has (the ad's "קומה 3 מתוך 8") */
+  floors?: number
+  /** prompt 92: PRIVATE. The ad on Yad2 this property was pasted from: the broker's own CRM only, never a post, a
+      public page or a link for a buyer */
+  sourceUrl?: string
+  /** prompt 92: PRIVATE. The seller's phone the broker chose to keep from the pasted ad: the broker's own CRM only */
+  sellerPhone?: string
   /** prompt 35: the client (seller or landlord) this property was opened with; only the broker's own CRM reads it */
   ownerId?: string
   /** prompt 35: it goes up to the community only when the broker presses "פרסום בקהילה", never by itself */

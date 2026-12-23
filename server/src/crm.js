@@ -7,7 +7,14 @@
  *
  * The public page of a property (GET /api/public/property/:id) is built from a closed list of fields. The owner's
  * name, phone and notes, the building's number and the flat's number are not on that list and never leave here.
+ *
+ * Prompt 92: a property can carry the link of the ad on Yad2 it was pasted from (source_url, external_source,
+ * external_id). They are private like the owner's details: read only here, by member_id, and the public page asks
+ * the database for its own columns by name, so a private column cannot leave by mistake. Yad2 itself is never
+ * fetched from here: the link is only checked and kept.
  */
+import { readYad2Link } from './yad2link.js'
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 const DEALS = ['sale', 'rent']
@@ -45,6 +52,13 @@ const photos = (v) => {
   return JSON.stringify(all.slice(0, 30))
 }
 const required = (read) => (v) => read(v) || no('חסר')
+/** the link of the ad on Yad2: empty (none), or a link the shared routine accepts, kept in its clean form */
+const sourceUrl = (v) => {
+  if (v === undefined || v === null || v === '') return null
+  if (typeof v !== 'string') no('קישור לא תקין')
+  const link = readYad2Link(v)
+  return link.ok ? link.url : no(link.error)
+}
 
 /** what a request may carry -> [the column, how it is read]. Nothing outside these lists reaches the database. */
 const PROPERTY = {
@@ -80,7 +94,38 @@ const PROPERTY = {
   seller_name: ['seller_name', line(80)],
   seller_phone: ['seller_phone', line(30)],
   seller_notes: ['seller_notes', words(2000)],
+  source_url: ['source_url', sourceUrl],
 }
+
+/**
+ * Prompt 92: a property that comes in from a pasted ad (a new one with a link, and every PATCH) is checked harder
+ * than the form's own save, because its numbers were read from free text. A field that is not there is fine; one
+ * that is there has to make sense. The browser checks the same, and is not trusted.
+ */
+const FLOOR_WORDS = ['קרקע', 'מרתף']
+function strictFields(body) {
+  const fields = {}
+  const given = (k) => body[k] !== undefined && body[k] !== null && body[k] !== ''
+  const n = (k) => Number(body[k])
+  if (given('price') && n('price') !== 0 && !(n('price') > 0 && n('price') <= 2_000_000_000)) fields.price = 'המחיר צריך להיות גדול מ-0.'
+  if (given('rooms') && !(n('rooms') >= 0.5 && n('rooms') <= 20)) fields.rooms = 'מספר החדרים צריך להיות בין 0.5 ל-20.'
+  if (given('sqm') && !(n('sqm') > 0 && n('sqm') <= 100_000)) fields.sqm = 'הגודל במ"ר צריך להיות גדול מ-0.'
+  if (given('floor') && !FLOOR_WORDS.includes(String(body.floor).trim()) && !(/^-?\d{1,3}$/.test(String(body.floor).trim()) && n('floor') >= -2 && n('floor') <= 100)) fields.floor = 'הקומה צריכה להיות בין -2 ל-100.'
+  if (given('total_floors') && !(Number.isInteger(n('total_floors')) && n('total_floors') >= 1 && n('total_floors') <= 100)) fields.total_floors = 'מספר הקומות בבניין צריך להיות בין 1 ל-100.'
+  if (typeof body.description === 'string' && body.description.length > 2000) fields.description = 'התיאור ארוך מדי (עד 2,000 תווים).'
+  if (typeof body.source_url === 'string' && body.source_url.length > 500) fields.source_url = 'הקישור ארוך מדי.'
+  return fields
+}
+/** the two columns that are read from the link, never from the request */
+function withSource(row) {
+  if (!('source_url' in row)) return row
+  const link = row.source_url ? readYad2Link(row.source_url) : null
+  return { ...row, external_source: link?.ok ? link.source : null, external_id: link?.ok ? link.externalId : null }
+}
+const DUPLICATE = 'הנכס הזה כבר נמצא אצלך ב-CRM.'
+/** the oldest property of this broker, and of this broker only, that came from the same ad */
+const sameAd = (env, memberId, source, externalId) =>
+  env.DB.prepare('SELECT * FROM properties WHERE member_id = ? AND external_source = ? AND external_id = ? ORDER BY created_at LIMIT 1').bind(memberId, source, externalId).first()
 const CLIENT = {
   name: ['name', required(line(80))],
   phone: ['phone', line(30)],
@@ -146,6 +191,10 @@ const arr = (text) => {
 function view(spec, row) {
   const out = { id: row.id }
   for (const [key, [column, read]] of Object.entries(spec)) out[key] = column.endsWith('_json') ? arr(row[column]) : read === flag ? !!row[column] : row[column]
+  if (spec === PROPERTY) {
+    out.external_source = row.external_source ?? null
+    out.external_id = row.external_id ?? null
+  }
   out.created_at = row.created_at
   out.updated_at = row.updated_at
   return out
@@ -153,6 +202,8 @@ function view(spec, row) {
 
 /** The closed list of the public page. Adding a field here is a decision about privacy: never one of the private ones. */
 const PUBLIC_FIELDS = ['id', 'title', 'deal_type', 'category', 'property_type', 'city_name', 'neighborhood_name', 'street_name', 'floor', 'total_floors', 'rooms', 'sqm', 'price', 'parking', 'condition', 'description']
+/** what the public page asks the database for, by name (prompt 92): a private column is never even read for it */
+const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'photos_json', 'member_id'].join(', ')
 function publicView(row) {
   const out = {}
   for (const f of PUBLIC_FIELDS) out[f] = row[f]
@@ -193,17 +244,31 @@ async function table(env, request, name, id, memberId) {
   if (id === null && method === 'POST') {
     const body = await bodyOf(request)
     if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
-    const { row, fields } = readFields(t.spec, body, true)
+    const read = readFields(t.spec, body, true)
+    const fields = { ...(name === 'properties' && body.source_url ? strictFields(body) : {}), ...read.fields }
     if (Object.keys(fields).length) return json({ error: 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
+    const row = name === 'properties' ? withSource(read.row) : read.row
     const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${name} WHERE member_id = ?`).bind(memberId).first()).n
     if (n >= t.max) return json({ error: t.full }, 400)
     const now = Date.now()
     const columns = ['id', 'member_id', ...Object.keys(row), 'created_at', 'updated_at']
+    // the same ad twice (a double press, two tabs): the row goes in only when this broker has no row of that ad, in
+    // one statement, so two requests that arrive together cannot both pass. `allowDuplicate` is the broker's own yes.
+    const guard = name === 'properties' && row.external_id && body.allowDuplicate !== true
     // an id that is already taken is drawn again (the table's primary key refuses it)
     for (let i = 0; ; i++) {
       const newId = t.newId()
       try {
-        await env.DB.prepare(`INSERT INTO ${name} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).bind(newId, memberId, ...Object.values(row), now, now).run()
+        const values = [newId, memberId, ...Object.values(row), now, now]
+        if (guard) {
+          const done = await env.DB.prepare(`INSERT INTO ${name} (${columns.join(', ')}) SELECT ${columns.map(() => '?').join(', ')} WHERE NOT EXISTS (SELECT 1 FROM properties WHERE member_id = ? AND external_source = ? AND external_id = ?)`)
+            .bind(...values, memberId, row.external_source, row.external_id)
+            .run()
+          if (done.meta.changes !== 1) {
+            const old = await sameAd(env, memberId, row.external_source, row.external_id)
+            return json({ error: DUPLICATE, duplicate: old ? view(t.spec, old) : null }, 409)
+          }
+        } else await env.DB.prepare(`INSERT INTO ${name} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).bind(...values).run()
         return json({ ok: true, [t.one]: view(t.spec, { id: newId, ...row, created_at: now, updated_at: now }) }, 201)
       } catch (e) {
         if (i >= 4 || !/UNIQUE|PRIMARY/i.test(String(e?.message))) throw e
@@ -214,11 +279,16 @@ async function table(env, request, name, id, memberId) {
     const row = await env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).first()
     return row ? json({ ok: true, [t.one]: view(t.spec, row) }) : json({ error: t.gone }, 404)
   }
-  if (id !== null && method === 'PUT') {
+  // PUT is the form's own save. PATCH (prompt 92) changes the same way, for a property only, with the harder checks
+  // of a pasted ad: a new price and details from the ad, or the ad's link on a property that was already there.
+  if (id !== null && (method === 'PUT' || (method === 'PATCH' && name === 'properties'))) {
     const body = await bodyOf(request)
     if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
-    const { row, fields } = readFields(t.spec, body, false)
+    const read = readFields(t.spec, body, false)
+    const fields = { ...(method === 'PATCH' ? strictFields(body) : {}), ...read.fields }
     if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
+    const row = name === 'properties' ? withSource(read.row) : read.row
+    if (method === 'PATCH' && !Object.keys(row).length) return json({ error: 'אין מה לעדכן.' }, 400)
     const sets = [...Object.keys(row), 'updated_at']
     const done = await env.DB.prepare(`UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ?`).bind(...Object.values(row), Date.now(), id, memberId).run()
     if (done.meta.changes !== 1) return json({ error: t.gone }, 404)
@@ -232,8 +302,22 @@ async function table(env, request, name, id, memberId) {
   return json({ error: 'לא נמצא.' }, 404)
 }
 
+/**
+ * POST /api/crm/yad2/check { url }: is the link a good link of one ad, and does this broker already hold that ad.
+ * The search is by the session's member_id alone: whether another broker saved the same ad is never looked at.
+ */
+async function checkAd(env, request, memberId) {
+  const body = await bodyOf(request)
+  if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
+  const link = readYad2Link(typeof body.url === 'string' ? body.url : '')
+  if (!link.ok) return json({ error: link.error, code: link.code }, 400)
+  const old = await sameAd(env, memberId, link.source, link.externalId)
+  return json({ ok: true, url: link.url, external_id: link.externalId, duplicate: old ? view(PROPERTY, old) : null })
+}
+
 /** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
 export async function crm(env, request, path, member) {
+  if (path === '/api/crm/yad2/check') return request.method === 'POST' ? checkAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
   if (!m) return json({ error: 'לא נמצא.' }, 404)
   return table(env, request, m[1], m[2] ?? null, member.id)
@@ -242,7 +326,7 @@ export async function crm(env, request, path, member) {
 /** GET /api/public/property/:id: the page a client opens. The public fields, and who the broker is. */
 export async function publicProperty(env, id) {
   if (!/^[a-z0-9]{8}$/.test(id)) return json({ error: 'הנכס לא נמצא.' }, 404)
-  const row = await env.DB.prepare('SELECT * FROM properties WHERE id = ?').bind(id).first()
+  const row = await env.DB.prepare(`SELECT ${PUBLIC_COLUMNS} FROM properties WHERE id = ?`).bind(id).first()
   if (!row) return json({ error: 'הנכס לא נמצא.' }, 404)
   // a broker who is no longer approved has no public pages
   const broker = await env.DB.prepare("SELECT name, phone, work, office_name FROM members WHERE id = ? AND status = 'approved'").bind(row.member_id).first()

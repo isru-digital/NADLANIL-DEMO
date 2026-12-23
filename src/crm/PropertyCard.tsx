@@ -11,6 +11,7 @@ import { postFollows } from './editProperty'
 import { PhotosSoon } from './ServerNote'
 import { BumpButton } from '../community/BumpButton'
 import { BumpHistory } from './BumpHistory'
+import { SourceLink } from './Yad2Import'
 import '../styles/crm-edit.css'
 
 /**
@@ -98,6 +99,8 @@ export function CardTools({ item }: { item: CrmItem }) {
   return (
     <>
     <BumpHistory item={item} />
+    {/* prompt 92: the ad on Yad2 this property came from. On the broker's own card only */}
+    <SourceLink item={item} />
     <div className="cr-tools">
       <button type="button" className="btn btn-sm cr-edit" onClick={() => greenUi.open({ kind: 'edit', item })} data-act="edit-property">
         <Pencil aria-hidden />

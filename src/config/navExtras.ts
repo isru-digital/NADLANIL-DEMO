@@ -136,6 +136,8 @@ export const crmSlots: {
   flatProperties?: boolean
   /** prompt 61: a strip under the page's head, in both views (the green version: "רישום פעילות" and the last records) */
   Top?: ComponentType
+  /** prompt 92: beside "כרטיס חדש" above the properties: "ייבוא מיד 2". `onPublish` opens the CRM's own publish window */
+  Import?: ComponentType<{ onPublish: (item: import('../data/demo').CrmItem) => void }>
 } = {}
 export function registerCrm(slots: typeof crmSlots) {
   Object.assign(crmSlots, slots)

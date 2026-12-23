@@ -66,6 +66,7 @@ import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
 import { OwnerOfProperty } from './crm/Linked'
 import { CardBump, CardFrame, CardTools } from './crm/PropertyCard'
+import Yad2Import from './crm/Yad2Import'
 import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
@@ -104,6 +105,7 @@ registerReset(() => void zoneActions.reset())
 // the CRM's clients are one simple table (search, types, matches, quick marks); the board keeps the properties
 registerCrm({
   Clients: ClientsTable,
+  Import: Yad2Import,
   subtitle: 'הלקוחות בטבלה אחת, והנכסים על הלוח. התאמות מהקהילה בלחיצה אחת.',
   // each view is a screen of its own, opened from the lines under "CRM" in the side menu
   heads: {

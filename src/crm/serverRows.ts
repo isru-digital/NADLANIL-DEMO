@@ -50,6 +50,10 @@ export function propertyBody(it: CrmItem): Body {
     seller_client_id: serverId('client', it.ownerId) ?? '',
     seller_name: it.client === NO_NAME ? '' : it.client,
     seller_notes: it.note,
+    // prompt 92: private, the broker's own CRM only
+    total_floors: it.floors ?? null,
+    seller_phone: it.sellerPhone ?? '',
+    source_url: it.sourceUrl ?? '',
   }
 }
 
@@ -90,6 +94,9 @@ export function propertyFrom(r: Row, id: string, was?: CrmItem): CrmItem {
     status: (s(r.status) || 'new') as CrmStatus,
     client: s(r.seller_name) || NO_NAME,
     note: s(r.seller_notes),
+    floors: n(r.total_floors) || undefined,
+    sellerPhone: s(r.seller_phone) || undefined,
+    sourceUrl: s(r.source_url) || undefined,
     ownerId: s(r.seller_client_id) ? cardOfRow('client', s(r.seller_client_id)) : undefined,
     updated: days === 0 ? 'עודכן היום' : days === 1 ? 'עודכן אתמול' : `עודכן לפני ${days} ימים`,
     image: images[0],

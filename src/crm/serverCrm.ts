@@ -279,7 +279,8 @@ async function send(kind: Kind, id: string): Promise<Reply<unknown> | null> {
     }
     const old = was ? (JSON.parse(was) as Body) : null
     const changed = old && row ? Object.fromEntries(Object.entries(body).filter(([k, v]) => JSON.stringify(old[k]) !== JSON.stringify(v))) : body
-    const r = await call<Record<string, { id: string }>>(row ? `${PATH[kind]}/${row}` : PATH[kind], { method: row ? 'PUT' : 'POST', body: changed })
+    // a card that is already this broker's own is sent as it is: "the same ad twice" is asked only at the import (prompt 92)
+    const r = await call<Record<string, { id: string }>>(row ? `${PATH[kind]}/${row}` : PATH[kind], { method: row ? 'PUT' : 'POST', body: row || kind !== 'property' ? changed : { ...changed, allowDuplicate: true } })
     if (row && r.status === 404) {
       // it was deleted on another device while it was edited here: the edit is not lost, the card goes up again
       setId(kind, id, null)
@@ -297,6 +298,22 @@ async function send(kind: Kind, id: string): Promise<Reply<unknown> | null> {
   }
   return null
 }
+/**
+ * Prompt 92: a row the server has just answered with (an import that was saved or updated there directly) becomes a
+ * card of the list at once, with nothing left to send. Gives back the card.
+ */
+export function adopt<T extends Item>(kind: Kind, row: Row): T | null {
+  const side = sides[kind]
+  if (!side) return null
+  const id = cardOfRow(kind, row.id)
+  const card = side.read(row, id, side.get().find((x) => x.id === id))
+  setId(kind, id, row.id)
+  setTodo(kind, id, null)
+  base[kind].set(id, text(kind, card))
+  side.put((now) => [card, ...now.filter((x) => x.id !== id)])
+  return card as T
+}
+
 /** a client who got a row of their own (or lost it): the properties that name them say so too */
 function owned(kind: Kind, id: string) {
   if (kind !== 'client') return
