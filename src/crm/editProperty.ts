@@ -68,6 +68,9 @@ export function editMiss(item: CrmItem, card: Draft, owner: string, photos: stri
   const miss: Miss = { ...now }
   if (before.coop && card.coopPct === null) miss.coop = false
   if (before.hood && card.city === item.city) miss.hood = false
+  // prompt 87: a street the card was already saved with stays, as long as its city, neighbourhood and street were not touched
+  const was = itemToDraft(item)
+  if (before.street && card.street === was.street && card.hood === was.hood && card.city === was.city) miss.street = false
   return Object.values(miss).some(Boolean) ? miss : null
 }
 

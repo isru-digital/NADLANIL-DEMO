@@ -214,10 +214,14 @@ for (const [dev, vp] of DEVICES) {
   let p = await picker(page, 'property')
   check(`${dev}: the address starts from the city as a blue chip, with "רחוב" and "שכונה" under it`, p && p.cities.join() === 'תל אביב' && p.cityBg === 'rgb(31, 95, 207)' && p.kinds.join() === 'hood:true,street:false' && !p.list, p)
   // the order is city, neighbourhood, street (26.11.2026): "שכונה" is the open one, the street is one tap away
-  await t.click('[data-places="property"] [data-kind="street"]')
+  // prompt 87: in the ten cities of the beta the street waits for its neighbourhood, so one is picked first
+  await typeIn(t, '[data-places="property"] [data-f="hood-search"]', 'הצפון הישן')
+  const first = 'הצפון הישן-החלק הדרומי'
+  await pickRow(page, 'property', first)
+  await wait(300)
   await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'ד')
   p = await picker(page, 'property')
-  check(`${dev}: one letter opens a list to scroll, with a box to tick by each name, a finger high`, p.rows.length > 10 && p.rows.every((r) => r.box && r.h >= 44) && p.list.max <= 300 && p.list.scroll && p.manual?.startsWith('לא מצאתי, להוסיף ידנית'), { n: p.rows.length, list: p.list, manual: p.manual })
+  check(`${dev}: one letter opens a list to scroll, with a box to tick by each name, a finger high, and no "להוסיף ידנית"`, p.rows.length > 10 && p.rows.every((r) => r.box && r.h >= 44) && p.list.max <= 300 && p.list.scroll && p.manual === null, { n: p.rows.length, list: p.list, manual: p.manual })
   await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'דיזנ')
   p = await picker(page, 'property')
   check(`${dev}: more letters, fewer names: "דיזנגוף" first`, p.rows[0]?.n === 'דיזנגוף' && p.rows.length <= 6, p.rows.map((r) => r.n))
@@ -225,24 +229,12 @@ for (const [dev, vp] of DEVICES) {
   await pickRow(page, 'property', 'דיזנגוף')
   await wait(250)
   p = await picker(page, 'property')
-  // prompt 86: in the city's official layer דיזנגוף runs through several neighbourhoods, so the box moves to "שכונה" and offers only those (prompt 71)
-  const nearRows = await page.evaluate(() => [...document.querySelectorAll('[data-places="property"] [data-list="near"] [data-pick]')].map((b) => b.dataset.pick))
-  check(`${dev}: the street picked is a blue chip, and the list closes${nearRows.length > 1 ? ` (the street runs through ${nearRows.length} neighbourhoods, which are offered)` : ''}`, p.chips.join() === 'street:דיזנגוף' && p.chipBg === 'rgb(31, 95, 207)' && (nearRows.length > 1 ? p.kinds.join() === 'hood:true,street:false' && p.rows.length === nearRows.length : !p.list) && p.street === 'דיזנגוף', p)
-  if (nearRows.length > 1) {
-    await pickRow(page, 'property', nearRows[0])
-    await wait(250)
-    p = await picker(page, 'property')
-    check(`${dev}: one of the street's neighbourhoods is picked with a tap, and the offer goes away`, p.hood === nearRows[0] && p.chips.join() === `hood:${nearRows[0]},street:דיזנגוף` && !(await page.$('[data-places="property"] [data-list="near"]')), p.chips)
-    // and it is let go, so the steps below start from a street alone, as they always did
-    await page.evaluate(() => document.querySelector('[data-places="property"] [data-chip="hood"] [data-act="remove-chip"]')?.click())
-    await wait(250)
-    await t.click('[data-places="property"] [data-kind="street"]')
-  }
+  check(`${dev}: the street picked is a blue chip beside its neighbourhood, and the list closes`, p.chips.join() === `hood:${first},street:דיזנגוף` && p.chipBg === 'rgb(31, 95, 207)' && !p.list && p.street === 'דיזנגוף' && p.hood === first, p)
   await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'אבן גבירול')
   await pickRow(page, 'property', 'אבן גבירול')
   await wait(250)
   p = await picker(page, 'property')
-  check(`${dev}: a property has one street: a second one takes the place of the first`, p.chips.join() === 'street:אבן גבירול', p.chips)
+  check(`${dev}: a property has one street: a second one takes the place of the first`, p.chips.join() === `hood:${first},street:אבן גבירול`, p.chips)
   await t.click('[data-places="property"] [data-kind="hood"]')
   await typeIn(t, '[data-places="property"] [data-f="hood-search"]', 'צפון')
   p = await picker(page, 'property')
@@ -263,10 +255,13 @@ for (const [dev, vp] of DEVICES) {
   await t.click('[data-places="property"] [data-kind="street"]')
   await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'סמטת הבדיקה')
   p = await picker(page, 'property')
-  check(`${dev}: a name the list does not have: "לא נמצא ברשימה", and the way to add it by hand`, p.rows.length === 0 && p.manual === 'לא מצאתי, להוסיף ידנית: סמטת הבדיקה', p)
-  await t.click('[data-places="property"] [data-act="manual"]')
+  // prompt 87: in the ten cities of the beta a name the list does not have is not added by hand
+  check(`${dev}: a name the list does not have: "אין רחוב תואם בשכונה שנבחרה", and no way to add it by hand`, p.rows.length === 0 && p.manual === null && !!(await page.$('[data-places="property"] [data-msg="no-street-in-hood"]')), p)
+  await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'אבן גבירול')
+  await pickRow(page, 'property', 'אבן גבירול')
+  await wait(250)
   p = await picker(page, 'property')
-  check(`${dev}: a name added by hand is a chip marked "ידני"`, p.chips.includes('street:סמטת הבדיקה:ידני'), p.chips)
+  check(`${dev}: in a city of the beta nothing is added by hand: no "ידני" chip for "סמטת הבדיקה"`, !p.chips.some((c) => c.includes('סמטת הבדיקה') || c.endsWith(':ידני')), p.chips)
   await t.shot(`${dev}-3-manual`)
   // saved: the names, and which one was by hand
   // prompt 34: a property says sale or rent
@@ -283,7 +278,14 @@ for (const [dev, vp] of DEVICES) {
     const post = c && (s.items ?? []).find((x) => x.sourceId === c.id)
     return c ? { hood: c.neighborhood, manual: c.placeManual, area: post?.property.area, street: post?.property.street } : null
   })
-  check(`${dev}: saved: the neighbourhood of the list, the street by hand marked so, and the post says "תל אביב - ..."`, kept && kept.hood === north && kept.manual?.join() === 'סמטת הבדיקה' && kept.area === `תל אביב - ${north}` && kept.street === 'סמטת הבדיקה', kept)
+  // prompt 87: in the ten cities of the beta no street is added by hand, so what is saved is the street of the list
+  const keptNow = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('brokers-demo-state-v5') ?? '{}')
+    const c = (s.crm ?? []).find((x) => x.street === 'אבן גבירול')
+    const post = c && (s.items ?? []).find((x) => x.sourceId === c.id)
+    return c ? { hood: c.neighborhood, manual: c.placeManual ?? [], area: post?.property.area, street: post?.property.street } : null
+  })
+  check(`${dev}: saved: the neighbourhood and the street of the list, nothing by hand, and the post says "תל אביב - ..."`, keptNow && keptNow.hood === north && keptNow.manual.length === 0 && keptNow.area === `תל אביב - ${north}` && keptNow.street === 'אבן גבירול', keptNow)
 
   // ---------------------------------------------------------------- 2. the map, for one neighbourhood (a property)
   await openCard(t, 'תל אביב')
@@ -410,11 +412,12 @@ for (const [dev, vp] of DEVICES) {
   await wait(200)
   p = await picker(page, 'buyer')
   check(`${dev}: a buyer may have several neighbourhoods; the list stays open, ticked`, p.chips.join() === `hood:נחלת יצחק,hood:${bursa}` && p.rows.find((r) => r.n === bursa)?.on === 'true', p.chips)
+  // prompt 87: in the ten cities of the beta a street is picked inside a neighbourhood that is already there: "נהלל" runs in נחלת יצחק
   await t.click('[data-places="buyer"] [data-kind="street"]')
-  await typeIn(t, '[data-places="buyer"] [data-f="street-search"]', 'ביאליק')
+  await typeIn(t, '[data-places="buyer"] [data-f="street-search"]', 'נהלל')
   p = await picker(page, 'buyer')
-  const bialik = p.rows.filter((r) => r.n === 'ביאליק')
-  await page.evaluate(() => [...document.querySelectorAll('[data-places="buyer"] [data-pick]')].filter((b) => b.dataset.pick === 'ביאליק').forEach((b) => b.click()))
+  const bialik = p.rows.filter((r) => r.n === 'נהלל')
+  await page.evaluate(() => [...document.querySelectorAll('[data-places="buyer"] [data-pick]')].filter((b) => b.dataset.pick === 'נהלל').forEach((b) => b.click()))
   await wait(250)
   p = await picker(page, 'buyer')
   check(`${dev}: and several streets`, bialik.length >= 1 && p.chips.filter((c) => c.startsWith('street:')).length >= 1, p.chips)
@@ -455,7 +458,7 @@ for (const [dev, vp] of DEVICES) {
     const it = (s.items ?? []).find((x) => x.search?.neighborhoods?.includes(n))
     return it ? { hoods: it.search.neighborhoods, streets: it.search.streets ?? [], text: document.body.innerText.includes('לקוח בדיקה') } : null
   }, 'נחלת יצחק')
-  check(`${dev}: the buyer's search keeps the names of the lists, streets too, and never the name`, search && search.hoods.includes(bursa) && search.streets.includes('ביאליק') && !search.text, search)
+  check(`${dev}: the buyer's search keeps the names of the lists, streets too, and never the name`, search && search.hoods.includes(bursa) && search.streets.includes('נהלל') && !search.text, search)
 
   // ---------------------------------------------------------------- 3. the feed's filter by neighbourhood
   await page.goto(green + '/app/community?topic=coop', { waitUntil: 'networkidle0' })

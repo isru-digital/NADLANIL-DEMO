@@ -10,7 +10,7 @@ import { Modal } from '../components/ui'
 import { greenUi } from './ui'
 import type { GreenAsk } from './ui'
 import { parseWhatsapp, placeFromText, sampleMessage, sampleRequest, titleOf } from './whatsapp'
-import { loadPlaces } from '../config/places'
+import { loadPlaces, streetVerdict } from '../config/places'
 import type { Parsed } from './whatsapp'
 import { adNotes, adReport, parseYad2, sampleAd } from './yad2'
 import type { Yad2Ad } from './yad2'
@@ -159,6 +159,8 @@ export default function GreenActions() {
   const [cardMiss, setCardMiss] = useState<Miss>({})
   // the WhatsApp confirmation of a property needs its "עמלת שת"פ" too
   const [waMiss, setWaMiss] = useState(false)
+  // prompt 87: the message's street is not inside the neighbourhood picked
+  const [waStreet, setWaStreet] = useState(false)
   // ---- an ad pasted from Yad2: the text, and what was filled from it
   const [adText, setAdText] = useState('')
   const [adOpen, setAdOpen] = useState(false)
@@ -300,6 +302,13 @@ export default function GreenActions() {
       window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
       return
     }
+    // prompt 87: a property in a locked city does not go up with a street that is not inside its neighbourhood
+    if (waDraft.kind === 'property' && ['bad', 'wait'].includes(streetVerdict(waDraft.city, [waDraft.hood.trim()], waDraft.street))) {
+      setWaStreet(true)
+      window.setTimeout(() => document.querySelector('.ga [data-f="address"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
+      return
+    }
+    setWaStreet(false)
     const rooms = num(waDraft.rooms)
     const price = num(waDraft.price)
     const id = `w${Date.now()}`
@@ -493,7 +502,7 @@ export default function GreenActions() {
           )}
           </>
           )}
-          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} />
+          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} missingStreet={!!cardMiss.street} />
           {card.kind === 'property' && <DescField desc={card.desc} owner={owned?.name ?? client} onChange={(desc) => {
                 setCard((c) => ({ ...c, desc }))
                 // the message about the owner's name belongs to the try that was stopped: writing again starts clean
@@ -598,7 +607,7 @@ export default function GreenActions() {
                   </small>
                 </div>
               </div>
-              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} missingDeal={waMiss} place />
+              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} missingDeal={waMiss} missingStreet={waStreet} place />
               <p className="ga-privacy">
                 <ShieldCheck /> {waPhone ? 'מצאנו מספר טלפון בהודעה, והוא לא יתפרסם. ' : ''}שמות ומספרי טלפון של לקוחות לא מתפרסמים בקהילה.
               </p>

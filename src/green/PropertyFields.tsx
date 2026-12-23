@@ -15,6 +15,7 @@ import { addressLine, streetOf } from '../community/place'
 import { Toggle } from '../components/Toggle'
 import { CityFind } from '../components/CityFind'
 import { PlacePicker } from '../components/PlacePicker'
+import { streetVerdict } from '../config/places'
 import { CoopField, PriceField } from './PriceCoop'
 import { coopFits } from '../config/coop'
 
@@ -105,7 +106,7 @@ function CityPick({ city, onPick }: { city: string; onPick: (c: string) => void 
  * all and the card is a property (Itzik 23.11.2026: a card in the CRM is a property. A client who is looking is
  * added in "לקוחות", where the form asks everything a search needs).
  */
-export function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false, missingDeal = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean; missingDeal?: boolean }) {
+export function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false, missingDeal = false, missingStreet = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean; missingDeal?: boolean; missingStreet?: boolean }) {
   const property = draft.kind === 'property'
   // a commercial property (and a plot of land) is measured in square metres; a commercial one has its own extras
   const commercial = categories && bySize(draft)
@@ -117,6 +118,14 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
   // what every broker in the community will see of the address, as it is being typed
   const seen = addressLine({ street: streetOf({ street: draft.street.trim(), houseNo: draft.showHouseNo ? draft.houseNo.trim() : '' }), hood: draft.hood, city: draft.city })
   const roomsOn = (r: string) => (r === '6+' ? num(draft.rooms) >= 6 : draft.rooms === r)
+  // prompt 87: a save that was stopped because the street is not inside the neighbourhood picked says so at the address
+  const street = missingStreet && property ? streetVerdict(draft.city, [draft.hood], draft.street) : 'free'
+  const streetErr =
+    street === 'bad' || street === 'wait' ? (
+      <em className="pf-err" role="alert" data-err="street">
+        {street === 'wait' ? 'רשימת הרחובות של העיר עוד לא נטענה. מחכים רגע ושומרים שוב.' : 'הרחוב לא נמצא בשכונה שנבחרה. בוחרים רחוב מרשימת השכונה, או מסירים אותו ושומרים בלי רחוב.'}
+      </em>
+    ) : null
   return (
     <div className="ga-fields">
       {kinds && (
@@ -215,8 +224,10 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
             cities={[draft.city]}
             what={property ? 'property' : 'client'}
             value={{ streets: draft.street ? [draft.street] : [], hoods: draft.hood ? [draft.hood] : [], manual: draft.placeManual }}
-            onChange={(p) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual })}
+            // prompt 87: a street taken off because it is not in the new neighbourhood takes its building and flat with it
+            onChange={(p, info) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual, ...(info?.streetDropped ? { houseNo: '', aptNo: '' } : {}) })}
           />
+          {streetErr}
         </fieldset>
       )}
       {full && property && (
@@ -230,7 +241,8 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
             id="property"
             cities={[draft.city]}
             value={{ streets: draft.street ? [draft.street] : [], hoods: draft.hood ? [draft.hood] : [], manual: draft.placeManual }}
-            onChange={(p) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual })}
+            // prompt 87: a street taken off because it is not in the new neighbourhood takes its building and flat with it
+            onChange={(p, info) => set({ street: p.streets[0] ?? '', hood: p.hoods[0] ?? '', placeManual: p.manual, ...(info?.streetDropped ? { houseNo: '', aptNo: '' } : {}) })}
           />
           {/* a card with no neighbourhood is not saved: said here, at the picker, and gone once one is picked */}
           {missingHood && !draft.hood.trim() && (
@@ -238,6 +250,7 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
               חסרה שכונה. בוחרים שכונה מהרשימה או מהמפה, ואז שומרים.
             </em>
           )}
+          {streetErr}
           <div className="ga-address-row is-two">
             <label className="field is-no">
               <span className="field-sub">מספר בניין</span>
@@ -399,7 +412,7 @@ export function DescField({ desc, owner, onChange, showProblem }: { desc: string
 }
 
 /** what stops a card from being saved, said at its field */
-export type Miss = { kind?: boolean; deal?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean }
+export type Miss = { kind?: boolean; deal?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean; street?: boolean }
 
 /** null when the card can be saved */
 export function missOf(card: Draft, client: string, photos: string[]): Miss | null {
@@ -408,12 +421,16 @@ export function missOf(card: Draft, client: string, photos: string[]): Miss | nu
   // the description is read by every broker: one with a phone number or the owner's name in it does not go up
   // prompt 28: and a property is not saved without its neighbourhood (the street stays a choice)
   const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && !coopFits(card.coopPct, card.deal || undefined), desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
-  return Object.values(miss).some(Boolean) ? miss : null
+  // prompt 87: in a locked city a street that is not inside the neighbourhood picked is not saved, however it got
+  // into the form (a paste, a draft, a quick hand); while the city's list has not come the save waits for it
+  const sv = property ? streetVerdict(card.city, [card.hood.trim()], card.street) : 'free'
+  const all = { ...miss, street: sv === 'bad' || sv === 'wait' }
+  return Object.values(all).some(Boolean) ? all : null
 }
 
 /** brings the first field that stops the card into view */
 export function showMiss(miss: Miss) {
-  const first = miss.kind ? '.ga [data-f="category"]' : miss.deal ? '.ga [data-f="deal"]' : miss.hood ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
+  const first = miss.kind ? '.ga [data-f="category"]' : miss.deal ? '.ga [data-f="deal"]' : miss.hood || miss.street ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
   window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
 }
 

@@ -51,6 +51,7 @@ export const mapCities = () => Object.keys(index).filter((c) => index[c].map)
 export const listOnlyCities = () => Object.keys(index).filter((c) => !index[c].map)
 
 const cache = new Map<string, Promise<CityPlaces | null>>()
+const placesNow = new Map<string, CityPlaces>()
 export function loadPlaces(city: string): Promise<CityPlaces | null> {
   const row = index[city]
   if (!row) return Promise.resolve(null)
@@ -60,6 +61,10 @@ export function loadPlaces(city: string): Promise<CityPlaces | null> {
       fetch(asset(`geo/${row.code}.json`))
         .then((r) => (r.ok ? (r.json() as Promise<CityPlaces>) : null))
         .then((p) => (p && row.official ? withOfficial(p, row.code) : p))
+        .then((p) => {
+          if (p) placesNow.set(city, p)
+          return p
+        })
         .catch(() => {
           cache.delete(city)
           return null
@@ -84,28 +89,142 @@ function withOfficial(p: CityPlaces, code: number): Promise<CityPlaces> {
     .catch(() => p)
 }
 
+const streetIndex = STREET_INDEX as Record<string, number>
+
+/**
+ * Prompt 87: in the ten cities of the beta a property's street is locked to its neighbourhood: only the streets
+ * that really run inside the neighbourhood picked are offered, and no other street can be typed in. Every other
+ * city works as it did.
+ */
+export const LOCKED_CITIES = ['תל אביב', 'ירושלים', 'נתניה', 'ראשון לציון', 'חיפה', 'פתח תקווה', 'רמת גן', 'חולון', 'הרצליה', 'אשדוד']
+export const streetsLocked = (city: string) => LOCKED_CITIES.includes(city)
+
+/** a city's streets by neighbourhood, both ways (scripts/build-street-hoods.mjs) */
+export type HoodStreets = {
+  /** the drawn neighbourhoods each street runs through (prompt 71) */
+  of: Record<string, string[]>
+  /** the streets inside each neighbourhood, by the neighbourhood's key (nameKey), so "נווה שאנן" and "נוה שאנן" are one */
+  byHood: Map<string, string[]>
+  /** the keys of the street names of each neighbourhood, to check one fast */
+  keys: Map<string, Set<string>>
+  /** the key of every street the file ties to a neighbourhood, whichever one (prompt 87b) */
+  mapped: Set<string>
+}
+const hoodCache = new Map<string, Promise<HoodStreets>>()
+const hoodNow = new Map<string, HoodStreets>()
+const EMPTY: HoodStreets = { of: {}, byHood: new Map(), keys: new Map(), mapped: new Set() }
+
+/**
+ * The file is fetched when the city is picked, and kept in memory. A fetch that failed is not kept, and the promise
+ * rejects: the caller says so and offers to try again, it never falls back to all the city's streets.
+ */
+export function loadHoodStreets(city: string): Promise<HoodStreets> {
+  const code = streetIndex[city]
+  if (!code) return Promise.resolve(EMPTY)
+  if (!hoodCache.has(city))
+    hoodCache.set(
+      city,
+      fetch(asset(`geo/streets/${code}.json`))
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status))
+          return r.json() as Promise<{ streets: Record<string, string[]>; alias?: Record<string, string | string[]> }>
+        })
+        .then((j) => {
+          const byHood = new Map<string, string[]>()
+          for (const [street, hoods] of Object.entries(j.streets ?? {})) for (const h of hoods) byHood.set(nameKey(h), [...(byHood.get(nameKey(h)) ?? []), street])
+          // a list name with no shape of its own that is clearly one drawn neighbourhood has that one's streets
+          // (prompt 87b: or, when the city drew it in parts, the streets of all its parts)
+          for (const [name, drawn] of Object.entries(j.alias ?? {})) {
+            const its = [...new Set([drawn].flat().flatMap((d) => byHood.get(nameKey(d)) ?? []))]
+            if (!byHood.has(nameKey(name)) && its.length) byHood.set(nameKey(name), its)
+          }
+          const keys = new Map<string, Set<string>>()
+          for (const [k, list] of byHood) keys.set(k, new Set(list.flatMap((x) => [nameKey(x), streetKey(x)])))
+          const out = { of: j.streets ?? {}, byHood, keys, mapped: new Set(Object.keys(j.streets ?? {}).map(nameKey)) }
+          hoodNow.set(city, out)
+          return out
+        })
+        .catch((e) => {
+          hoodCache.delete(city)
+          throw e
+        }),
+    )
+  return hoodCache.get(city)!
+}
+/** the city's file if it has already come, without waiting (the form's save checks the street with it) */
+export const hoodStreetsNow = (city: string) => hoodNow.get(city) ?? null
+
+/** the streets inside the neighbourhoods picked: every street that is in one of them at least, in the order of the alphabet */
+export function streetsIn(h: HoodStreets, hoods: string[]): string[] {
+  const out = new Set<string>()
+  for (const hood of hoods) for (const s of h.byHood.get(nameKey(hood)) ?? []) out.add(s)
+  return [...out].sort((a, b) => a.localeCompare(b, 'he'))
+}
+/** is this street inside one of these neighbourhoods? However it was written ("רחוב הרצל", "שד' רוטשילד") */
+export function streetInHoods(h: HoodStreets, hoods: string[], street: string): boolean {
+  const k = nameKey(street)
+  const b = streetKey(street)
+  return hoods.some((hood) => {
+    const set = h.keys.get(nameKey(hood))
+    return !!set && (set.has(k) || set.has(b))
+  })
+}
+/**
+ * Prompt 87b, the smart lock: the streets of the city's official list (data.gov.il) that the file ties to no
+ * neighbourhood at all. They are offered under the neighbourhood's own streets, as a second group, so a neighbourhood
+ * with no mapped streets is not a dead end. Compared by the street's key (spaces, dashes and quote marks apart), so a
+ * street that is tied to a neighbourhood never shows up here as well.
+ */
+const looseCache = new WeakMap<HoodStreets, Map<string[], string[]>>()
+export function looseStreets(h: HoodStreets, cityStreets: string[]): string[] {
+  const of = looseCache.get(h) ?? new Map<string[], string[]>()
+  looseCache.set(h, of)
+  if (!of.has(cityStreets)) of.set(cityStreets, cityStreets.filter((s) => !h.mapped.has(nameKey(s))))
+  return of.get(cityStreets)!
+}
+const officialCache = new WeakMap<string[], Set<string>>()
+const officialKeys = (cityStreets: string[]) => {
+  if (!officialCache.has(cityStreets)) officialCache.set(cityStreets, new Set(cityStreets.map(nameKey)))
+  return officialCache.get(cityStreets)!
+}
+/**
+ * Where a street stands against the neighbourhoods picked: 'ok' (inside one of them), 'loose' (in the official list,
+ * tied to no neighbourhood: allowed, and marked), or 'bad' (tied to another neighbourhood only, or not a street of
+ * the official list at all).
+ */
+export function streetState(h: HoodStreets, cityStreets: string[], hoods: string[], street: string): 'ok' | 'loose' | 'bad' {
+  const hs = hoods.filter(Boolean)
+  if (!hs.length) return 'bad'
+  if (streetInHoods(h, hs, street)) return 'ok'
+  const k = nameKey(street)
+  return !h.mapped.has(k) && officialKeys(cityStreets).has(k) ? 'loose' : 'bad'
+}
+/**
+ * What the form's save asks about a property's street: 'free' (nothing to check: no street, or a city that is not
+ * locked), 'ok', 'loose' (an official street tied to no neighbourhood: saved), 'bad' (the street is tied to another
+ * neighbourhood, or is not in the official list), or 'wait' (the city's files have not come).
+ */
+export function streetVerdict(city: string, hoods: string[], street: string): 'free' | 'ok' | 'loose' | 'bad' | 'wait' {
+  if (!street.trim() || !streetsLocked(city)) return 'free'
+  const h = hoodStreetsNow(city)
+  const p = placesNow.get(city)
+  if (!h || !p) {
+    if (!p) void loadPlaces(city)
+    return 'wait'
+  }
+  return streetState(h, p.streets, hoods, street)
+}
+
 /**
  * Prompt 71: which drawn neighbourhood (or neighbourhoods) a street runs in, for the cities that have such a file
  * (scripts/build-street-hoods.mjs, from OpenStreetMap). One name: the street is in that neighbourhood. Several: it
  * runs through them. A street that is not there, and every other city: nothing is known, and nothing is guessed.
  */
-const streetIndex = STREET_INDEX as Record<string, number>
-const streetCache = new Map<string, Promise<Record<string, string[]>>>()
 export function loadStreetHoods(city: string): Promise<Record<string, string[]>> {
-  const code = streetIndex[city]
-  if (!code) return Promise.resolve({})
-  if (!streetCache.has(city))
-    streetCache.set(
-      city,
-      fetch(asset(`geo/streets/${code}.json`))
-        .then((r) => (r.ok ? (r.json() as Promise<{ streets: Record<string, string[]> }>) : null))
-        .then((j) => j?.streets ?? {})
-        .catch(() => {
-          streetCache.delete(city)
-          return {}
-        }),
-    )
-  return streetCache.get(city)!
+  return loadHoodStreets(city).then(
+    (h) => h.of,
+    () => ({}),
+  )
 }
 
 /* ---------------------------------------------------------------- one way of writing a name */
@@ -128,6 +247,9 @@ export const nameKey = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** a street's key with no "שדרות" or "סמטת" before it: "שדרות רוטשילד", "שד' רוטשילד" and "רוטשילד" are one street */
+export const streetKey = (s: string) => nameKey(s).replace(/^(שד|סמ) /, '')
+
 /** are these the same place, however each was written? */
 export const samePlace = (a: string, b: string) => !!a && !!b && nameKey(a) === nameKey(b)
 
@@ -145,6 +267,14 @@ export function findNames(list: string[], typed: string, max = 60): string[] {
     if (tiers[0].length >= max) break
   }
   return tiers.flat().slice(0, max)
+}
+
+/** streets that fit what was typed, with or without "רחוב", "רח'", "שדרות" or "שד'" before the name */
+export function findStreets(list: string[], typed: string, max = 60): string[] {
+  const found = findNames(list, typed, max)
+  const bare = streetKey(typed)
+  if (!bare || bare === nameKey(typed)) return found
+  return [...new Set([...found, ...findNames(list, bare, max)])].slice(0, max)
 }
 
 /**

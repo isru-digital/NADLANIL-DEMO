@@ -207,7 +207,21 @@ if (want('rishon')) {
     check(`${tag}: הטופס בלי גלילה אופקית`, (await t.wide()) <= 0, await t.wide())
 
     // a street: "רחוב הרצל" and "הרצל" find the same real streets
+    // prompt 87: in the ten cities of the beta the street waits for its neighbourhood: "הרצל" runs in נחלת יהודה
+    // (the form may open with the neighbourhood the round before left in the draft: it is put back at the end)
+    const hadHood = await t.page.$eval(sel, (el) => el.dataset.hoodValue)
+    const setHood = async (name) => {
+      if ((await t.page.$eval(sel, (el) => el.dataset.hoodValue)) === name) return
+      await t.click(`${sel} [data-kind="hood"]`)
+      await t.page.type(`${sel} [data-f="hood-search"]`, name)
+      await t.page.waitForSelector(`${sel} [data-list="hood"] [data-pick]`, { timeout: 15000 })
+      await wait(300)
+      await t.page.evaluate((s, n) => [...document.querySelectorAll(`${s} [data-list="hood"] [data-pick]`)].find((b) => b.dataset.pick === n)?.click(), sel, name)
+      await wait(500)
+    }
+    await setHood('נחלת יהודה')
     await t.click(`${sel} [data-kind="street"]`)
+    await t.page.waitForSelector(`${sel} [data-f="street-search"]`, { visible: true, timeout: 15000 })
     const typeStreet = async (text) => {
       await t.page.evaluate((s) => {
         const el = document.querySelector(`${s} [data-f="street-search"]`)
@@ -215,15 +229,15 @@ if (want('rishon')) {
         el.dispatchEvent(new Event('input', { bubbles: true }))
       }, sel)
       await t.page.type(`${sel} [data-f="street-search"]`, text)
-      await wait(400)
+      await wait(220)
       return t.page.evaluate((s) => [...document.querySelectorAll(`${s} [data-list="street"] [data-pick]`)].map((b) => b.dataset.pick), sel)
     }
     const plain = await typeStreet('הרצל')
     const withWord = await typeStreet('רחוב הרצל')
-    check(`${tag}: חיפוש "הרצל" מחזיר רחובות אמיתיים מהמאגר הרשמי (${plain.length})`, plain.length >= 1 && plain.every((s) => streets.includes(s)) && plain.some((s) => s.includes('הרצל')), plain.slice(0, 6))
+    check(`${tag}: חיפוש "הרצל" מחזיר רחובות אמיתיים מהמאגר הרשמי (${plain.length})`, plain.length >= 1 && plain.every((s) => streets.includes(s)) && plain.some((s) => s.includes('הרצל')), plain)
     check(`${tag}: "רחוב הרצל" ו"הרצל" מחזירים אותן תוצאות`, withWord.length >= 1 && JSON.stringify(withWord) === JSON.stringify(plain), [withWord.slice(0, 4), plain.slice(0, 4)])
     if (dev === 'phone' && mode === 'day') {
-      // the picture: a street list of ראשון לציון, and after the pick the neighbourhood field
+      // the picture: a street list of ראשון לציון, inside the neighbourhood picked
       await typeStreet('הר')
       await t.page.evaluate((x) => {
         const el = document.querySelector(x)
@@ -234,6 +248,10 @@ if (want('rishon')) {
       await t.shot('3-rishon-street-search-390')
     }
     await typeStreet('')
+    // the neighbourhood goes back to what it was, so the map below starts as it always did
+    if (hadHood) await setHood(hadHood)
+    else await t.page.evaluate((s) => document.querySelector(`${s} [data-chip="hood"] [data-act="remove-chip"]`)?.click(), sel)
+    await wait(300)
     await t.click(`${sel} [data-kind="hood"]`)
 
     // the map: full of neighbourhoods, a search, a pick, a confirm
@@ -327,6 +345,8 @@ if (want('cities')) {
 
 /* ------------------------------------------------------------------ 4. a street fills its neighbourhood, or offers a few */
 if (want('street')) {
+  // prompt 87: in the ten cities of the beta the neighbourhood is picked first, and the street inside it. A street of
+  // one neighbourhood is found there; a street of several is found in each of them, and stays when one gives way to another
   for (const city of ['ראשון לציון', 'חיפה']) {
     if (!streetIndex[city]) {
       check(`${city}: יש מיפוי רחוב לשכונה`, false, 'no file')
@@ -339,25 +359,38 @@ if (want('street')) {
     const many = Object.keys(of).find((s) => of[s].length >= 2)
     const t = await open('phone', 'day')
     const sel = await toField(t, city)
+    const now = () => t.page.evaluate((x) => ({ hood: document.querySelector(x).dataset.hoodValue, street: document.querySelector(x).dataset.streetValue, manual: !!document.querySelector(`${x} [data-act="manual"]`) }), sel)
+    const pickHood = async (hood) => {
+      await t.click(`${sel} [data-kind="hood"]`)
+      await t.page.type(`${sel} [data-f="hood-search"]`, hood)
+      await wait(250)
+      await t.page.evaluate((x, n) => [...document.querySelectorAll(`${x} [data-list="hood"] [data-pick]`)].find((b) => b.dataset.pick === n)?.click(), sel, hood)
+      await wait(350)
+    }
     const pickStreet = async (street) => {
       await t.click(`${sel} [data-kind="street"]`)
       await t.page.type(`${sel} [data-f="street-search"]`, street)
-      await wait(500)
-      await t.page.evaluate((x, n) => document.querySelector(`${x} [data-list="street"] [data-pick="${CSS.escape(n)}"]`)?.click(), sel, street)
-      await wait(600)
-      return t.page.evaluate((x) => ({ hood: document.querySelector(x).dataset.hoodValue, street: document.querySelector(x).dataset.streetValue, filled: !!document.querySelector(`${x} [data-msg="hood-filled"]`), near: [...document.querySelectorAll(`${x} [data-list="near"] [data-pick]`)].map((b) => b.dataset.pick), chipLook: getComputedStyle(document.querySelector(`${x} [data-list="near"] [data-pick]`) ?? document.body).borderRadius }), sel)
+      await wait(250)
+      const manual = (await now()).manual
+      await t.page.evaluate((x, n) => [...document.querySelectorAll(`${x} [data-list="street"] [data-pick]`)].find((b) => b.dataset.pick === n)?.click(), sel, street)
+      await wait(350)
+      return { ...(await now()), manual }
     }
     if (one) {
+      await pickHood(of[one][0])
       const r = await pickStreet(one)
-      check(`${city}: הרחוב "${one}" ממלא לבד את השכונה "${of[one][0]}", ואפשר לתקן`, r.street === one && r.hood === of[one][0] && r.filled, r)
+      check(`${city}: הרחוב "${one}" נבחר בתוך השכונה שלו "${of[one][0]}", בלי "להוסיף ידנית"`, r.street === one && r.hood === of[one][0] && !r.manual, r)
       await t.page.evaluate((x) => document.querySelector(`${x} [data-chip="hood"] [data-act="remove-chip"]`)?.click(), sel)
       await wait(300)
     }
     if (many) {
+      await pickHood(of[many][1])
       const r = await pickStreet(many)
-      check(`${city}: הרחוב "${many}" עובר בכמה שכונות, והן מוצעות כצ'יפים`, r.street === many && JSON.stringify(r.near) === JSON.stringify(of[many]) && parseFloat(r.chipLook) > 100, r)
-      await t.page.evaluate((x) => document.querySelector(`${x} [data-list="near"] [data-pick]`)?.click(), sel)
-      await wait(400)
+      check(`${city}: הרחוב "${many}" עובר בכמה שכונות, ונבחר גם בתוך "${of[many][1]}"`, r.street === many && r.hood === of[many][1], r)
+      // the other neighbourhood of the same street: the street stays
+      await pickHood(of[many][0])
+      const kept = await now()
+      check(`${city}: מעבר לשכונה אחרת של אותו רחוב ("${of[many][0]}") משאיר את הרחוב`, kept.street === many, kept)
       const hood = await t.page.evaluate((x) => document.querySelector(x).dataset.hoodValue, sel)
       check(`${city}: לחיצה אחת על צ'יפ בוחרת את השכונה`, hood === of[many][0], hood)
       check(`${city}: בלי גלילה אופקית`, (await t.wide()) <= 0)

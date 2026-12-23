@@ -499,6 +499,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                 missing={!!miss.kind}
                 missingCoop={!!miss.coop}
                 missingHood={!!miss.hood}
+                missingStreet={!!miss.street}
               />
               <DescField
                 desc={home.desc}
