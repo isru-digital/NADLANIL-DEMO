@@ -1,0 +1,292 @@
+/* prompt 90: "שיתוף לקונה". The window on a property post, and the buyer's page nadlanup.co.il/p/s/:token.
+   Day and night, a phone of 390px and a computer of 1440px. */
+
+/* ---------------------------------------------------------------- the button on the card */
+.btn.ci-buyer-share {
+  gap: 7px;
+  border-color: color-mix(in srgb, #0c7d43 45%, var(--line));
+  color: var(--text);
+}
+.btn.ci-buyer-share svg {
+  width: 17px;
+  height: 17px;
+  color: #0c7d43;
+}
+html[data-mode='night'] .btn.ci-buyer-share svg {
+  color: #4fd18b;
+}
+
+/* ---------------------------------------------------------------- the window */
+.bshare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 18px 26px calc(24px + env(safe-area-inset-bottom));
+}
+.bshare-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 26px 0;
+  font-size: 16px;
+  color: var(--text-dim);
+}
+.bshare-wait svg {
+  width: 20px;
+  height: 20px;
+  animation: bshare-spin 0.9s linear infinite;
+}
+@keyframes bshare-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.bshare-failed {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 10px 0 6px;
+}
+.bshare-failed p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.bshare-demo {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.bshare-field {
+  display: grid;
+  gap: 7px;
+}
+.bshare-field > span {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.bshare-field textarea {
+  width: 100%;
+  min-height: 236px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid, var(--card));
+  color: var(--text);
+  font: inherit;
+  /* 16px and up: an iPhone does not zoom the page when the field is touched */
+  font-size: 16px;
+  line-height: 1.6;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+.bshare-field textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.bshare-hint,
+.bshare-foot {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.bshare-nophoto {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.bshare-nophoto svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.bshare-acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 4px;
+}
+.bshare-acts .btn {
+  justify-content: center;
+  min-height: 50px;
+  font-size: 16px;
+  touch-action: manipulation;
+}
+.btn.bshare-wa {
+  border-color: #0c7d43;
+  background: #0c7d43;
+  color: #fff;
+}
+.btn.bshare-wa:hover {
+  background: #0a6b39;
+}
+.bshare-wa svg {
+  width: 21px;
+  height: 21px;
+}
+.bshare-acts .btn[data-copied] {
+  border-color: #0c7d43;
+}
+.bshare-said {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.bshare-said:empty {
+  display: none;
+}
+.bshare-foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+@media (min-width: 641px) {
+  .bshare-acts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bshare-acts .bshare-wa {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .bshare {
+    padding-inline: 18px;
+  }
+  .bshare-field textarea {
+    min-height: 212px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bshare-wait svg {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the buyer's page */
+.bsp-top {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) 18px 10px;
+}
+.bsp-brand {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--gold);
+}
+.bsp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-width: 620px;
+  margin: 0 auto;
+  /* the bar with the buttons is fixed at the bottom of a phone, and the day / night switch stands above it */
+  padding: 6px 18px calc(150px + env(safe-area-inset-bottom));
+}
+.bsp-media,
+.bsp-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.bsp-nophoto {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 9;
+  padding: 22px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(90% 120% at 50% 0%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%),
+    var(--card);
+  text-align: center;
+}
+.bsp-nophoto > span {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+}
+.bsp-nophoto svg {
+  width: 26px;
+  height: 26px;
+}
+.bsp-nophoto b {
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+.bsp-nophoto p {
+  max-width: 26em;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.bsp-from {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--line));
+  background: var(--card);
+}
+.bsp-from > div {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.bsp-from small {
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.bsp-from b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.bsp .pubp-head h1 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .bsp-main {
+    padding-bottom: 72px;
+  }
+  .bsp[data-state='ready'] .bsp-main {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+    max-width: 1040px;
+  }
+  .bsp-media {
+    position: sticky;
+    top: 18px;
+  }
+}

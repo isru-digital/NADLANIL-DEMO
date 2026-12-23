@@ -49,6 +49,8 @@ import type { PropCard } from '../community/OfferProperty'
 import ChatWindow from '../community/ChatWindow'
 import { Trash2 } from 'lucide-react'
 import { live, postIdOf } from '../community/live'
+import BuyerShare from '../community/BuyerShare'
+import { WhatsAppIcon } from '../templates/LandingTemplate'
 import { LiveChat } from '../community/LiveChat'
 import '../styles/live.css'
 import BrokerProfile from './BrokerProfile'
@@ -91,6 +93,8 @@ export default function CommunityCard({
   const [offered, setOffered] = useState<PropCard | null>(null)
   // prompt 30: the author's profile, open over the feed (the page and the place in it stay as they are)
   const [profileOpen, setProfileOpen] = useState(false)
+  // prompt 90: "שיתוף לקונה", the message and my own link to this property for a buyer of mine
+  const [buyerShare, setBuyerShare] = useState(false)
   const pickerTimer = useRef<number>()
   const inputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -241,6 +245,14 @@ export default function CommunityCard({
           )}
         </button>
       )}
+      {/* prompt 90: on every property post, mine or another broker's. Nothing is sent from here: it opens a window */}
+      {item.property && (
+        <button type="button" className="btn btn-sm btn-ghost ci-buyer-share" onClick={() => setBuyerShare(true)} aria-haspopup="dialog" data-act="buyer-share">
+          <WhatsAppIcon />
+          שיתוף לקונה
+        </button>
+      )}
+      {item.property && <BuyerShare item={item} me={me.name} open={buyerShare} onClose={() => setBuyerShare(false)} />}
     </div>
   )
 

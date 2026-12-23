@@ -294,3 +294,16 @@ CREATE TABLE IF NOT EXISTS member_profiles (
   cities_json  TEXT NOT NULL DEFAULT '[]',
   updated_at   INTEGER NOT NULL
 );
+
+-- "שיתוף לקונה" (migrations/0006_community_shares.sql): a broker's own link to a property post, for a buyer of his.
+-- The address carries the token alone; nothing of the property or of a person is copied here.
+CREATE TABLE IF NOT EXISTS community_property_shares (
+  token            TEXT PRIMARY KEY,            -- 18 random bytes, base64url: the only thing the address carries
+  post_id          TEXT NOT NULL,               -- community_posts.id: a post of a property
+  sharer_member_id TEXT NOT NULL,               -- members.id: the broker who sends the link to a buyer
+  created_at       INTEGER NOT NULL,
+  expires_at       INTEGER NOT NULL,            -- 30 days after it was made
+  views            INTEGER NOT NULL DEFAULT 0   -- how many times the buyer's page was read
+);
+CREATE INDEX IF NOT EXISTS community_property_shares_own ON community_property_shares (sharer_member_id, post_id, expires_at);
+CREATE INDEX IF NOT EXISTS community_property_shares_post ON community_property_shares (post_id);

@@ -72,6 +72,7 @@ import { BUYER_PATH } from './crm/sendProperty'
 import InviteColleague from './community/InviteColleague'
 import InviteFab from './community/InviteFab'
 import PublicProperty from './crm/PublicProperty'
+import BuyerSharePage from './community/BuyerSharePage'
 import ZoneShell from './zone/ZoneShell'
 import { ZoneIndex, ZoneScreen } from './zone/ZoneScreens'
 import { ZONE } from './zone/zoneNav'
@@ -238,6 +239,9 @@ start(NADLANUP_TEASER_MODE ? <Teaser /> : <HomeGreen />, {
       <Route path={BUYER_PATH} element={<BuyerPage />} />
       {/* and the short one, of a property that is kept on the server: nadlanup.co.il/p/:id (prompt 77) */}
       <Route path="/p/:id" element={<PublicProperty />} />
+      {/* prompt 90: a property post that a broker of the community sent to a buyer: nadlanup.co.il/p/s/:token.
+          Open while the teaser is up too: a buyer never lands on the "coming soon" page */}
+      <Route path="/p/s/:token" element={<BuyerSharePage />} />
     </>
   ),
   // the "start again" tab is for the demo only: a real launch builds with VITE_DEMO_RESET=false

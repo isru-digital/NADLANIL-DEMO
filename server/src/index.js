@@ -4,6 +4,7 @@ import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin } from './waitlist.js'
 import { community } from './community.js'
+import { publicShare, sharePage } from './shares.js'
 import { readBrokerCities } from './cities.js'
 
 /**
@@ -590,6 +591,10 @@ export default {
       const d = path.match(/^\/d\/([A-Za-z0-9_-]{20,})$/)
       if (d && (request.method === 'GET' || request.method === 'POST')) return await decisionPage(env, request, origin, d[1], url)
 
+      // prompt 90: the link a broker sends to a buyer. A small page with the words of WhatsApp's preview, and on to the site
+      const sh = path.match(/^\/s\/([^/]+)$/)
+      if (sh && request.method === 'GET') return await sharePage(env, request, origin, sh[1])
+
       if (path === '/' || path === '/api') return withCors(json({ ok: true, service: 'nadlanup community sign-up' }))
 
       // anything that changes something must come from the site itself
@@ -598,6 +603,9 @@ export default {
       // the page of a property that a client opens: the public details only (crm.js)
       const pub = path.match(/^\/api\/public\/property\/([^/]+)$/)
       if (pub && request.method === 'GET') return withCors(await publicProperty(env, pub[1]))
+      // and the property of a shared post as a buyer may see it: the public fields and the broker who sent it (shares.js)
+      const bs = path.match(/^\/api\/public\/buyer-share\/([^/]+)$/)
+      if (bs && request.method === 'GET') return withCors(await publicShare(env, bs[1]))
 
       if (path === '/api/register' && request.method === 'POST') return withCors(await register(env, request, origin))
       if (path === '/api/license' && request.method === 'POST') return withCors(await licenseCheck(env, request))

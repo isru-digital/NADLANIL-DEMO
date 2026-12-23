@@ -4,7 +4,8 @@
  *           (/join, /join/office, /office, /upgrade, /about, /agent/:slug) leads to it.
  *   false = the office's site is back, exactly as it was: nothing of it was deleted, it only waits behind this line.
  * The community and the system are never touched by this switch: /kehila, /kehila/early, /kehila/login,
- * /kehila/admin, /app and the community's screens under it, /p/:id and /privacy stay open either way.
+ * /kehila/admin, /app and the community's screens under it, /p/:id, /p/s/:token (prompt 90: the page a buyer opens
+ * from a broker's message) and /privacy stay open either way.
  * Inside the app only the office's own screens (/app/office, /app/office/:id, /app/agent) lead to the teaser.
  * The words a shared link shows (vite.config.ts) follow the same switch.
  */

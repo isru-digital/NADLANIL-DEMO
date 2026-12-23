@@ -13,6 +13,7 @@
  *  - a chat is read and written by its two brokers only; to anyone else it is closed (403).
  */
 import { readBrokerCities } from './cities.js'
+import { createShare } from './shares.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -538,7 +539,7 @@ async function listMembers(env) {
 export async function community(env, request, path, s, tools) {
   const method = request.method
   const url = new URL(request.url)
-  const post = path.match(/^\/api\/community\/posts\/([^/]+)(?:\/(bump|like|comments))?$/)
+  const post = path.match(/^\/api\/community\/posts\/([^/]+)(?:\/(bump|like|comments|buyer-share))?$/)
   const comment = path.match(/^\/api\/community\/comments\/([^/]+)$/)
 
   // taking a post or a comment down: its writer, or staff (also staff who are not brokers)
@@ -554,6 +555,8 @@ export async function community(env, request, path, s, tools) {
   if (post && !post[2] && method === 'PATCH') return editPost(env, request, post[1], me)
   if (post && post[2] === 'bump' && method === 'POST') return bumpPost(env, request, post[1], me)
   if (post && post[2] === 'like' && method === 'POST') return toggleLike(env, post[1], me, tools)
+  // prompt 90: my own link to a property post, for a buyer of mine (shares.js)
+  if (post && post[2] === 'buyer-share' && method === 'POST') return createShare(env, request, post[1], me, tools)
   if (post && post[2] === 'comments' && method === 'GET') return listComments(env, post[1], me)
   if (post && post[2] === 'comments' && method === 'POST') return addComment(env, request, post[1], me, tools)
 
