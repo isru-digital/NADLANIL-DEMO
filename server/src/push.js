@@ -42,21 +42,94 @@ const join = (...parts) => {
 const hkdf = async (salt, ikm, info, length) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']), length * 8))
 
 // ---------------------------------------------------------------- VAPID (RFC 8292)
-/** the server's own key, out of the two texts it is kept as: the public point (65 bytes) and the private number (32 bytes) */
-async function vapidKey(env) {
-  const pub = fromB64url(String(env.VAPID_PUBLIC_KEY ?? ''))
-  const d = fromB64url(String(env.VAPID_PRIVATE_KEY ?? ''))
-  if (!pub || pub.length !== 65 || pub[0] !== 4 || !d || d.length !== 32) return null
-  return crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64url(pub.slice(1, 33)), y: b64url(pub.slice(33)), d: b64url(d), ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+/**
+ * A key as it was typed into the settings: spaces, line ends and one pair of quotes around it are dropped. Only the
+ * edges are touched, never what is between them.
+ */
+export function cleanKey(v) {
+  const raw = String(v ?? '')
+  let text = raw.trim()
+  const q = text[0]
+  if (text.length >= 2 && (q === '"' || q === "'") && text.at(-1) === q) text = text.slice(1, -1).trim()
+  return { text, cleaned: text !== raw }
 }
+/** the name of what went wrong, and nothing else of it: never the words of an error, which may quote what it was given */
+const errName = (e) => (typeof e?.name === 'string' && /^[A-Za-z]{1,40}$/.test(e.name) ? e.name : 'Error')
+class KeyTrouble extends Error {
+  constructor(name) {
+    super(name)
+    this.name = name
+  }
+}
+
+let checked = null
+/**
+ * The server's pair, loaded once for each running copy of the Worker and tried on the spot: the private number has
+ * to sign something that the public point accepts, and a notice has to seal. So a pair that does not belong
+ * together, or a key that was saved with a stray character, shows as "off" and as one line in the log, instead of
+ * as notices that silently never arrive.
+ * The private number (32 bytes) is loaded as a JWK next to the public point's x and y: the one form of a bare
+ * number that Web Crypto takes, in Workers and everywhere else (PKCS8 would need a wrapper built by hand).
+ * @returns {Promise<{ configured: boolean, ok: boolean, stage: string, err: string, publicBytes: number, privateBytes: number, cleaned: boolean, pair: boolean, key: CryptoKey | null, publicText: string }>}
+ */
+export async function pushState(env) {
+  const pubRaw = String(env.VAPID_PUBLIC_KEY ?? '')
+  const privRaw = String(env.VAPID_PRIVATE_KEY ?? '')
+  if (checked && checked.pubRaw === pubRaw && checked.privRaw === privRaw) return checked.state
+  const pubText = cleanKey(pubRaw)
+  const privText = cleanKey(privRaw)
+  const state = { configured: !!pubText.text && !!privText.text, ok: false, stage: '', err: '', publicBytes: 0, privateBytes: 0, cleaned: pubText.cleaned || privText.cleaned, pair: false, key: null, publicText: pubText.text.replace(/=+$/, '') }
+  if (state.configured) {
+    let stage = 'key'
+    try {
+      const pub = fromB64url(pubText.text)
+      const d = fromB64url(privText.text)
+      state.publicBytes = pub?.length ?? 0
+      state.privateBytes = d?.length ?? 0
+      if (!pub || !d) throw new KeyTrouble('BadEncoding')
+      if (pub.length !== 65 || pub[0] !== 4 || d.length !== 32) throw new KeyTrouble('BadLength')
+      const alg = { name: 'ECDSA', namedCurve: 'P-256' }
+      const verifyKey = await crypto.subtle.importKey('raw', pub, alg, false, ['verify'])
+      let key
+      try {
+        key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64url(pub.slice(1, 33)), y: b64url(pub.slice(33)), d: b64url(d) }, alg, false, ['sign'])
+      } catch (e) {
+        // a number that does not belong to this point is refused here by some engines, and only at the signature by others
+        throw new KeyTrouble(errName(e) === 'Error' ? 'KeyRefused' : errName(e))
+      }
+      stage = 'sign'
+      const probe = enc.encode('nadlanup push self-check')
+      const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, probe)
+      state.pair = new Uint8Array(sig).length === 64 && (await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, verifyKey, sig, probe))
+      if (!state.pair) throw new KeyTrouble('PairMismatch')
+      stage = 'seal'
+      // a notice sealed for a made-up device, so that every step of the sealing has run once in this engine
+      const device = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+      const sealed = await sealFor(new Uint8Array(await crypto.subtle.exportKey('raw', device.publicKey)), crypto.getRandomValues(new Uint8Array(16)), '{"title":"self-check"}')
+      if (sealed.length < 86 + 17) throw new KeyTrouble('BadSeal')
+      state.key = key
+      state.ok = true
+    } catch (e) {
+      state.stage = stage
+      state.err = errName(e)
+    }
+    if (!state.ok) console.log(stateLine(state))
+  }
+  checked = { pubRaw, privRaw, state }
+  return state
+}
+/** what the log may say about the keys: the step, the error's name, two lengths and two yes/no. Never a character of a key */
+const stateLine = (st) => `push: keys not usable stage=${st.stage} err=${st.err} publicBytes=${st.publicBytes} privateBytes=${st.privateBytes} cleaned=${st.cleaned} pair=${st.pair}`
+
 /** "vapid t=..., k=...": who sends, signed for the one push service the notice goes to, good for 12 hours */
 export async function vapidHeader(env, endpoint, now = Date.now()) {
-  const key = await vapidKey(env)
-  if (!key) return null
+  const st = await pushState(env)
+  if (!st.ok) return null
   const head = b64url(enc.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))
-  const claims = b64url(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: String(env.VAPID_SUBJECT || 'mailto:nadlanup.office@gmail.com') })))
-  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(`${head}.${claims}`))
-  return `vapid t=${head}.${claims}.${b64url(sig)}, k=${String(env.VAPID_PUBLIC_KEY).replace(/=+$/, '')}`
+  const claims = b64url(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: String(env.VAPID_SUBJECT || 'mailto:nadlanup.office@gmail.com').trim() })))
+  // Web Crypto gives the signature as r and s, 32 bytes each, which is the form a JWT asks for (not DER)
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, st.key, enc.encode(`${head}.${claims}`))
+  return `vapid t=${head}.${claims}.${b64url(sig)}, k=${st.publicText}`
 }
 
 // ---------------------------------------------------------------- the sealed words (RFC 8291, aes128gcm)
@@ -107,7 +180,8 @@ const deviceWords = (ua) => {
 }
 const newId = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('')
 const prefsOf = (row) => ({ notify_chat: !!row.notify_chat, notify_match: !!row.notify_match, notify_comment: !!row.notify_comment })
-export const pushReady = (env) => !!env.VAPID_PRIVATE_KEY && fromB64url(String(env.VAPID_PUBLIC_KEY ?? ''))?.length === 65
+/** both keys are set (whether they also work is pushState's to say) */
+export const pushReady = (env) => !!cleanKey(env.VAPID_PRIVATE_KEY).text && fromB64url(cleanKey(env.VAPID_PUBLIC_KEY).text)?.length === 65
 async function bodyOf(request) {
   try {
     const text = await request.text()
@@ -131,7 +205,11 @@ export async function dropDevice(env, memberId, endpoint) {
 export async function pushApi(env, request, path, s, tools) {
   const method = request.method
   // the server's public key: what a browser needs in order to register. Nothing else is public here
-  if (path === '/api/push/public-key' && method === 'GET') return json(pushReady(env) ? { ok: true, enabled: true, publicKey: String(env.VAPID_PUBLIC_KEY).replace(/=+$/, '') } : { ok: true, enabled: false })
+  // "off" says nothing of why (that is one line in the log), and is never kept by a browser or a proxy (no-store, in json)
+  if (path === '/api/push/public-key' && method === 'GET') {
+    const st = await pushState(env)
+    return json(st.ok ? { ok: true, enabled: true, publicKey: st.publicText } : { ok: true, enabled: false })
+  }
 
   if (!s) return json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, 401)
   if (!s.member) return json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, 403)
@@ -167,7 +245,7 @@ export async function pushApi(env, request, path, s, tools) {
     // up to ten devices for a broker: the ones that were used longest ago go
     await env.DB.prepare('DELETE FROM push_subscriptions WHERE member_id = ? AND id NOT IN (SELECT id FROM push_subscriptions WHERE member_id = ? ORDER BY updated_at DESC, id DESC LIMIT ?)').bind(me, me, MAX_DEVICES).run()
     const row = await env.DB.prepare('SELECT * FROM push_subscriptions WHERE endpoint = ? AND member_id = ?').bind(endpoint, me).first()
-    return json({ ok: true, enabled: pushReady(env), preferences: prefsOf(row ?? { notify_chat: 1, notify_match: 1, notify_comment: 1 }) })
+    return json({ ok: true, enabled: (await pushState(env)).ok, preferences: prefsOf(row ?? { notify_chat: 1, notify_match: 1, notify_comment: 1 }) })
   }
 
   if (path === '/api/push/preferences' && method === 'PATCH') {
@@ -221,23 +299,32 @@ export async function sendPush(env, memberId, kind, notice) {
   const out = { sent: 0, gone: 0, failed: 0 }
   try {
     if (!KINDS.includes(kind) || !MEMBER_ID.test(String(memberId))) return { ...out, skipped: 'bad-call' }
-    if (!pushReady(env)) {
+    const st = await pushState(env)
+    if (!st.configured) {
       console.log('push: no VAPID key on this server, nothing was sent')
       return { ...out, skipped: 'no-key' }
     }
+    // keys that are set but do not work: nothing is sent and no row is touched (the line about them is already in the log)
+    if (!st.ok) return { ...out, skipped: 'bad-key' }
     const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE member_id = ? AND notify_${kind} = 1 ORDER BY updated_at DESC LIMIT ?`).bind(memberId, MAX_DEVICES).all()
     if (!results?.length) return out
     const text = JSON.stringify({ title: String(notice.title).slice(0, 80), body: String(notice.body).slice(0, 140), url: innerPath(notice.url), tag: String(notice.tag ?? kind).slice(0, 60) })
     for (const row of results) {
+      // the step a notice is at, so that a failure says where it happened and nothing else
+      let stage = 'row'
       try {
         // the address is checked again on the way out, whatever is kept in the table
         const endpoint = pushEndpoint(row.endpoint)
         const p256dh = fromB64url(row.p256dh)
         const auth = fromB64url(row.auth)
-        if (!endpoint || p256dh?.length !== 65 || auth?.length !== 16) throw new Error('bad row')
+        if (!endpoint || p256dh?.length !== 65 || auth?.length !== 16) throw new KeyTrouble('BadRow')
+        stage = 'sign'
         const authorization = await vapidHeader(env, endpoint)
-        if (!authorization) throw new Error('bad key')
-        const res = await fetch(endpoint, { method: 'POST', redirect: 'manual', headers: { authorization, ttl: '86400', urgency: 'normal', 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream' }, body: await sealFor(p256dh, auth, text) })
+        if (!authorization) throw new KeyTrouble('NoHeader')
+        stage = 'seal'
+        const body = await sealFor(p256dh, auth, text)
+        stage = 'network'
+        const res = await fetch(endpoint, { method: 'POST', redirect: 'manual', headers: { authorization, ttl: '86400', urgency: 'normal', 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream' }, body })
         if (res.status === 404 || res.status === 410) {
           // the phone is no longer registered there: the row is dead
           await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(row.id).run()
@@ -247,13 +334,13 @@ export async function sendPush(env, memberId, kind, notice) {
           out.failed++
           console.log(`push: ${kind} was refused with ${res.status}`)
         }
-      } catch {
+      } catch (e) {
         out.failed++
-        console.log(`push: ${kind} could not be sent`)
+        console.log(`push: ${kind} could not be sent stage=${stage} err=${errName(e)}`)
       }
     }
-  } catch {
-    console.log('push: sending failed')
+  } catch (e) {
+    console.log(`push: sending failed err=${errName(e)}`)
   }
   return out
 }

@@ -452,7 +452,7 @@ parts.triggers = async () => {
   const mig = readFileSync('server/migrations/0007_push_notifications.sql', 'utf8')
   check('המיגרציה 0007 רק מוסיפה (אין DROP, DELETE או ALTER) ואין בה קשר לטבלת leads', !/\b(DROP|DELETE|ALTER|UPDATE)\b/.test(mig.replace(/--.*$/gm, '')) && /CREATE TABLE IF NOT EXISTS push_subscriptions/.test(mig) && /endpoint\s+TEXT NOT NULL UNIQUE/.test(mig))
   const toml = readFileSync('server/wrangler.toml', 'utf8')
-  check('ב-wrangler.toml אין ערך של מפתח VAPID', !/^\s*VAPID_(PRIVATE|PUBLIC)_KEY\s*=/m.test(toml))
+  check('ב-wrangler.toml אין ערך של המפתח הפרטי (VAPID_PRIVATE_KEY)', !/^\s*VAPID_PRIVATE_KEY\s*=/m.test(toml))
 }
 
 // ================================================================ public/sw.js, run with a stand-in for the browser
