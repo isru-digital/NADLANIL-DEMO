@@ -56,14 +56,18 @@ const heightExpr = (): ExpressionSpecification => {
 }
 
 type Label = { n: string; x: number; y: number }
+/** prompt 86: a tag of a neighbourhood with a point and no boundary; `name`: there is room to say it */
+type Pin = { n: string; x: number; y: number; name: boolean }
 
-export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail }: StageProps & { places: CityPlaces; onFail: () => void }) {
+export default function HoodMap3D({ places, chosen, flip, near, setNear, focus, hatch, onFail }: StageProps & { places: CityPlaces; onFail: () => void }) {
   const geo = places.map!.geo!
+  const pts = places.map!.pts ?? []
   const box = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const [ready, setReady] = useState(false)
   const [labels, setLabels] = useState<Label[]>([])
+  const [pins, setPins] = useState<Pin[]>([])
   const [cam, setCam] = useState({ zoom: 0, min: 0, max: 18, bearing: 0, pitch: 0 })
   const state = useRef({ chosen, near, flip, setNear })
   state.current = { chosen, near, flip, setNear }
@@ -150,9 +154,9 @@ export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail 
         started = true
         const m = map
         // the hatch of the parts of the city with no boundary in the open data
-        const hatch = document.createElement('canvas')
-        hatch.width = hatch.height = 24
-        const hc = hatch.getContext('2d')!
+        const tile = document.createElement('canvas')
+        tile.width = tile.height = 24
+        const hc = tile.getContext('2d')!
         hc.fillStyle = night ? mix(card, '#ffffff', 0.05) : mix('#ffffff', '#5b6d66', 0.1)
         hc.fillRect(0, 0, 24, 24)
         hc.strokeStyle = night ? 'rgba(255,255,255,0.16)' : 'rgba(8,52,36,0.3)'
@@ -178,7 +182,10 @@ export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail 
         const color: ExpressionSpecification = ['case', ['boolean', ['feature-state', 'on'], false], colors.on, ['boolean', ['feature-state', 'near'], false], colors.near, colors.soft]
         const layers: LayerSpecification[] = [
           { id: 'hm-mask', type: 'fill', source: 'hm-mask', paint: { 'fill-color': bg, 'fill-opacity': night ? 0.5 : 0.62 } },
-          { id: 'hm-gap', type: 'fill', source: 'hm-city', paint: { 'fill-pattern': 'hm-hatch', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9, 15.5, 0.4] } },
+          hatch
+            ? { id: 'hm-gap', type: 'fill', source: 'hm-city', paint: { 'fill-pattern': 'hm-hatch', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9, 15.5, 0.4] } }
+            : // prompt 86: an official layer, or a city of tags: the city is a quiet wash of the site's green, no hatch
+              { id: 'hm-gap', type: 'fill', source: 'hm-city', paint: { 'fill-color': colors.soft, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, night ? 0.3 : 0.34, 15.5, 0.12] } },
           { id: 'hm-city-line', type: 'line', source: 'hm-city', paint: { 'line-color': colors.edge, 'line-width': 2.2, 'line-opacity': 0.75 } },
           reduced
             ? { id: 'hm-slab', type: 'fill', source: 'hm-hoods', paint: { 'fill-color': color, 'fill-opacity': 0.88 } }
@@ -398,8 +405,41 @@ export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail 
         out.push({ n: h.n, x: Math.round(p.x), y: Math.round((b.y0 + b.y1) / 2) })
       }
       setLabels(out)
+      // the tags: each at its own point; a name where it does not run into another, a dot alone where it would
+      const tags: Pin[] = []
+      const tagOrder = [...pts].sort((a, b) => Number(picked.includes(b.n) || lit === b.n) - Number(picked.includes(a.n) || lit === a.n))
+      for (const t of tagOrder) {
+        const p = m.project(t.p)
+        if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue
+        const must = picked.includes(t.n) || lit === t.n
+        const tw = t.n.length * font * 0.56 + 30
+        const th = font * 2.1
+        const b = { x0: p.x - tw / 2, x1: p.x + tw / 2, y0: p.y - th / 2, y1: p.y + th / 2 }
+        const free = !placed.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)
+        const name = must || free
+        placed.push(name ? b : { x0: p.x - 9, x1: p.x + 9, y0: p.y - 9, y1: p.y + 9 })
+        tags.push({ n: t.n, x: Math.round(p.x), y: Math.round(p.y), name })
+      }
+      setPins(tags)
     }
   })
+
+  /* ------------------------------------------------------------------ the search asked for one: the map comes to it */
+  useEffect(() => {
+    const m = mapRef.current
+    if (!m || !ready || !focus) return
+    const dur = reduced ? 0 : 900
+    const tilt = { pitch: reduced ? 0 : PITCH, bearing: reduced ? 0 : BEARING }
+    const h = geo.hoods.find((x) => x.n === focus.n)
+    if (h) {
+      const xs = h.r.map((q) => q[0])
+      const ys = h.r.map((q) => q[1])
+      m.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { ...tilt, padding: 70, maxZoom: 14.2, duration: dur })
+      return
+    }
+    const t = pts.find((x) => x.n === focus.n)
+    if (t) m.easeTo({ ...tilt, center: t.p, zoom: Math.max(m.getZoom(), 13.6), duration: dur })
+  }, [focus, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ------------------------------------------------------------------ a handle for the checks (no effect on use) */
   useEffect(() => {
@@ -482,9 +522,31 @@ export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail 
           </span>
         ))}
       </div>
+      {/* prompt 86: the tags, over the map: a tap picks, a second tap lets go */}
+      <div className="hm3-pins">
+        {pins.map((p) => {
+          const on = chosen.includes(p.n)
+          return (
+            <button
+              key={p.n}
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              className={`hm3-pin${on ? ' is-on' : ''}${near === p.n ? ' is-near' : ''}${p.name ? '' : ' is-dot'}`}
+              style={{ transform: `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)` }}
+              onClick={() => flip(p.n)}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setNear(p.n)}
+              data-pin={p.n}
+            >
+              <i />
+              {p.name && <span>{p.n}</span>}
+            </button>
+          )
+        })}
+      </div>
       {/* for a keyboard and a screen reader: the same neighbourhoods as a list of switches */}
       <div className="sr-only" role="group" aria-label="השכונות במפה">
-        {geo.hoods.map((h) => (
+        {[...geo.hoods, ...pts].map((h) => (
           <button key={h.n} type="button" role="checkbox" aria-checked={chosen.includes(h.n)} data-hood={h.n} onClick={() => flip(h.n)} onFocus={() => setNear(h.n)}>
             {h.n}
           </button>
@@ -515,7 +577,6 @@ export default function HoodMap3D({ places, chosen, flip, near, setNear, onFail 
         <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">
           © OpenMapTiles
         </a>
-        {places.map!.source === 'official' && <> · {places.map!.credit}</>}
       </small>
     </div>
   )

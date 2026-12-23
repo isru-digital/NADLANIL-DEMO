@@ -181,8 +181,8 @@ for (const [dev, vp] of process.env.ONLY === '3d' ? [] : DEVICES) {
       return !!p && p[1] > p[0] + 30 && p[1] > p[2] + 20
     }
     check(`${dev} ${mode}: a neighbourhood is a soft green with an edge of its own, and nothing is blue`, isGreen(m.hoodFill) && isGreen(m.hoodStroke) && !/31, 95, 207/.test(`${m.hoodFill} ${m.hoodStroke}`), { fill: m.hoodFill, stroke: m.hoodStroke })
-    check(`${dev} ${mode}: the parts with no boundary in the open data are a hatch, with a line that says so`, m.gapFill.includes('hm-gap') && m.legend.includes('אין גבול שכונה במפה הפתוחה') && m.legend.includes('נבחרה'), { gapFill: m.gapFill, legend: m.legend })
-    check(`${dev} ${mode}: the line at the top is about the property, and says how to move the map`, m.tip.includes('השכונה שבה נמצא הנכס') && m.tip.includes('בגרירה'), m.tip)
+    check(`${dev} ${mode}: no hatch and no line about it since prompt 86 (the official layer covers the city)`, !m.gapFill.includes('hm-gap') && !m.legend.includes('אין גבול שכונה') && m.legend.includes('נבחרה'), { gapFill: m.gapFill, legend: m.legend })
+    check(`${dev} ${mode}: the line at the top is about the property, and says how to move the map (on a phone that half is hidden since prompt 86)`, m.tip.includes('השכונה שבה נמצא הנכס') && (dev === 'phone' || m.tip.includes('בגרירה')), m.tip)
     check(`${dev} ${mode}: names are drawn on the neighbourhoods that have room (${m.labels} of ${m.hoods})`, m.labels >= 15, { labels: m.labels, hoods: m.hoods })
     check(`${dev} ${mode}: the zoom buttons are big enough for a thumb, and the credit to OpenStreetMap is readable`, m.zoom.length === 2 && m.zoom.every((z) => z >= 48) && m.credit.includes('OpenStreetMap') && m.creditSize >= 11.5, { zoom: m.zoom, credit: m.credit, size: m.creditSize })
     const creditInk = await page.evaluate(`(${CONTRAST})('.hm-credit')`)
@@ -320,7 +320,7 @@ for (const [dev, vp] of process.env.ONLY === '3d' ? [] : DEVICES) {
     await page.waitForSelector('[data-hood-map]', { visible: true, timeout: 8000 })
     await wait(800)
     m = await mapState(page)
-    check(`${dev} ${mode}: the map of רמת גן is drawn the same way, with its own neighbourhoods and names`, m.city === 'רמת גן' && m.hoods >= 15 && m.labels >= 8 && m.cityShare >= 70 && m.gapFill.includes('hm-gap'), { ...m, legend: undefined, tip: undefined })
+    check(`${dev} ${mode}: the map of רמת גן is drawn the same way, with its own neighbourhoods and names`, m.city === 'רמת גן' && m.hoods >= 15 && m.labels >= 8 && m.cityShare >= 70 && !m.gapFill.includes('hm-gap'), { ...m, legend: undefined, tip: undefined })
     const rg = await page.evaluate(() => [...document.querySelectorAll('[data-hood-map] [data-hood]')].map((x) => x.dataset.hood))
     const one = rg.find(async (n) => !!(await hoodPoint(page, n))) ?? rg[0]
     await tapHood(page, one, touch)

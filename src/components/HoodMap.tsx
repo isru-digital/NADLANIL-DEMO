@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent, WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Minus, Plus, X } from 'lucide-react'
+import { Check, Minus, Plus, Search, X } from 'lucide-react'
+import { findNames, mapNames } from '../config/places'
 import type { CityMap, CityPlaces } from '../config/places'
 import '../styles/places.css'
 
@@ -17,6 +18,10 @@ import '../styles/places.css'
  *    (no tilt, no flight, no rising), see HoodMap3D.
  * Both: a tap picks a neighbourhood, a second tap lets it go; where several are allowed each tap adds one; the parts
  * of the city with no boundary in the open data are a quiet hatch, with a line in the legend that says so.
+ *
+ * Prompt 86: a search box at the top finds any neighbourhood of the map, picks it and brings the map to it. A
+ * neighbourhood the open data has a point for but no boundary is a tag at that point, tapped like a drawn one, so a
+ * city with few boundaries is no longer an empty hatch. A city's own official layer has no hatch at all.
  */
 const HoodMap3D = lazy(() => import('./HoodMap3D'))
 
@@ -59,11 +64,19 @@ export function HoodMap({
   const [chosen, setChosen] = useState<string[]>(picked)
   const [near, setNear] = useState<string | null>(null)
   const [stage, setStage] = useState<'3d' | 'flat'>(() => (can3d(map) ? '3d' : 'flat'))
+  // prompt 86: the search of the window, and the neighbourhood the map was last asked to come to
+  const [query, setQuery] = useState('')
+  const [focus, setFocus] = useState<Focus>(null)
+  const names = useMemo(() => mapNames(map), [map])
+  const found = useMemo(() => findNames(names, query, 7), [names, query])
+  const pts = map.pts ?? []
 
   useEffect(() => {
     if (!open) return
     setChosen(picked)
     setNear(null)
+    setQuery('')
+    setFocus(null)
     const overflow = document.body.style.overflow
     const overscroll = document.documentElement.style.overscrollBehavior
     document.body.style.overflow = 'hidden'
@@ -80,9 +93,19 @@ export function HoodMap({
 
   const flip = (n: string) => setChosen((c) => (c.includes(n) ? c.filter((x) => x !== n) : many ? [...c, n] : [n]))
   const n = chosen.length
-  const none = map.hoods.length === 0
-  // few boundaries in the open data (ראשון לציון, בת ים, חולון): most of the city is picked from the list
-  const sparse = !none && map.source !== 'official' && map.hoods.length < 10
+  /** from the search: the neighbourhood is picked (never let go), and the map comes to it */
+  const find = (name: string) => {
+    setChosen((c) => (c.includes(name) ? c : many ? [...c, name] : [name]))
+    setFocus({ n: name, t: Date.now() })
+    setNear(name)
+    setQuery('')
+  }
+  const none = names.length === 0
+  // few boundaries in the open data and no tags either (בת ים): most of the city is picked from the list
+  const sparse = !none && map.source !== 'official' && map.hoods.length < 10 && pts.length === 0
+  // the hatch says "no boundary here": only where that is what the map shows. An official layer and a city of tags
+  // are drawn plain
+  const hatch = map.source !== 'official' && pts.length === 0
   const line = none
     ? `במפה הפתוחה (OpenStreetMap) עוד אין גבולות שכונה ב${places.city}, ולכן כל העיר מוצללת. את השכונה בוחרים מרשימת החיפוש.`
     : what === 'client'
@@ -94,7 +117,7 @@ export function HoodMap({
         : 'לוחצים על השכונה שבה נמצא הנכס.'
   if (!open) return null
   return createPortal(
-    <div className="hm" role="dialog" aria-modal="true" aria-label={`מפת השכונות של ${places.city}`} data-hood-map={places.city} data-map-mode={stage}>
+    <div className="hm" role="dialog" aria-modal="true" aria-label={`מפת השכונות של ${places.city}`} data-hood-map={places.city} data-map-mode={stage} data-map-source={map.source ?? 'osm'} data-map-count={names.length} data-map-drawn={map.hoods.length} data-map-tags={pts.length}>
       <header className="hm-top">
         <button type="button" className="hm-x" onClick={onClose} aria-label="סגירה" data-act="close-map">
           <X aria-hidden />
@@ -105,6 +128,48 @@ export function HoodMap({
         </div>
       </header>
       <div className="hm-head">
+        {!none && (
+          <div className="hm-find">
+            <label className="hm-find-box">
+              <Search aria-hidden />
+              <input
+                className="input"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    if (found[0]) find(found[0])
+                  }
+                }}
+                placeholder="חיפוש שכונה..."
+                aria-label="חיפוש שכונה במפה"
+                autoComplete="off"
+                enterKeyHint="search"
+                data-f="map-search"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery('')} aria-label="ניקוי החיפוש" data-act="map-search-clear">
+                  <X aria-hidden />
+                </button>
+              )}
+            </label>
+            {query.trim() && (
+              <div className="hm-found" role="listbox" aria-label="שכונות שנמצאו" data-map-found>
+                {found.length ? (
+                  found.map((f) => (
+                    <button key={f} type="button" role="option" aria-selected={chosen.includes(f)} onClick={() => find(f)} data-map-find={f}>
+                      <span>{f}</span>
+                      {chosen.includes(f) && <Check aria-hidden />}
+                    </button>
+                  ))
+                ) : (
+                  <p data-map-found-none>אין שכונה כזאת במפה. אפשר לחפש אותה ברשימה שמחוץ למפה.</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <p className="hm-tip" data-map-tip>
           {line}
           {!none && <span> מזיזים את המפה בגרירה, ומגדילים בצביטה או בכפתורי הזום.</span>}
@@ -121,17 +186,30 @@ export function HoodMap({
               </span>
             </>
           )}
-          <span>
-            <i className="hm-key is-gap" /> אין גבול שכונה במפה הפתוחה
-          </span>
+          {pts.length > 0 && (
+            <span data-map-legend-tags>
+              <i className="hm-key is-tag" /> תגית: שכונה בלי גבול מצויר
+            </span>
+          )}
+          {hatch && (
+            <span>
+              <i className="hm-key is-gap" /> אין גבול שכונה במפה הפתוחה
+            </span>
+          )}
         </div>
+        {/* whose boundaries these are: said in words above the map, where a long name has room */}
+        {map.source === 'official' && (
+          <small className="hm-src" data-map-source-line>
+            גבולות השכונות: {map.credit}
+          </small>
+        )}
       </div>
       {stage === '3d' ? (
         <Suspense fallback={<div className="hm-stage hm-wait" data-map-stage data-map-loading />}>
-          <HoodMap3D places={places} chosen={chosen} flip={flip} near={near} setNear={setNear} onFail={() => setStage('flat')} />
+          <HoodMap3D places={places} chosen={chosen} flip={flip} near={near} setNear={setNear} focus={focus} hatch={hatch} onFail={() => setStage('flat')} />
         </Suspense>
       ) : (
-        <FlatStage map={map} chosen={chosen} flip={flip} near={near} setNear={setNear} />
+        <FlatStage map={map} chosen={chosen} flip={flip} near={near} setNear={setNear} focus={focus} hatch={hatch} />
       )}
       {/* always there, so the map does not move under the finger when the first one is picked */}
       <div className="hm-chips" aria-live="polite">
@@ -168,15 +246,21 @@ const MIN = 1
 const MAX = 10
 const TAP = 8
 
+/** the neighbourhood the map should come to (t: when it was asked, so the same one can be asked again) */
+export type Focus = { n: string; t: number } | null
 export type StageProps = {
   chosen: string[]
   flip: (n: string) => void
   near: string | null
   setNear: (n: string | null) => void
+  focus: Focus
+  /** the part of the city with no boundary is drawn as a hatch (or plain, when the map has nothing to excuse) */
+  hatch: boolean
 }
 
-function FlatStage({ map, chosen, flip, near, setNear }: StageProps & { map: CityMap }) {
+function FlatStage({ map, chosen, flip, near, setNear, focus, hatch }: StageProps & { map: CityMap }) {
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 })
+  const pins = map.pts ?? []
   const stage = useRef<HTMLDivElement>(null)
   const pts = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ start: View; a: { x: number; y: number }; d: number; mid: { x: number; y: number }; moved: number; target: string | null } | null>(null)
@@ -256,6 +340,16 @@ function FlatStage({ map, chosen, flip, near, setNear }: StageProps & { map: Cit
     setView((v) => zoomAt(v, e.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y))
   }
   const step = (f: number) => setView((v) => zoomAt(v, f, 0, 0))
+  // prompt 86: the search asked for a neighbourhood: it comes to the middle of the frame, bigger
+  useEffect(() => {
+    if (!focus) return
+    const c = map.hoods.find((h) => h.n === focus.n)?.c ?? pins.find((p) => p.n === focus.n)?.c
+    const r = stage.current?.getBoundingClientRect()
+    if (!c || !r) return
+    const k = Math.min((r.width - 8) / map.w, (r.height - 8) / map.h)
+    const s = 3.2
+    setView({ s, x: -s * (c[0] - map.w / 2) * k, y: -s * (c[1] - map.h / 2) * k })
+  }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
 
   /* The labels keep their size on screen at any zoom. A name is drawn on a neighbourhood that has room for it: its
      own box, in the drawing's units, against how long the name is at the size it is drawn. As the map is made
@@ -298,7 +392,7 @@ function FlatStage({ map, chosen, flip, near, setNear }: StageProps & { map: Cit
             <line x1="0" y1="0" x2="0" y2="9" className="hm-gap-line" />
           </pattern>
         </defs>
-        <path className="hm-city" d={map.outline} />
+        <path className={`hm-city${hatch ? '' : ' is-plain'}`} d={map.outline} />
         {map.hoods.map((h) => (
           <path
             key={h.n}
@@ -327,6 +421,23 @@ function FlatStage({ map, chosen, flip, near, setNear }: StageProps & { map: Cit
               {h.n}
             </text>
           ))}
+        {/* prompt 86: a neighbourhood with a point and no boundary: a dot to tap, and its name when it is picked,
+            pointed at, or the map is close enough for the names not to run into each other */}
+        {pins.map((p) => {
+          const on = chosen.includes(p.n)
+          const r = (on ? 9 : 7) / view.s
+          return (
+            <g key={`p:${p.n}`} className={`hm-pin${on ? ' is-on' : ''}${near === p.n ? ' is-near' : ''}`} data-hood={p.n} data-pin={p.n} role="checkbox" aria-checked={on} aria-label={p.n}>
+              <circle className="hm-pin-hit" cx={p.c[0]} cy={p.c[1]} r={22 / view.s} />
+              <circle className="hm-pin-dot" cx={p.c[0]} cy={p.c[1]} r={r} vectorEffect="non-scaling-stroke" />
+              {(on || near === p.n || view.s >= 2.4) && (
+                <text className={`hm-label${on ? ' is-on' : ''}`} x={p.c[0]} y={p.c[1] - 15 / view.s} style={{ fontSize: font / view.s }} textAnchor="middle" dominantBaseline="middle" data-label={p.n}>
+                  {p.n}
+                </text>
+              )}
+            </g>
+          )
+        })}
       </svg>
       <div className="hm-zoom">
         <button type="button" onClick={() => step(1.5)} aria-label="הגדלה" disabled={view.s >= MAX} data-act="zoom-in">
@@ -336,7 +447,7 @@ function FlatStage({ map, chosen, flip, near, setNear }: StageProps & { map: Cit
           <Minus aria-hidden />
         </button>
       </div>
-      <small className="hm-credit">{map.credit}</small>
+      <small className="hm-credit">{map.source === 'official' ? '© OpenStreetMap contributors (ODbL)' : map.credit}</small>
     </div>
   )
 }

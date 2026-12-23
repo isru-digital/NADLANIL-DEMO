@@ -156,7 +156,7 @@ export async function part4({ browser, check, wait, out, CONTRAST, DEVICES, gree
       check(`${tag}: the credits of OpenStreetMap, OpenFreeMap and OpenMapTiles, small but readable`, /OpenStreetMap/.test(s.credit) && /OpenFreeMap/.test(s.credit) && /OpenMapTiles/.test(s.credit) && s.creditSize >= 11.5, { credit: s.credit, size: s.creditSize })
       const ink = await contrast(t.page, '.hm-credit')
       check(`${tag}: and the credit can really be read (${ink}:1)`, ink >= 4.5, ink)
-      check(`${tag}: the legend and the line for a property stay (hatch = no boundary in the open map)`, s.legend.includes('אין גבול שכונה במפה הפתוחה') && s.legend.includes('נבחרה') && s.tip.includes('השכונה שבה נמצא הנכס'), { legend: s.legend, tip: s.tip })
+      check(`${tag}: the legend and the line for a property stay (no hatch line since prompt 86)`, !s.legend.includes('אין גבול שכונה') && s.legend.includes('נבחרה') && s.tip.includes('השכונה שבה נמצא הנכס'), { legend: s.legend, tip: s.tip })
       check(`${tag}: no buildings while the whole city is in view (they come only close in)`, s.buildingsLayer && s.buildings === 0, { layer: s.buildingsLayer, n: s.buildings })
       check(`${tag}: the fingers move the map, not the page (touch-action of the map: none)`, s.touch === 'none', s.touch)
       check(`${tag}: with nothing picked the button is off`, s.ok === 'בוחרים שכונה' && s.okOff)
@@ -174,6 +174,18 @@ export async function part4({ browser, check, wait, out, CONTRAST, DEVICES, gree
       check(`${tag}: for a property a second one takes the place of the first, which goes back down`, s.on.join() === b && down < 400, { on: s.on, down })
       await tap(t.page, b, touch)
       s = await state(t.page)
+      // prompt 86: a small plate that is raised may have no spot where it alone is under the finger, and then the helper
+      // sends no tap at all: the tap goes to its name, which sits on the plate's top
+      if (s.on.length) {
+        const lp = await t.page.evaluate((n) => {
+          const r = document.querySelector(`[data-label="${CSS.escape(n)}"]`)?.getBoundingClientRect()
+          return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+        }, b)
+        if (lp && touch) await t.page.touchscreen.tap(lp.x, lp.y)
+        else if (lp) await t.page.mouse.click(lp.x, lp.y)
+        await wait(650)
+        s = await state(t.page)
+      }
       check(`${tag}: a tap on it again lets it go, and the button goes off`, s.on.length === 0 && s.okOff, s.on)
 
       if (!touch) {
@@ -272,7 +284,7 @@ export async function part4({ browser, check, wait, out, CONTRAST, DEVICES, gree
           s = await state(k.page)
           check(`${tag}: ${city}: ${s.hoods} neighbourhoods, names on them, and one is picked with a tap`, s.hoods >= 15 && s.labels.length >= 5 && s.on.join() === one, { one, hoods: s.hoods, labels: s.labels.length, on: s.on })
         } else if (kind === 'few') {
-          check(`${tag}: ${city}: the few boundaries OpenStreetMap has (${s.hoods}) are plates with their names, and a line says the rest are picked from the search`, s.hoods >= 1 && s.hoods < 10 && s.labels.length === s.hoods && s.sparse && s.legend.includes('אין גבול שכונה'), { hoods: s.hoods, labels: s.labels, sparse: s.sparse })
+          check(`${tag}: ${city}: since prompt 86 the official layer draws the whole city (${s.hoods} plates, names on them), with no hatch line`, s.hoods >= 15 && s.labels.length >= 3 && !s.legend.includes('אין גבול שכונה'), { hoods: s.hoods, labels: s.labels, sparse: s.sparse })
           const name = s.labels[0]
           const lp = await k.page.evaluate((n) => {
             const r = document.querySelector(`[data-label="${CSS.escape(n)}"]`).getBoundingClientRect()
@@ -284,7 +296,7 @@ export async function part4({ browser, check, wait, out, CONTRAST, DEVICES, gree
           s = await state(k.page)
           check(`${tag}: ${city}: a tap on a name picks that neighbourhood (the shapes there are small)`, s.on.join() === name, { name, on: s.on })
         } else {
-          check(`${tag}: ${city}: OpenStreetMap has no neighbourhood boundary inside it, so the whole city is the hatch, the line says to pick from the search, and the button goes back to it`, s.hoods === 0 && /אין גבולות שכונה ב/.test(s.tip) && s.tip.includes('מרשימת החיפוש') && s.okAct === 'map-to-list' && s.legend.includes('אין גבול שכונה'), { hoods: s.hoods, tip: s.tip, ok: s.okAct })
+          check(`${tag}: ${city}: with no boundary in any source the whole city is the hatch, the line says to pick from the search and the button goes back to it; with an official layer (חולון since prompt 86) it is drawn in full with no hatch line`, s.hoods === 0 ? /אין גבולות שכונה ב/.test(s.tip) && s.tip.includes('מרשימת החיפוש') && s.okAct === 'map-to-list' && s.legend.includes('אין גבול שכונה') : s.hoods >= 15 && !s.legend.includes('אין גבול שכונה'), { hoods: s.hoods, tip: s.tip, ok: s.okAct })
         }
         await k.page.screenshot({ path: `${out}/3d-${dev}-${mode}-city-${city.replace(/\s+/g, '-')}.png` })
         if (kind === 'none' || kind === 'few') {

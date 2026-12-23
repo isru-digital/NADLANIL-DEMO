@@ -200,9 +200,11 @@ for (const [dev, vp] of DEVICES) {
   // the hatch, and picked from the list); every map also in longitude and latitude, for the 3D map
   const files = Object.fromEntries(cities.filter((c) => INDEX[c].map).map((c) => [c, JSON.parse(readFileSync(`public/geo/${INDEX[c].code}.json`, 'utf8'))]))
   const NEW = ['ראשון לציון', 'בת ים', 'חולון']
-  check(`${dev}: ראשון לציון, בת ים and חולון have a map now (${NEW.map((c) => `${c} ${INDEX[c].mapped}`).join(', ')} boundaries from OpenStreetMap), and still the full list (${NEW.map((c) => INDEX[c].hoods).join(', ')})`, NEW.every((c) => INDEX[c].map && files[c]?.map && files[c].map.hoods.length === INDEX[c].mapped && INDEX[c].hoods >= 20), NEW.map((c) => INDEX[c]))
-  check(`${dev}: every map has its 3D shapes (longitude, latitude), the same neighbourhoods as the flat one, each with a spot for its name`, Object.values(files).every((f) => f.map.geo && f.map.geo.outline.length > 10 && f.map.geo.hoods.length === f.map.hoods.length && f.map.geo.hoods.every((h, i) => h.n === f.map.hoods[i].n && h.r.length > 3 && h.l.length === 2)), Object.keys(files).filter((c) => !files[c].map.geo))
-  check(`${dev}: the OpenStreetMap files hold OpenStreetMap only: no official layer mixed in (that would be a file of its own, public/geo/official)`, Object.values(files).every((f) => f.map.source !== 'official' && /OpenStreetMap/.test(f.map.credit)) && cities.every((c) => !INDEX[c].official))
+  const official = (c) => JSON.parse(readFileSync(`public/geo/official/${INDEX[c].code}.json`, 'utf8'))
+  const drawn = cities.filter((c) => INDEX[c].map).map((c) => (INDEX[c].official ? official(c) : files[c]))
+  check(`${dev}: ראשון לציון, בת ים and חולון have a map now (${NEW.map((c) => `${c} ${INDEX[c].mapped}`).join(', ')} boundaries: ראשון לציון and חולון from the official layer since prompt 86, בת ים from OpenStreetMap), and still the full list (${NEW.map((c) => INDEX[c].hoods).join(', ')})`, NEW.every((c) => INDEX[c].map && INDEX[c].hoods >= 20 && (INDEX[c].official ? official(c).map.hoods.length === INDEX[c].mapped && INDEX[c].mapped >= 15 : files[c]?.map && files[c].map.hoods.length === INDEX[c].mapped)), NEW.map((c) => INDEX[c]))
+  check(`${dev}: every map has its 3D shapes (longitude, latitude), the same neighbourhoods as the flat one, each with a spot for its name`, drawn.every((f) => f.map.geo && f.map.geo.outline.length > 10 && f.map.geo.hoods.length === f.map.hoods.length && f.map.geo.hoods.every((h, i) => h.n === f.map.hoods[i].n && h.r.length > 3 && h.l.length === 2)), drawn.filter((f) => !f.map.geo).map((f) => f.city))
+  check(`${dev}: the OpenStreetMap files hold OpenStreetMap only: an official layer is a file of its own (public/geo/official), and since prompt 86 a city that has one keeps no OpenStreetMap drawing beside it`, Object.values(files).every((f) => (f.map ? f.map.source !== 'official' && /OpenStreetMap/.test(f.map.credit) && !INDEX[f.city].official : INDEX[f.city].official)) && cities.filter((c) => INDEX[c].official).every((c) => official(c).source === 'official'))
 
   // ---------------------------------------------------------------- 1. the list, in the property form
   await openCard(t, 'תל אביב')
@@ -223,7 +225,19 @@ for (const [dev, vp] of DEVICES) {
   await pickRow(page, 'property', 'דיזנגוף')
   await wait(250)
   p = await picker(page, 'property')
-  check(`${dev}: the street picked is a blue chip, and the list closes`, p.chips.join() === 'street:דיזנגוף' && p.chipBg === 'rgb(31, 95, 207)' && !p.list && p.street === 'דיזנגוף', p)
+  // prompt 86: in the city's official layer דיזנגוף runs through several neighbourhoods, so the box moves to "שכונה" and offers only those (prompt 71)
+  const nearRows = await page.evaluate(() => [...document.querySelectorAll('[data-places="property"] [data-list="near"] [data-pick]')].map((b) => b.dataset.pick))
+  check(`${dev}: the street picked is a blue chip, and the list closes${nearRows.length > 1 ? ` (the street runs through ${nearRows.length} neighbourhoods, which are offered)` : ''}`, p.chips.join() === 'street:דיזנגוף' && p.chipBg === 'rgb(31, 95, 207)' && (nearRows.length > 1 ? p.kinds.join() === 'hood:true,street:false' && p.rows.length === nearRows.length : !p.list) && p.street === 'דיזנגוף', p)
+  if (nearRows.length > 1) {
+    await pickRow(page, 'property', nearRows[0])
+    await wait(250)
+    p = await picker(page, 'property')
+    check(`${dev}: one of the street's neighbourhoods is picked with a tap, and the offer goes away`, p.hood === nearRows[0] && p.chips.join() === `hood:${nearRows[0]},street:דיזנגוף` && !(await page.$('[data-places="property"] [data-list="near"]')), p.chips)
+    // and it is let go, so the steps below start from a street alone, as they always did
+    await page.evaluate(() => document.querySelector('[data-places="property"] [data-chip="hood"] [data-act="remove-chip"]')?.click())
+    await wait(250)
+    await t.click('[data-places="property"] [data-kind="street"]')
+  }
   await typeIn(t, '[data-places="property"] [data-f="street-search"]', 'אבן גבירול')
   await pickRow(page, 'property', 'אבן גבירול')
   await wait(250)
@@ -519,8 +533,8 @@ for (const [dev, vp] of DEVICES) {
     await openCard(n, 'תל אביב')
     await n.click('[data-places="property"] [data-kind="hood"]')
     // a neighbourhood the map itself knows, so the chip on the map below can be read too
-    await typeIn(n, '[data-places="property"] [data-f="hood-search"]', 'נווה אביבים')
-    await pickRow(n.page, 'property', 'נווה אביבים')
+    await typeIn(n, '[data-places="property"] [data-f="hood-search"]', 'נווה שאנן')
+    await pickRow(n.page, 'property', 'נווה שאנן')
     // prompt 27: a neighbourhood picked moves the box on to "רחוב" by itself, so come back to "שכונה" to search again
     await wait(300)
     await n.click('[data-places="property"] [data-kind="hood"]')

@@ -18,11 +18,18 @@
 // Each map is written twice in the same file: `map.hoods[].d` (an SVG path in the city's own 1000-wide frame, for the
 // flat map) and `map.geo` (the same shapes in longitude and latitude, for the 3D map on MapLibre).
 //
-// AN OFFICIAL LAYER, later: a city's own neighbourhood layer (from the city, under its own licence) goes into
+// Prompt 86 (Itzik 23.12.2026): the ten cities of the beta all get a map ({ map: 'always' }). A neighbourhood that
+// OpenStreetMap has as a point (place=neighbourhood / suburb / quarter on a node) and not as a boundary is written to
+// `map.pts`, with that point: the app shows it as a tag to tap, so no city is an empty hatch. No point is ever made
+// up: a name with no point of its own stays in the list alone.
+//
+// AN OFFICIAL LAYER: a city's own neighbourhood layer (from the city, under its own licence) goes into
 // geo-official/<city code>.geojson, a FeatureCollection of Polygons or MultiPolygons with `properties.name` (and,
 // once, `credit` at the top of the collection). This script turns it into public/geo/official/<code>.json, a file of
 // its own, never mixed into the OpenStreetMap file, and marks the city `official: true` in the index. The app then
-// shows that layer instead of the OpenStreetMap one, with its credit. Nothing like that exists yet.
+// shows that layer instead of the OpenStreetMap one, with its credit. Once a city has one, the OpenStreetMap drawing
+// is taken out of its own file (the phone would fetch it for nothing); the city's outline and its tags live on in the
+// official file.
 //
 //   node scripts/build-geo.mjs                     builds the cities not built yet, then tidies all of them
 //   node scripts/build-geo.mjs --city=חולון        builds that city again (the flag may be given more than once)
@@ -32,20 +39,20 @@ import path from 'node:path'
 
 /** the platform's cities: the name in the app, the name in the state's list, the OpenStreetMap boundary (relation) */
 const CITIES = [
-  ['תל אביב', 'תל אביב - יפו', 1382494],
-  ['רמת גן', 'רמת גן', 1382493],
+  ['תל אביב', 'תל אביב - יפו', 1382494, { map: 'always' }],
+  ['רמת גן', 'רמת גן', 1382493, { map: 'always' }],
   ['גבעתיים', 'גבעתיים', 1382923],
-  ['הרצליה', 'הרצליה', 1382820],
+  ['הרצליה', 'הרצליה', 1382820, { map: 'always' }],
   ['רמת השרון', 'רמת השרון', 1382821],
   ['רעננה', 'רעננה', 1383630],
-  ['נתניה', 'נתניה', 1383391],
-  ['ירושלים', 'ירושלים', 1381350],
+  ['נתניה', 'נתניה', 1383391, { map: 'always' }],
+  ['ירושלים', 'ירושלים', 1381350, { map: 'always' }],
   ['מודיעין', 'מודיעין-מכבים-רעות', 1381425],
-  ['חיפה', 'חיפה', 1387888],
+  ['חיפה', 'חיפה', 1387888, { map: 'always' }],
   ['ראשון לציון', 'ראשון לציון', 1382177, { map: 'always' }],
   ['באר שבע', 'באר שבע', 1377264],
-  ['פתח תקווה', 'פתח תקווה', 1382816],
-  ['אשדוד', 'אשדוד', 1380013],
+  ['פתח תקווה', 'פתח תקווה', 1382816, { map: 'always' }],
+  ['אשדוד', 'אשדוד', 1380013, { map: 'always' }],
   ['חדרה', 'חדרה', 1392860],
   ['עפולה', 'עפולה', 1380226],
   ['חולון', 'חולון', 1382460, { map: 'always' }],
@@ -195,9 +202,9 @@ function simplify(pts, eps) {
 /* ---------------------------------------------------------------- longitude and latitude, for the 3D map */
 const r5 = (v) => Math.round(v * 1e5) / 1e5
 /** a ring in [lon, lat], a few metres of detail (5 decimals is about a metre) */
-function geoRing(r) {
+function geoRing(r, fine = 0.00002) {
   const k = Math.cos((r[0][1] * Math.PI) / 180)
-  const pts = simplify(r.map((p) => [p[0] * k, p[1]]), 0.00002).map(([x, y]) => [r5(x / k), r5(y)])
+  const pts = simplify(r.map((p) => [p[0] * k, p[1]]), fine).map(([x, y]) => [r5(x / k), r5(y)])
   if (pts.length && (pts[0][0] !== pts[pts.length - 1][0] || pts[0][1] !== pts[pts.length - 1][1])) pts.push(pts[0])
   return pts
 }
@@ -247,7 +254,7 @@ const boundsOf = (r) => {
 }
 
 /** both drawings of a city: the SVG one for the flat map, and the longitude-latitude one for the 3D map */
-function drawings(outline, polys, credit) {
+function drawings(outline, polys, credit, points = [], fine = 0.00002) {
   const lat0 = (outline.reduce((s, p) => s + p[1], 0) / outline.length) * (Math.PI / 180)
   const k = Math.cos(lat0)
   const xs = outline.map((p) => p[0] * k)
@@ -269,10 +276,11 @@ function drawings(outline, polys, credit) {
     outline: pathOf(outline),
     hoods: polys.map((p) => ({ n: p.n, d: pathOf(p.r), c: to(centroid(p.r)) })),
     credit,
+    ...(points.length ? { pts: points.map((p) => ({ n: p.n, c: to(p.p), p: [r5(p.p[0]), r5(p.p[1])] })) } : {}),
     geo: {
       bounds: boundsOf(outline),
       outline: geoRing(outline),
-      hoods: polys.map((p) => ({ n: p.n, r: geoRing(p.r), l: labelPoint(p.r) })),
+      hoods: polys.map((p) => ({ n: p.n, r: geoRing(p.r, fine), l: labelPoint(p.r) })),
     },
   }
 }
@@ -292,6 +300,8 @@ out tags geom;`
   const outline = city ? rings(city) : []
   const polys = []
   const names = []
+  // prompt 86: a neighbourhood that is a point on the map (a node), with that point
+  const points = []
   for (const e of j.elements) {
     if (e === city) continue
     const raw = e.tags?.['name:he'] || e.tags?.name
@@ -299,6 +309,7 @@ out tags geom;`
     const n = hoodName(raw)
     if (e.type === 'node') {
       names.push(n)
+      if (Number.isFinite(e.lon) && Number.isFinite(e.lat)) points.push({ n, p: [e.lon, e.lat] })
       continue
     }
     const rs = rings(e)
@@ -310,7 +321,7 @@ out tags geom;`
     // a boundary that is in fact the whole city, or a part of it far too big to be a neighbourhood, is not one
     polys.push({ n, r, a: ringArea(r) })
   }
-  return { outline: outline.sort((a, b) => ringArea(b) - ringArea(a))[0] ?? null, polys, names }
+  return { outline: outline.sort((a, b) => ringArea(b) - ringArea(a))[0] ?? null, polys, names, points }
 }
 
 /* ---------------------------------------------------------------- the build */
@@ -323,7 +334,7 @@ async function buildCity([app, gov, rel]) {
   const code = rows[0]?.['סמל_ישוב'] ?? rel
   const streetNames = [...new Set(rows.filter((r) => r['סמל_רחוב'] < 6500).map((r) => clean(r['שם_רחוב'])))].sort((a, b) => a.localeCompare(b, 'he'))
   const govHoods = rows.filter((r) => r['סמל_רחוב'] >= 6500 && r['סמל_רחוב'] < 9000).map((r) => hoodName(r['שם_רחוב']))
-  let map = { outline: null, polys: [], names: [] }
+  let map = { outline: null, polys: [], names: [], points: [] }
   try {
     map = await cityMap(rel)
   } catch (e) {
@@ -365,9 +376,12 @@ async function buildCity([app, gov, rel]) {
   // the drawing: the city's own frame, 1000 wide, north up, the right proportions for its latitude; and the same in
   // longitude and latitude for the 3D map
   const file = { city: app, code, streets: streetNames, hoods: hoods.map((h) => h.n) }
-  if (hasMap) file.map = drawings(map.outline, polys, '© OpenStreetMap contributors (ODbL)')
+  // the tags: a point of OpenStreetMap inside the city, whose name no drawn neighbourhood has; one per name
+  const tagKeys = new Set(polys.map((p) => nameKey(p.n)))
+  const tags = hasMap ? map.points.filter((t) => inside(t.p, map.outline) && !tagKeys.has(nameKey(t.n)) && tagKeys.add(nameKey(t.n))) : []
+  if (hasMap) file.map = drawings(map.outline, polys, '© OpenStreetMap contributors (ODbL)', tags)
   fs.writeFileSync(path.join(OUT, `${code}.json`), JSON.stringify(file))
-  console.log(app, 'streets', streetNames.length, 'hoods', hoods.length, hasMap ? `map of ${polys.length} (${Math.round(covered * 100)}% of the city)` : 'list only')
+  console.log(app, 'streets', streetNames.length, 'hoods', hoods.length, hasMap ? `map of ${polys.length} (${Math.round(covered * 100)}% of the city), tags ${tags.length}` : 'list only')
 }
 
 // two cities at a time (Overpass serves two requests from one address at once); a city built before is kept
@@ -398,30 +412,106 @@ const longStreet = (n) => n.replace(/^שד\s+/, 'שדרות ').replace(/^שד'\s
  * public/geo/official/<code>.json, in the same shape as the OpenStreetMap map, and gives back how many
  * neighbourhoods it holds. Without such a file, null, and any old official file of that city is left alone.
  */
+/**
+ * A name as a city's layer writes it, with the marks a right-to-left export put on the wrong side set right: "'רמת
+ * אביב ג" is "רמת אביב ג'", "(יפו ד' (גבעת התמרים" is "יפו ד' (גבעת התמרים)", and two apostrophes are a gershayim.
+ * Only the marks move; no letter of the name is changed.
+ */
+const sourceName = (raw) => {
+  let n = clean(raw).replace(/''/g, '"')
+  if (/^'/.test(n) && !/'$/.test(n)) n = n.slice(1).trim() + "'"
+  if (/^\(/.test(n) && (n.match(/\(/g) ?? []).length > (n.match(/\)/g) ?? []).length) n = n.slice(1).trim() + ')'
+  return n
+}
+/**
+ * The spelling people know (Itzik 23.12.2026): where the list and a city's layer write one name two ways that differ
+ * only in a doubled ו or י ("נוה שאנן" / "נווה שאנן", "קרית" / "קריית"), the full spelling is the one shown, in the list
+ * and on the map. The layer's own name is used only to tie the neighbourhood to its boundary. Any other difference
+ * (a "שכ" before the name, a stray apostrophe) is the list's old noise, and the layer's name stays.
+ */
+const bare = (s) => s.replace(/וו/g, 'ו').replace(/יי/g, 'י')
+const known = (theirs, list) => {
+  const mine = list.find((h) => h !== theirs && nameKey(h) === nameKey(theirs) && bare(h) === bare(theirs))
+  return mine && mine.length > theirs.length ? mine : theirs
+}
+/**
+ * Prompt 86: a city's own layer of neighbourhood NAMES at their points (a city that publishes no boundaries):
+ * geo-official/<code>.points.geojson, Points with `properties.name`. They become tags of the city's map, before
+ * OpenStreetMap's points, and the credit of the map says whose they are.
+ */
+function officialPoints(file) {
+  const src = path.join(OFFICIAL_IN, `${file.code}.points.geojson`)
+  if (!fs.existsSync(src) || !file.map?.geo) return 0
+  const fc = JSON.parse(fs.readFileSync(src, 'utf8'))
+  const ring = file.map.geo.outline
+  const drawn = new Set(file.map.hoods.map((h) => nameKey(h.n)))
+  const seen = new Set()
+  const own = []
+  for (const f of fc.features ?? []) {
+    const n = hoodName(sourceName(String(f.properties?.name ?? '')))
+    const p = f.geometry?.type === 'Point' ? f.geometry.coordinates : null
+    if (!n || !p || !inside(p, ring) || drawn.has(nameKey(n)) || seen.has(nameKey(n))) continue
+    seen.add(nameKey(n))
+    own.push({ n: known(n, file.hoods), p: [r5(p[0]), r5(p[1])] })
+  }
+  if (!own.length) return 0
+  // the same frame as the drawing: from two corners of the city's bounds to the corners of its picture
+  const [w, s0, e, n0] = file.map.geo.bounds
+  const k = Math.cos((((s0 + n0) / 2) * Math.PI) / 180)
+  const sc = 1000 / Math.max((e - w) * k, n0 - s0)
+  const to = (p) => [Math.round((p[0] - w) * k * sc * 10) / 10, Math.round((n0 - p[1]) * sc * 10) / 10]
+  const rest = (file.map.pts ?? []).filter((t) => !t.own && !seen.has(nameKey(t.n)))
+  file.map.pts = [...own.map((t) => ({ n: t.n, c: to(t.p), p: t.p, own: 1 })), ...rest]
+  const credit = String(fc.credit ?? 'שמות השכונות של העירייה')
+  if (!file.map.credit.includes(credit)) file.map.credit = `${file.map.credit} · ${credit}`
+  file.hoods = [...file.hoods.filter((h) => !seen.has(nameKey(h))), ...own.map((t) => t.n)].sort((a, b) => a.localeCompare(b, 'he'))
+  console.log(file.city, 'official points', own.length)
+  return own.length
+}
+/**
+ * Shapes of a city's layer that nobody lives or works in, and a placeholder: a cemetery, a port, a refinery, a
+ * sewage plant, an airfield, a beach, farmland. They are not offered as a neighbourhood. Nothing else is dropped:
+ * an industrial or business zone stays, a property can stand there.
+ */
+const NOT_A_HOOD = /^(בית העלמין|בתי עלמין|הר המנוחות|נמל|נמל חיפה|עורף הנמל|בתי זיקוק|מכון טיהור|חוות המיכלים|שדה התעופה עטרות|חוף צפוני|חוף דרומי|משולש חקלאי|רובעים דרומיים)$/
 function officialLayer(file) {
   const src = path.join(OFFICIAL_IN, `${file.code}.geojson`)
   if (!fs.existsSync(src)) return null
   const fc = JSON.parse(fs.readFileSync(src, 'utf8'))
   const polys = []
   for (const f of fc.features ?? []) {
-    const n = hoodName(String(f.properties?.name ?? f.properties?.name_he ?? ''))
+    const n = hoodName(sourceName(String(f.properties?.name ?? f.properties?.name_he ?? '')))
     const g = f.geometry
-    if (!n || !g) continue
+    if (!n || !g || NOT_A_HOOD.test(n)) continue
     const outer = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map((p) => p[0]) : []
     const r = outer.sort((a, b) => ringArea(b) - ringArea(a))[0]
     if (r?.length > 3) polys.push({ n, r, a: ringArea(r) })
   }
   if (!polys.length) return null
-  // the city's outline from the OpenStreetMap file when there is one, or the frame of the official shapes
-  const outline = file.map?.geo?.outline ?? (() => {
-    const b = boundsOf(polys.flatMap((p) => p.r))
+  // one shape per name: where the city's layer has a name twice (two parts of one neighbourhood), the bigger is drawn
+  polys.sort((a, b) => b.a - a.a)
+  const seenName = new Set()
+  // a shape whose middle lies outside the city (a layer drawn for a wider region) is not the city's neighbourhood
+  const cityRing = file.map?.geo?.outline ?? (fs.existsSync(path.join(OFFICIAL_OUT, `${file.code}.json`)) ? JSON.parse(fs.readFileSync(path.join(OFFICIAL_OUT, `${file.code}.json`), 'utf8')).map?.geo?.outline : null)
+  const one = polys.filter((p) => (!cityRing || inside(labelPoint(p.r), cityRing)) && !seenName.has(nameKey(p.n)) && seenName.add(nameKey(p.n)))
+  // the name shown is the spelling people know, where the list has it (see `known`)
+  for (const p of one) p.n = known(p.n, file.hoods)
+  // the city's outline and its tags: from the OpenStreetMap drawing of the city's own file, or, once that was taken
+  // out of it, from the official file written the last time; with neither, the frame of the official shapes
+  const out = path.join(OFFICIAL_OUT, `${file.code}.json`)
+  const last = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')).map : null
+  const outline = file.map?.geo?.outline ?? last?.geo?.outline ?? (() => {
+    const b = boundsOf(one.flatMap((p) => p.r))
     return [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [b[0], b[1]]]
   })()
+  // a tag stays only where the official layer says nothing: its name is not there, and its point is in no shape
+  const tags = (file.map?.pts ?? last?.pts ?? []).filter((t) => !seenName.has(nameKey(t.n)) && !one.some((p) => inside(t.p, p.r)))
   fs.mkdirSync(OFFICIAL_OUT, { recursive: true })
-  const layer = { city: file.city, code: file.code, source: 'official', map: drawings(outline, polys, String(fc.credit ?? 'שכבת השכונות של העירייה')) }
-  fs.writeFileSync(path.join(OFFICIAL_OUT, `${file.code}.json`), JSON.stringify(layer))
-  console.log(file.city, 'official layer of', polys.length)
-  return polys.length
+  // about five metres of detail: light on a phone, and a neighbourhood's edge is not a surveyor's line
+  const layer = { city: file.city, code: file.code, source: 'official', map: drawings(outline, one, String(fc.credit ?? 'שכבת השכונות של העירייה'), tags, 0.00005) }
+  fs.writeFileSync(out, JSON.stringify(layer))
+  console.log(file.city, 'official layer of', one.length, 'tags', tags.length)
+  return { hoods: one.length, tags: tags.length, names: one.map((p) => p.n) }
 }
 
 const index = {}
@@ -436,11 +526,22 @@ for (const [app] of CITIES) {
     const keep = new Set(file.map.hoods.filter((h) => insideXY(h.c, outline)).map((h) => h.n))
     file.map.hoods = file.map.hoods.filter((h) => keep.has(h.n))
     if (file.map.geo) file.map.geo.hoods = file.map.geo.hoods.filter((h) => keep.has(h.n))
+    if (file.map.pts) file.map.pts = file.map.pts.filter((t) => insideXY(t.c, outline))
     if (!always(app) && file.map.hoods.length < 4) delete file.map
+    if (file.map) officialPoints(file)
     fs.writeFileSync(f, JSON.stringify(file))
   }
   const official = officialLayer(file)
-  index[app] = { code: file.code, streets: file.streets.length, hoods: file.hoods.length, map: !!file.map || !!official, mapped: official ?? file.map?.hoods.length ?? 0 }
+  if (official) {
+    // the official names join the city's list, and the OpenStreetMap drawing leaves the city's own file
+    // (the map and the list say one name: the full spelling where the two differ only in a doubled ו or י, see `known`,
+    // and the layer's own name for any other difference)
+    const theirs = new Set(official.names.map(nameKey))
+    file.hoods = [...file.hoods.filter((h) => !theirs.has(nameKey(h))), ...official.names].sort((a, b) => a.localeCompare(b, 'he'))
+    delete file.map
+    fs.writeFileSync(f, JSON.stringify(file))
+  }
+  index[app] = { code: file.code, streets: file.streets.length, hoods: file.hoods.length, map: !!file.map || !!official, mapped: official?.hoods ?? file.map?.hoods.length ?? 0, tags: official?.tags ?? file.map?.pts?.length ?? 0 }
   if (official) index[app].official = true
 }
 fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n')

@@ -782,3 +782,274 @@ div.hm-stage.hm-wait {
   font-size: 14px;
   color: var(--text-dim);
 }
+
+/* ---------------------------------------------------------------- prompt 86: search inside the map, and the tags
+   The search finds any neighbourhood of the map, picks it and brings the map to it. A neighbourhood the open data
+   has a point for and no boundary is a tag at that point. Picked is the site's emerald, by day and by night. */
+.hm-find {
+  position: relative;
+  margin-block-end: 9px;
+}
+.hm-find-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline: 14px 6px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong, var(--line));
+  background: var(--surface, var(--bg));
+}
+.hm-find-box:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgb(var(--g) / 0.22);
+}
+.hm-find-box > svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--text-dim);
+}
+.hm-find-box .input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+  color: var(--text);
+}
+.hm-find-box .input:focus,
+.hm-find-box .input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.hm-find-box button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.hm-find-box button svg {
+  width: 18px;
+  height: 18px;
+}
+.hm-found {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  display: grid;
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 22px 46px -18px rgb(0 0 0 / 0.55);
+}
+.hm-found button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.hm-found button:hover,
+.hm-found button:focus-visible {
+  background: rgb(var(--g) / 0.14);
+  outline: none;
+}
+.hm-found button[aria-selected='true'] {
+  color: var(--gold-ink, #0a5e3e);
+}
+html[data-mode='night'] .hm-found button[aria-selected='true'] {
+  color: #5fe0a8;
+}
+.hm-found button svg {
+  width: 18px;
+  height: 18px;
+}
+.hm-found p {
+  margin: 0;
+  padding: 12px;
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+/* a city drawn plain (an official layer, or a city of tags): a quiet wash, no hatch */
+.hm-city.is-plain {
+  fill: rgb(var(--g) / 0.07);
+}
+html[data-mode='night'] .hm-city.is-plain {
+  fill: rgb(var(--g) / 0.1);
+}
+.hm-key.is-tag {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border-color: #0a5e3e;
+  background: #fff;
+}
+/* the tags of the flat map */
+.hm-pin {
+  cursor: pointer;
+}
+.hm-pin-hit {
+  fill: transparent;
+}
+.hm-pin-dot {
+  fill: #fff;
+  stroke: #0a5e3e;
+  stroke-width: 2.4;
+  transition: fill 0.15s ease;
+}
+.hm-pin.is-near .hm-pin-dot {
+  fill: rgb(var(--g) / 0.55);
+}
+.hm-pin.is-on .hm-pin-dot {
+  fill: var(--gold);
+  stroke: #fff;
+  stroke-width: 2.6;
+}
+/* the tags of the 3D map */
+.hm3-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hm3-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 11px 4px 8px;
+  border-radius: 999px;
+  border: 1.5px solid rgb(10 94 62 / 0.55);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -5px rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+html[data-mode='night'] .hm3-pin {
+  border-color: rgb(95 224 168 / 0.6);
+}
+.hm3-pin i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+/* no room for the name: the dot alone, with a finger's worth of room around it */
+.hm3-pin.is-dot {
+  min-height: 0;
+  padding: 5px;
+  gap: 0;
+}
+.hm3-pin.is-dot::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+.hm3-pin.is-near {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgb(var(--g) / 0.4), 0 6px 14px -6px rgb(0 0 0 / 0.5);
+}
+.hm3-pin.is-on {
+  border-color: #fff;
+  background: #0a8a59;
+  color: #fff;
+  z-index: 2;
+}
+.hm3-pin.is-on i {
+  background: #fff;
+}
+/* picked, in the window: one emerald by day and by night, white on it reads at 5 to 1 and more */
+.hm-chips .pl-chip.is-on {
+  background: #0a7a50;
+}
+/* prompt 86: a street that runs through several neighbourhoods offers them as quick chips, one tap each */
+.pl-list.is-near {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: none;
+  padding: 10px;
+}
+.pl-list.is-near .pl-group {
+  flex: 1 0 100%;
+}
+.pl-list.is-near .pl-row {
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: rgb(var(--g) / 0.1);
+  font-weight: 700;
+}
+.pl-list.is-near .pl-row:hover {
+  background: rgb(var(--g) / 0.22);
+}
+.pl-list.is-near .pl-box {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm3-pin,
+  .hm-pin-dot,
+  .hm-found button {
+    transition: none;
+  }
+}
+
+.hm-src {
+  display: block;
+  margin-block-start: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+/* the credit never grows over the map's buttons: one line, the buttons' side left free */
+.hm-credit {
+  max-width: calc(100% - 92px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* on a phone the tip's second half gives its room to the map */
+@media (max-width: 640px) {
+  .hm-tip > span:not(.hm-sparse) {
+    display: none;
+  }
+}

@@ -15,10 +15,18 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /** the cities whose map has drawn neighbourhoods: the name in the app, the OpenStreetMap boundary (relation) */
+// prompt 86: the ten cities of the beta. A city with no drawn neighbourhoods gets no file, and nothing is guessed.
 const CITIES = [
   ['תל אביב', 1382494],
-  ['רמת גן', 1382493],
+  ['ירושלים', 1381350],
+  ['נתניה', 1383391],
   ['ראשון לציון', 1382177],
+  ['חיפה', 1387888],
+  ['פתח תקווה', 1382816],
+  ['רמת גן', 1382493],
+  ['חולון', 1382460],
+  ['הרצליה', 1382820],
+  ['אשדוד', 1380013],
 ]
 const GEO = path.resolve('public/geo')
 const OUT = path.join(GEO, 'streets')
@@ -71,10 +79,24 @@ const inside = ([x, y], ring) => {
 }
 const areaOf = (ring) => Math.abs(ring.reduce((s, p, i) => s + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0)) / 2
 
+// --city=<name> (once or more) builds only those again; the other cities keep the file they have
+const ONLY = process.argv.filter((a) => a.startsWith('--city=')).map((a) => a.slice(7).trim())
+// the index is what is on the disk: a city whose file was written is in it, also when a later city failed
 const index = {}
-for (const [city, rel] of CITIES) {
+const sync = () => {
+  for (const [city] of CITIES) {
+    const g = fs.readdirSync(GEO).filter((n) => n.endsWith('.json')).map((n) => JSON.parse(fs.readFileSync(path.join(GEO, n), 'utf8'))).find((x) => x.city === city)
+    if (g && fs.existsSync(path.join(OUT, `${g.code}.json`))) index[city] = g.code
+  }
+  fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n')
+}
+sync()
+for (const [city, rel] of CITIES.filter((c) => !ONLY.length || ONLY.includes(c[0]))) {
   const file = fs.readdirSync(GEO).filter((n) => n.endsWith('.json')).map((n) => JSON.parse(fs.readFileSync(path.join(GEO, n), 'utf8'))).find((g) => g.city === city)
-  const hoods = (file?.map?.geo?.hoods ?? []).map((h) => ({ n: h.n, r: h.r, a: areaOf(h.r) })).sort((a, b) => a.a - b.a)
+  // the shapes the app shows: the city's own official layer when it has one, or the OpenStreetMap drawing
+  const officialFile = file ? path.join(GEO, 'official', `${file.code}.json`) : ''
+  const shown = officialFile && fs.existsSync(officialFile) ? JSON.parse(fs.readFileSync(officialFile, 'utf8')).map : file?.map
+  const hoods = (shown?.geo?.hoods ?? []).map((h) => ({ n: h.n, r: h.r, a: areaOf(h.r) })).sort((a, b) => a.a - b.a)
   if (!hoods.length) {
     console.log(city, 'no drawn neighbourhoods')
     continue
@@ -120,8 +142,8 @@ out tags geom;`)
       }
     }
   }
-  fs.writeFileSync(path.join(OUT, `${file.code}.json`), JSON.stringify({ city, credit: '© OpenStreetMap contributors (ODbL)', streets }))
-  index[city] = file.code
+  fs.writeFileSync(path.join(OUT, `${file.code}.json`), JSON.stringify({ city, credit: shown.source === 'official' || shown !== file.map ? `רחובות: © OpenStreetMap contributors (ODbL). שכונות: ${shown.credit}` : '© OpenStreetMap contributors (ODbL)', streets }))
+  sync()
   console.log(city, 'streets in the list', file.streets.length, 'found on the map', sums.size, 'one neighbourhood', one, 'several', several)
 }
-fs.writeFileSync(INDEX, JSON.stringify(index, null, 2) + '\n')
+sync()

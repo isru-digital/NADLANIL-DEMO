@@ -24,6 +24,11 @@ export type CityMap = {
   credit: string
   /** where the shapes come from: OpenStreetMap (the default), or a city's own official layer */
   source?: 'osm' | 'official'
+  /**
+   * Prompt 86: neighbourhoods the open data has a point for but no boundary. Each is a tag on the map, at its own
+   * point (c: in the flat drawing, p: longitude and latitude), and is picked by a tap like a drawn one.
+   */
+  pts?: { n: string; c: [number, number]; p: [number, number] }[]
   geo?: {
     bounds: [number, number, number, number]
     outline: [number, number][]
@@ -33,6 +38,9 @@ export type CityMap = {
 }
 type IndexRow = { code: number; streets: number; hoods: number; map: boolean; mapped: number; official?: boolean }
 const index = INDEX as unknown as Record<string, IndexRow>
+
+/** every neighbourhood that can be picked on a city's map: the drawn ones, then the tags */
+export const mapNames = (map: CityMap): string[] => [...map.hoods.map((h) => h.n), ...(map.pts ?? []).map((p) => p.n)]
 
 export const hasPlaces = (city: string) => !!index[city]
 /** the city's official code, for the server (prompt 77); '' for a city that is not on the list */

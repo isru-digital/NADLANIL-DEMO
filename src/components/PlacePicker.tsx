@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Lock, MapPin, Map as MapIcon, PenLine, Search, X } from 'lucide-react'
-import { clearMatch, findNames, hasMap, loadPlaces, loadStreetHoods, nameKey, samePlace } from '../config/places'
+import { clearMatch, findNames, hasMap, loadPlaces, loadStreetHoods, mapNames, nameKey, samePlace } from '../config/places'
 import type { CityPlaces } from '../config/places'
 import { HoodMap } from './HoodMap'
 import '../styles/places.css'
@@ -285,7 +285,7 @@ export function PlacePicker({
           )}
           {/* prompt 71: a street that runs through several neighbourhoods offers only those, before anything is typed */}
           {kind === 'hood' && !typed.trim() && offerNear && (
-            <div className="pl-list" role="listbox" aria-label={`השכונות של ${value.streets[0]}`} data-list="near">
+            <div className="pl-list is-near" role="listbox" aria-label={`השכונות של ${value.streets[0]}`} data-list="near">
               <span className="pl-group" role="presentation">
                 {value.streets[0]} עובר בכמה שכונות. באיזו הנכס?
               </span>
@@ -339,12 +339,12 @@ export function PlacePicker({
           open
           what={what}
           places={mapOf}
-          picked={value.hoods.filter((h) => mapOf.map!.hoods.some((m) => m.n === h))}
+          picked={value.hoods.filter((h) => mapNames(mapOf.map!).includes(h))}
           many={many}
           onClose={() => setMapOf(null)}
           onDone={(onMap) => {
             // what was picked on the map replaces what was picked of this city's map; the rest stays
-            const offMap = value.hoods.filter((h) => !mapOf.map!.hoods.some((m) => m.n === h))
+            const offMap = value.hoods.filter((h) => !mapNames(mapOf.map!).includes(h))
             set('hood', many ? [...offMap, ...onMap] : onMap.slice(0, 1).length ? onMap.slice(0, 1) : offMap)
             setMapOf(null)
           }}
