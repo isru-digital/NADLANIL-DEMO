@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, BadgeCheck, Check, Clock, Eye, Gift, Lock } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME, COMMUNITY_SUB, OFFICE_ONLY } from '../config/community'
-import { DemoTag, EASE, Reveal } from '../components/ui'
+import { EASE, Logo, Reveal } from '../components/ui'
 import CommunityBrand from './CommunityBrand'
 import CommunityLine from './CommunityLine'
 import { hasAccess } from '../auth/session'
@@ -73,7 +73,6 @@ export default function CommunityHome() {
           <Link to={enter} className="jo-free">
             כניסה
           </Link>
-          <DemoTag />
         </div>
       </header>
 
@@ -86,7 +85,8 @@ export default function CommunityHome() {
           </motion.span>
           <motion.h1 {...rise(1)}>{COMMUNITY_NAME}</motion.h1>
           <motion.span className="kh-from" {...rise(2)}>
-            מבית <bdi dir="ltr">{PLATFORM_NAME}</bdi>
+            <span>מבית</span>
+            <Logo size={18} />
           </motion.span>
           <CommunityLine />
           <motion.ul className="kh-sub" aria-label={COMMUNITY_SUB.join(', ')} {...rise(3)}>

@@ -110,6 +110,23 @@ html[data-mode='night'] .khv {
 .khv .kh-from {
   margin-top: -6px;
   color: var(--khv-dim);
+  /* prompt 94: "מבית" and the NadlanUP wordmark itself. The picture's lower edge is the foot of its letters, so
+     it stands on the line of the Hebrew word; its little arrow rises above, and nothing clips it */
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.42em;
+  line-height: 1.5;
+  overflow: visible;
+}
+.khv .kh-from .logo {
+  flex: none;
+}
+.khv .kh-from .logo img {
+  display: block;
+  height: clamp(20px, 1.6vw, 23px) !important;
+  width: auto !important;
+  max-width: none;
+  user-select: none;
 }
 .khv .kh-sub {
   gap: 10px;
@@ -922,5 +939,16 @@ html[data-mode='night'] .khv-film-tags li.is-2 svg {
 @media (prefers-reduced-motion: reduce) {
   .khv-film-tags li {
     animation: none;
+  }
+}
+
+/* prompt 94: with the "נתוני דמו" tag gone, the header of a phone holds the community's logo alone (its "כניסה"
+   shows from 761px up), so there the logo stands in the middle, over the centred name, and no side is left empty */
+@media (max-width: 760px) {
+  .khv .kh-top {
+    justify-content: center;
+  }
+  .khv .kh-top .jc-top-end {
+    display: none;
   }
 }

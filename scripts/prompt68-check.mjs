@@ -101,7 +101,7 @@ const look = (page) =>
 const WORDS = [
   'הקהילה החינמית של המתווכים',
   'מתווכים לעסקאות',
-  'מבית NadlanUP',
+  'מבית', // prompt 94: the name is now the logo picture (alt="NadlanUP"); its alt and loading are checked in prompt94-check.mjs
   'בוואטסאפ ההודעה שלך נעלמת. אצלנו היא ממשיכה לעבוד בשבילך.',
   'נכסים|קונים|שיתופי פעולה',
   'הקהילה החינמית שמחברת בין מתווכים מכל הארץ, לשיתוף נכסים, איתור קונים, התייעצויות ויצירת הזדמנויות עסקיות.',
@@ -118,10 +118,10 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     let v = await visit(vp, mode)
     const g = await look(v.page)
     await v.page.screenshot({ path: `${out}/${dev}-${mode}-1-head.png` })
-    const [join, peek, login] = [g.buttons.find((b) => b.text.startsWith('הצטרפות לקהילה')), g.buttons.find((b) => b.text === PEEK), g.buttons.find((b) => b.text === 'כניסה לחברים')]
+    const [join, peek, login] = [g.buttons.find((b) => b.text === 'הצטרפו בחינם'), g.buttons.find((b) => b.text === PEEK), g.buttons.find((b) => b.text === 'כניסה לחברים')]
     check(`${t}: the head has three buttons: joining, "${PEEK}" and "כניסה לחברים"`, g.buttons.length === 3 && !!join && !!peek && !!login, g.buttons.map((b) => b.text))
     if (!join || !peek || !login) continue
-    check(`${t}: each leads where it says`, join.to === '/kehila/join' && peek.to === '/app/community' && login.to === '/kehila/login', [join.to, peek.to, login.to])
+    check(`${t}: each leads where it says`, join.to === '/kehila/early' && peek.to === '/app/community' && login.to === '/kehila/login', [join.to, peek.to, login.to])
     check(`${t}: joining comes first and is the widest, the look at the feed is second, the members' door third`, join.top < peek.top && join.top < login.top && join.w > peek.w && peek.w > login.w, g.buttons.map((b) => [b.text, b.top, b.w]))
     check(`${t}: the new button has an icon and a gold frame, and its words read well (4.5:1 or more)`, peek.icon && isGold(peek.border) && peek.solid && peek.contrast >= 4.5, peek)
     check(`${t}: the other two read well too`, join.contrast >= 4.5 && login.contrast >= 4.5, [join.contrast, login.contrast])
@@ -164,7 +164,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     await v.close()
 
     // ---- the two that were there
-    for (const [words, to] of [['הצטרפות לקהילה', '/kehila/join'], ['כניסה לחברים', '/kehila/login']]) {
+    for (const [words, to] of [['הצטרפו בחינם', '/kehila/early'], ['כניסה לחברים', '/kehila/login']]) {
       v = await visit(vp, mode)
       await tap(v.page, '.kh-cta', words)
       check(`${t}: "${words}" still works`, await reaches(v.page, to), await path(v.page))
