@@ -210,7 +210,7 @@ if (want.includes('home')) {
       const tags = await page.$$eval('.khv-film-tags li', (a) => a.map((li) => ({ text: li.innerText.replace(/\s+/g, ' ').trim(), box: li.getBoundingClientRect().toJSON() })))
       const sc = f.screen
       const over = tags.filter((g) => g.box.left < sc.x + sc.w - 1 && g.box.right > sc.x + 1 && g.box.top < sc.y + sc.h - 1 && g.box.bottom > sc.y + 1)
-      check(`${t}: three small tags beside the film, none of them over it`, tags.length === 3 && tags[0].text === 'רישיון תיווך בתוקף' && tags[1].text === 'חינם למתווכים' && /0:44/.test(tags[2].text) && over.length === 0, [tags.map((g) => g.text), over])
+      check(`${t}: three small tags beside the film, none of them over it`, tags.length === 3 && tags[0].text === 'רישיון תיווך בתוקף' && tags[1].text === 'חינם למתווכים' && /שיתוף נכסים וקונים/.test(tags[2].text) && over.length === 0, [tags.map((g) => g.text), over])
       if (dev === 'phone') {
         check(`${t}: on a phone the frame is 280 to 300 wide and in the middle`, sc.w >= 280 && sc.w <= 300 && Math.abs(sc.x + sc.w / 2 - 195) < 2, sc)
         check(`${t}: "הצטרפו בחינם" is on the first screen, a full-width button`, join.box.bottom < join.vh && join.box.width > 300 && join.box.height >= 48, join.box)

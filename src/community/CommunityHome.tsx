@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import type { ReactElement } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, BadgeCheck, Check, Clock, Eye, Gift, Lock } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Check, Eye, Gift, Handshake, Lock } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME, COMMUNITY_SUB, OFFICE_ONLY } from '../config/community'
 import { EASE, Logo, Reveal } from '../components/ui'
@@ -15,7 +15,7 @@ import KhHub from './KhHub'
 import { IconBuyer, IconChatIn, IconCrm, IconDeal, IconFeed, IconFolder, IconHome, IconIndex, IconPage } from './KhIcons'
 import { asset } from '../config'
 import CommunityInviteVideo from '../components/CommunityInviteVideo'
-import { INVITE_VIDEO_LENGTH, joinPath } from '../config/communityVideo'
+import { joinPath } from '../config/communityVideo'
 import '../styles/join-green.css'
 import '../styles/kehila.css'
 import '../styles/kehila-home.css'
@@ -127,10 +127,7 @@ export default function CommunityHome() {
                 <Gift aria-hidden /> חינם למתווכים
               </li>
               <li className="is-3">
-                <Clock aria-hidden />
-                <span>
-                  סרטון של <bdi dir="ltr">{INVITE_VIDEO_LENGTH}</bdi>
-                </span>
+                <Handshake aria-hidden /> שיתוף נכסים וקונים
               </li>
             </ul>
           </motion.div>

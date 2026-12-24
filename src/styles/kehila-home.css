@@ -888,7 +888,9 @@ html[data-mode='night'] .khv-film-tags svg {
 html[data-mode='night'] .khv-film-tags li.is-2 svg {
   color: #f3cf86;
 }
-@media (min-width: 981px) {
+/* prompt 95: the tags float beside the film only from 1200px up. Between 981 and 1199 there is no room for them
+   there (they covered the words of the hero, and one left the screen), so they sit in a row under the film */
+@media (min-width: 1200px) {
   .khv-film {
     width: fit-content;
   }
