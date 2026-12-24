@@ -1,0 +1,418 @@
+/* Prompt 93: the community's invitation film, 9:16, in a glass phone frame with a quiet emerald and gold glow and a
+   fine grid behind it. One set of rules for both places it stands in. Day and night, RTL, no library and no canvas. */
+.civ {
+  --civ-w: 300px;
+  --civ-h: 440px;
+  --civ-green: #18a06a;
+  --civ-green-2: #2fd08e;
+  --civ-gold: #e8b75a;
+  --civ-bezel: linear-gradient(150deg, #123a2b, #071a13 46%, #0d2c20);
+  --civ-edge: linear-gradient(150deg, rgba(47, 208, 142, 0.85), rgba(232, 183, 90, 0.75) 52%, rgba(47, 208, 142, 0.35));
+  --civ-grid-ink: rgba(15, 108, 73, 0.16);
+  --civ-glow-a: rgba(24, 160, 106, 0.34);
+  --civ-glow-b: rgba(232, 183, 90, 0.3);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  max-width: 100%;
+}
+html[data-mode='night'] .civ {
+  --civ-bezel: linear-gradient(150deg, #1b4a38, #0a2018 46%, #12382a);
+  --civ-grid-ink: rgba(120, 220, 175, 0.13);
+  --civ-glow-a: rgba(47, 208, 142, 0.3);
+  --civ-glow-b: rgba(232, 183, 90, 0.22);
+}
+
+/* the fine grid: two sets of hairlines, fading out to the edges */
+.civ-grid {
+  position: absolute;
+  inset: -9% -22%;
+  z-index: -2;
+  background-image: linear-gradient(var(--civ-grid-ink) 1px, transparent 1px), linear-gradient(90deg, var(--civ-grid-ink) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(closest-side, #000 38%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 38%, transparent 100%);
+  pointer-events: none;
+}
+.civ-glow {
+  position: absolute;
+  inset: 4% -8%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(46% 42% at 32% 30%, var(--civ-glow-a), transparent 72%), radial-gradient(44% 40% at 70% 74%, var(--civ-glow-b), transparent 72%);
+  filter: blur(26px);
+  pointer-events: none;
+  animation: civ-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes civ-breathe {
+  from {
+    opacity: 0.75;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+/* the phone: a thin lit edge, a dark glass bezel, and the screen */
+.civ-phone {
+  position: relative;
+  padding: 7px;
+  border-radius: 34px;
+  background: var(--civ-bezel);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 2px 6px rgba(4, 32, 22, 0.25), 0 38px 70px -28px rgba(3, 36, 24, 0.7), 0 0 46px -10px var(--civ-glow-a);
+  max-width: 100%;
+}
+.civ-phone::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 35px;
+  background: var(--civ-edge);
+}
+.civ-screen {
+  position: relative;
+  display: block;
+  width: var(--civ-w);
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 27px;
+  background: #0b2a1f;
+  color: #fff;
+}
+.civ.is-by-height .civ-screen {
+  width: auto;
+  height: var(--civ-h);
+}
+.civ-screen video,
+.civ-poster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.civ-poster {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.civ-poster.is-away {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0s 0.35s;
+}
+
+/* the first press */
+.civ-start,
+.civ-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.civ-start {
+  background: linear-gradient(180deg, rgba(4, 28, 20, 0) 52%, rgba(4, 28, 20, 0.42));
+}
+.civ-start-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(160deg, rgba(47, 208, 142, 0.92), rgba(15, 108, 73, 0.94));
+  box-shadow: 0 0 0 8px rgba(47, 208, 142, 0.2), 0 0 44px 6px rgba(47, 208, 142, 0.55), 0 14px 30px -10px rgba(2, 24, 16, 0.8);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.civ-start-ring::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 183, 90, 0.7);
+  animation: civ-ping 2.4s ease-out infinite;
+}
+@keyframes civ-ping {
+  from {
+    opacity: 0.9;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+.civ-start-ring svg {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+  stroke-width: 1.5;
+  transform: translateX(2px);
+}
+.civ-start-ring svg.civ-spin {
+  fill: none;
+  stroke-width: 2.2;
+  transform: none;
+}
+.civ-start-ring.is-small {
+  width: 60px;
+  height: 60px;
+}
+.civ-start-ring.is-small::after {
+  display: none;
+}
+.civ-start:hover .civ-start-ring {
+  transform: scale(1.06);
+}
+.civ-start:active .civ-start-ring {
+  transform: scale(0.96);
+}
+.civ-length {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(4, 28, 20, 0.62);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.civ-spin {
+  animation: civ-turn 0.9s linear infinite;
+}
+.civ-wait {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+@keyframes civ-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* its own controls: a see-through strip at the bottom */
+.civ-controls {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  padding: 26px 8px 8px;
+  background: linear-gradient(180deg, rgba(3, 20, 14, 0), rgba(3, 20, 14, 0.78) 62%);
+  direction: ltr;
+}
+.civ-bar {
+  display: grid;
+  align-items: center;
+  height: 22px;
+  padding: 0 6px;
+  cursor: pointer;
+  touch-action: none;
+}
+.civ-bar-track {
+  position: relative;
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.civ-bar-track i {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--civ-green), var(--civ-green-2));
+  transform-origin: left center;
+}
+.civ-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.civ-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s ease;
+}
+.civ-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.civ-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.civ-btn.is-end {
+  margin-inline-start: auto;
+}
+.civ-time {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* the end, and a film that did not load: a dark glass sheet over the still picture */
+.civ-over {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 16px;
+  background: linear-gradient(180deg, rgba(5, 34, 24, 0.72), rgba(4, 26, 18, 0.9));
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  text-align: center;
+  animation: civ-in 0.3s ease-out;
+}
+.civ-over.is-error {
+  justify-content: flex-end;
+  padding-bottom: 22px;
+  background: linear-gradient(180deg, rgba(5, 34, 24, 0.12) 30%, rgba(4, 26, 18, 0.92) 72%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@keyframes civ-in {
+  from {
+    opacity: 0;
+  }
+}
+.civ-over strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+}
+.civ-over p {
+  margin: 0 0 4px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.civ-join {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(243, 207, 134, 0.7);
+  background: linear-gradient(180deg, #f3cf86, #e8b75a 60%, #d6a043);
+  color: #0b2a1f;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.civ-join svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.civ-join:hover {
+  filter: brightness(1.06);
+}
+.civ-join:active {
+  transform: scale(0.98);
+}
+.civ-again {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.civ-again svg {
+  width: 17px;
+  height: 17px;
+}
+.civ-again:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.civ :is(a, button, [role='slider']):focus-visible {
+  outline: 3px solid var(--civ-gold);
+  outline-offset: -3px;
+}
+.civ-btn:focus-visible,
+.civ-join:focus-visible,
+.civ-again:focus-visible {
+  outline-offset: 2px;
+}
+
+/* full screen: the whole film, nothing cut */
+.civ-screen:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: #000;
+}
+.civ-screen:fullscreen video,
+.civ-screen:fullscreen .civ-poster {
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .civ-glow,
+  .civ-start-ring::after,
+  .civ-over {
+    animation: none;
+  }
+  .civ-start-ring,
+  .civ-poster,
+  .civ-join {
+    transition: none;
+  }
+}

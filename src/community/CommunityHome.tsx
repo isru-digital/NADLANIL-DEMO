@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Check, Eye, Lock } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Check, Clock, Eye, Gift, Lock } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_DESC, COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_JOIN, COMMUNITY_NAME, COMMUNITY_SUB, OFFICE_ONLY } from '../config/community'
 import { DemoTag, EASE, Reveal } from '../components/ui'
@@ -14,6 +14,8 @@ import { KhBackdrop, KhCollage, KhNow } from './KhHero'
 import KhHub from './KhHub'
 import { IconBuyer, IconChatIn, IconCrm, IconDeal, IconFeed, IconFolder, IconHome, IconIndex, IconPage } from './KhIcons'
 import { asset } from '../config'
+import CommunityInviteVideo from '../components/CommunityInviteVideo'
+import { INVITE_VIDEO_LENGTH, joinPath } from '../config/communityVideo'
 import '../styles/join-green.css'
 import '../styles/kehila.css'
 import '../styles/kehila-home.css'
@@ -50,6 +52,8 @@ const rise = (i: number) => ({
 export default function CommunityHome() {
   // whoever is already in goes straight to the feed; anyone else signs in first
   const enter = hasAccess ? COMMUNITY_FEED : '/kehila/login'
+  // prompt 93: "הצטרפו בחינם" leads to the early sign-up and keeps what the address carried (utm and the like)
+  const { search } = useLocation()
   useEffect(() => {
     const prev = document.title
     document.title = `${COMMUNITY_NAME} | מבית ${PLATFORM_NAME}`
@@ -94,8 +98,8 @@ export default function CommunityHome() {
             {COMMUNITY_DESC}
           </motion.p>
           <motion.div className="kh-cta" {...rise(5)}>
-            <Link to={COMMUNITY_JOIN} className="btn btn-lg khv-primary">
-              הצטרפות לקהילה, בחינם <ArrowLeft />
+            <Link to={joinPath(search)} className="btn btn-lg khv-primary" data-act="join-free">
+              הצטרפו בחינם <ArrowLeft />
             </Link>
             {/* prompt 68: straight into the feed, as a guest (auth/Access.tsx) */}
             <Link to={COMMUNITY_FEED} className="btn btn-lg khv-peek">
@@ -112,6 +116,29 @@ export default function CommunityHome() {
             <KhNow />
           </motion.div>
           </div>
+          {/* prompt 93: the invitation film, in the place the floating cards had; they stand right under the hero now */}
+          <motion.div className="khv-film" data-film {...rise(2)}>
+            <CommunityInviteVideo />
+            <ul className="khv-film-tags" aria-label="על הקהילה">
+              <li className="is-1">
+                <BadgeCheck aria-hidden /> רישיון תיווך בתוקף
+              </li>
+              <li className="is-2">
+                <Gift aria-hidden /> חינם למתווכים
+              </li>
+              <li className="is-3">
+                <Clock aria-hidden />
+                <span>
+                  סרטון של <bdi dir="ltr">{INVITE_VIDEO_LENGTH}</bdi>
+                </span>
+              </li>
+            </ul>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="khv-show" aria-label="דוגמה לפעילות בקהילה">
+        <div className="jo-in">
           <KhCollage />
         </div>
       </section>

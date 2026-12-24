@@ -369,3 +369,164 @@ html[data-mode='night'] .gj {
     transition: none;
   }
 }
+
+/* ---- prompt 93: the window with the invitation film. A phone: the film, the title, the way in and the way out, all
+   on one screen. A computer: the film on one side, the words on the other. */
+.gj-card.is-film {
+  width: min(430px, 100%);
+  padding: 14px 16px 8px;
+  gap: 0;
+}
+.gj-x {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gj-dim);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.gj-x:hover {
+  background: var(--gj-gold-soft);
+  color: var(--gj-ink);
+}
+.gj-x svg {
+  width: 22px;
+  height: 22px;
+}
+.gj-film {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding-top: 4px;
+}
+.gj-film .civ {
+  --civ-h: min(56dvh, 440px);
+}
+.gj-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.gj-card.is-film .cb.is-lg,
+.gj-card.is-film .gj-tag,
+.gj-card.is-film .gj-value {
+  display: none;
+}
+.gj-card.is-film h2 {
+  margin: 12px 0 12px;
+  font-size: clamp(19px, 5.2vw, 22px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.gj-value {
+  margin: 0 0 16px;
+  color: var(--gj-dim);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.gj-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  width: 100%;
+  margin-top: 2px;
+}
+.gj-later {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--gj-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gj-later:hover {
+  background: var(--gj-gold-soft);
+}
+.gj-card.is-film .gj-login {
+  margin-top: 0;
+  font-size: 14px;
+}
+@media (min-height: 800px) and (max-width: 767px) {
+  .gj-card.is-film .gj-value {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .gj-card.is-film h2 {
+    margin-bottom: 6px;
+  }
+}
+@media (min-width: 768px) {
+  .gj-card.is-film {
+    flex-direction: row;
+    align-items: center;
+    gap: 34px;
+    width: min(820px, 100%);
+    padding: 30px 34px;
+    text-align: start;
+    background: linear-gradient(120deg, var(--gj-card) 46%, var(--gj-top));
+  }
+  .gj-film {
+    flex: none;
+    width: auto;
+    padding: 0;
+  }
+  .gj-film .civ {
+    --civ-h: min(66dvh, 500px);
+  }
+  .gj-side {
+    flex: 1;
+    align-items: flex-start;
+    padding-block: 8px;
+  }
+  .gj-card.is-film .cb.is-lg,
+  .gj-card.is-film .gj-tag,
+  .gj-card.is-film .gj-value {
+    display: flex;
+  }
+  .gj-card.is-film .gj-value {
+    display: block;
+  }
+  .gj-card.is-film .cb.is-lg {
+    margin: 0 0 16px;
+  }
+  .gj-card.is-film h2 {
+    margin: 16px 0 10px;
+    font-size: 30px;
+    line-height: 1.2;
+    text-align: start;
+  }
+  .gj-more {
+    justify-content: flex-start;
+    margin-top: 8px;
+    margin-inline-start: -18px;
+  }
+}
+/* the fine grid behind the film stays inside the window, so the window never scrolls because of it */
+.gj-film .civ-grid {
+  inset-block: -3%;
+}

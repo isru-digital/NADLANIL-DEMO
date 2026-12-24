@@ -811,3 +811,116 @@ html[data-mode='night'] .khv .khv-peek:hover {
     animation: none;
   }
 }
+
+/* ---- prompt 93: the invitation film in the hero, with three small tags that float beside it, never over it */
+.khv-film {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 100%;
+}
+.khv-film .civ {
+  --civ-w: clamp(280px, 22.5vw, 324px);
+}
+.khv-film-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.khv-film-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--khv-mint-2);
+  background: color-mix(in srgb, var(--khv-card, #ffffff) 88%, transparent);
+  box-shadow: 0 10px 24px -14px rgba(6, 54, 38, 0.45);
+  color: var(--khv-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.khv-film-tags li.is-2 {
+  border-color: color-mix(in srgb, var(--khv-gold, #d6982a) 55%, transparent);
+}
+.khv-film-tags svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--khv-green, #0f6c49);
+}
+.khv-film-tags li.is-2 svg {
+  color: var(--khv-gold-ink, #8a5a06);
+}
+html[data-mode='night'] .khv-film-tags li {
+  background: rgba(16, 34, 26, 0.88);
+  color: #f0f8f3;
+}
+html[data-mode='night'] .khv-film-tags svg {
+  color: #5ad6a0;
+}
+html[data-mode='night'] .khv-film-tags li.is-2 svg {
+  color: #f3cf86;
+}
+@media (min-width: 981px) {
+  .khv-film {
+    width: fit-content;
+  }
+  .khv-film-tags {
+    display: contents;
+  }
+  .khv-film-tags li {
+    position: absolute;
+    z-index: 2;
+    animation: khv-tag-float 6s ease-in-out infinite alternate;
+  }
+  .khv-film-tags li.is-1 {
+    inset-block-start: 11%;
+    inset-inline-end: calc(100% + 6px);
+  }
+  .khv-film-tags li.is-2 {
+    inset-block-start: 46%;
+    inset-inline-start: calc(100% + 6px);
+    animation-delay: -2s;
+  }
+  .khv-film-tags li.is-3 {
+    inset-block-end: 12%;
+    inset-inline-end: calc(100% + 6px);
+    animation-delay: -4s;
+  }
+}
+@keyframes khv-tag-float {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(5px);
+  }
+}
+@media (max-width: 980px) {
+  .khv-film .civ {
+    --civ-w: 290px;
+  }
+}
+/* the floating cards of the community, right under the hero */
+.khv-show {
+  padding: clamp(28px, 5vw, 56px) 0 clamp(8px, 2vw, 24px);
+  background: var(--khv-bg);
+}
+.khv-show .jo-in {
+  display: grid;
+}
+@media (prefers-reduced-motion: reduce) {
+  .khv-film-tags li {
+    animation: none;
+  }
+}

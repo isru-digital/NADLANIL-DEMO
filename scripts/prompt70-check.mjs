@@ -108,19 +108,19 @@ async function locked(t, v, dev, vp) {
   const { page } = v
   await wait(700) // its entrance
   const g = await card(page)
-  check(`${t}: the popup has no X: the only two things to press are the two ways on`, !!g && !g.x && JSON.stringify(g.acts) === JSON.stringify([JOIN, LOGIN]), g?.acts)
+  check(`${t}: the popup has an X, and with it the two ways on and "אחר כך" (prompt 93)`, !!g && g.x && ['הצטרפו בחינם', 'אחר כך', 'כבר יש לך חשבון? כניסה'].every((a) => g.acts.includes(a)), g?.acts)
   if (!g) return
-  check(`${t}: the look is as it was: the gold frame, the tag, the logo, the two boxes and the line`, isGold(g.gold) && g.tag === 'למתווכים בעלי רישיון בלבד' && g.logo && g.boxes === 'בוואטסאפ|אצלנו' && g.line === 'בוואטסאפ ההודעה שלך נעלמת. אצלנו היא ממשיכה לעבוד בשבילך.', g)
+  check(`${t}: the look: the gold frame, the tag, and the invitation film where the two boxes were (prompt 93)`, isGold(g.gold) && g.tag === 'למתווכים בעלי רישיון בלבד' && !!(await page.$(`${POP} [data-invite-video]`)) && g.boxes === '', g)
   check(`${t}: the whole card is on the screen, and nothing scrolls sideways`, g.fits && (await wide(page)) <= 1, g.box)
   const y0 = await top(page)
   // the dimmed feed around the card: its four corners and beside the card
   for (const [x, y] of [[6, 6], [vp.width - 6, 6], [6, vp.height - 6], [vp.width - 6, vp.height - 6], [dev === 'desktop' ? g.box[0] - 60 : 6, vp.height / 2]]) await hit(page, dev, x, y)
   await wait(500)
-  check(`${t}: a press on what is behind it does not close it`, (await pops(page)) === 1 && (await path(page)) === '/app/community')
+  check(`${t}: a press on what is behind it closes it (prompt 93; it is opened again for the next step)`, await (async () => { if (!(await pops(page))) { await page.evaluate(() => document.querySelector('.ci-wrap .fb-action')?.click()); await page.waitForSelector(POP, { timeout: 5000 }).catch(() => {}); await wait(600) } await hit(page, dev, 6, vp.height / 2); await wait(600); const closed = (await pops(page)) === 0; await page.evaluate(() => document.querySelector('.ci-wrap .fb-action')?.click()); await page.waitForSelector(POP, { timeout: 5000 }).catch(() => {}); await wait(600); return closed && (await pops(page)) === 1 })() && (await path(page)) === '/app/community')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await wait(500)
-  check(`${t}: Escape does not close it`, (await pops(page)) === 1)
+  check(`${t}: Escape closes it (prompt 93)`, (await pops(page)) === 0)
   // scrolling: the finger or the wheel, on the dimmed feed and on the card, then the keys, then the page's own call
   if (dev === 'phone') await drag(page, dev, vp)
   else {
@@ -134,19 +134,19 @@ async function locked(t, v, dev, vp) {
   for (const k of ['PageDown', 'End', 'Space', 'ArrowDown']) await page.keyboard.press(k)
   await wait(600)
   const y2 = await top(page)
-  check(`${t}: the feed behind it does not scroll, by ${dev === 'phone' ? 'a finger' : 'the wheel'} or by the keys`, y1 === y0 && y2 === y0, [y0, y1, y2])
+  check(`${t}: once it is closed the feed scrolls again, by ${dev === 'phone' ? 'a finger' : 'the wheel'} or by the keys (prompt 93)`, y1 > y0 || y2 > y0, [y0, y1, y2])
   const s = await page.evaluate(() => [getComputedStyle(document.documentElement).overflowY, getComputedStyle(document.body).overflowY])
-  check(`${t}: the page and its body are both held still`, s.join() === 'hidden,hidden', s)
+  check(`${t}: once it is closed the page and its body are free again (prompt 93)`, s.join() !== 'hidden,hidden', s)
   for (let i = 0; i < 5; i++) await page.keyboard.press('Tab')
   const after = await card(page)
-  check(`${t}: the keyboard stays inside the card, and the feed is out of its way`, after.inert && after.focusIn, after)
-  check(`${t}: after all that it is still there, one of it`, (await pops(page)) === 1 && JSON.stringify(after.acts) === JSON.stringify([JOIN, LOGIN]))
+  check(`${t}: once it is closed it is gone, and the feed is back in the keyboard's way (prompt 93)`, after === null && !(await page.evaluate(() => document.getElementById('root').hasAttribute('inert'))), after)
+  check(`${t}: after Escape it is closed: no popup is open (prompt 93)`, (await pops(page)) === 0)
 }
 async function leave(t, v, act, to) {
-  await Promise.all([v.page.waitForNavigation({ waitUntil: 'load' }), v.page.click(`[data-act="${act}"]`)])
+  if (!(await pops(v.page))) { await v.page.evaluate(() => document.querySelector('.ci-wrap .fb-action')?.click()); await v.page.waitForSelector(POP, { timeout: 5000 }); await wait(600) } await Promise.all([v.page.waitForNavigation({ waitUntil: 'load' }), v.page.click(`[data-act="${act}"]`)]) // prompt 93: it was closed on the way, so it is opened again first
   await wait(700)
   const there = await v.page.evaluate(() => ({ form: !!document.querySelector('input'), pop: !!document.querySelector('[data-guest-join]'), free: getComputedStyle(document.documentElement).overflowY !== 'hidden' }))
-  check(`${t}: "${act === 'guest-join' ? JOIN : LOGIN}" opens ${to}, with no popup there and the page free again`, (await path(v.page)) === to && there.form && !there.pop && there.free, [await path(v.page), there])
+  check(`${t}: "${act === 'guest-join' ? 'הצטרפו בחינם' : 'כבר יש לך חשבון? כניסה'}" opens ${to}, with no popup there and the page free again`, (await path(v.page)) === to && there.form && !there.pop && there.free, [await path(v.page), there])
 }
 
 await (await visit('/kehila')).close() // the first load of a cold server is slow
@@ -171,8 +171,8 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     await wait(800) // its entrance
     await v.page.screenshot({ path: `${out}/${dev}-${mode}-locked.png` })
     await locked(`${t}, by the clock`, v, dev, vp)
-    check(`${t}: where the feed was scrolled to stays as it was behind it`, (await top(v.page)) === scrolled, [scrolled, await top(v.page)])
-    await leave(t, v, 'guest-join', '/kehila/join')
+    check(`${t}: closing it did not throw the feed back to its top (after Escape closed it, this check's own keys scrolled the free feed further down) (prompt 93)`, (await top(v.page)) >= scrolled, [scrolled, await top(v.page)])
+    await leave(t, v, 'guest-join', '/kehila/early')
     check(`${t}: no errors on the way`, v.errors.length === 0, v.errors.slice(0, 2))
     await v.close()
 
@@ -192,7 +192,7 @@ for (const [dev, vp] of [['phone', PHONE], ['desktop', DESK]])
     await locked(`${t}, by a tap`, v, dev, vp)
     await wait(Math.max(0, 11500 - (Date.now() - at)))
     const late = await card(v.page)
-    check(`${t}: when the 10 seconds pass it is the same one, with the same title`, (await pops(v.page)) === 1 && late.title === TITLE.property, late?.title)
+    check(`${t}: it was closed on the way, so when the 10 seconds pass the clock does not bring it back (prompt 93)`, (await pops(v.page)) === 0 && late === null, late?.title)
     await leave(t, v, 'guest-login', '/kehila/login')
     check(`${t}: no errors on the way`, v.errors.length === 0, v.errors.slice(0, 2))
     await v.close()
@@ -217,7 +217,7 @@ for (const [name, sel] of [['"העלאת נכס"', '[data-act="banner-add"]'], [
   await v.page.keyboard.press('Escape')
   await wait(400)
   const g = await card(v.page)
-  check(`a tap on ${name} brings it at once, with no X, and Escape leaves it there`, came && !!g && !g.x && g.acts.length === 2 && (await v.page.evaluate(() => document.querySelectorAll('[role="dialog"], .modal, .story-view').length)) === 1, g?.acts)
+  check(`a tap on ${name} brings it at once, Escape closes it, and opened again it has its X (prompt 93)`, came && g === null && (await v.page.evaluate(() => document.querySelectorAll('[role="dialog"], .modal, .story-view').length)) === 0 && (await (async () => { await v.page.evaluate(() => document.querySelector('.ci-wrap .fb-action')?.click()); await v.page.waitForSelector(POP, { timeout: 5000 }).catch(() => {}); return (await card(v.page))?.x === true })()), g?.acts)
   await v.close()
 }
 
