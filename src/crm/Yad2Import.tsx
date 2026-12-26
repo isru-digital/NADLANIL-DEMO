@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, ArrowRight, Check, ClipboardPaste, Download, ExternalLink, FolderOpen, LoaderCircle, Megaphone, PencilLine, Plus, RotateCw, ShieldCheck, Sparkles } from 'lucide-react'
+import { AlertTriangle, Check, ClipboardPaste, Download, ExternalLink, FolderOpen, Info, Link2, LoaderCircle, Megaphone, PencilLine, Plus, RotateCw, ShieldCheck, Sparkles, X } from 'lucide-react'
 import type { CrmItem } from '../data/demo'
 import { Modal } from '../components/ui'
 import { useStore } from '../store'
 import { call } from '../auth/session'
-import { AD_MAX, parseYad2, pricePerSqm, readYad2Link, splitPaste } from '../green/yad2'
+import { AD_MAX, parseYad2, pricePerSqm, readAdLink, splitPaste } from '../green/yad2'
+import type { AdLink } from '../green/yad2'
 import { allExtras, knownCities } from '../green/whatsapp'
 import { cardToItem, emptyDraft } from '../green/PropertyFields'
 import { greenUi } from '../green/ui'
@@ -112,6 +113,9 @@ function headline(f: Form) {
 }
 
 const has = (f: Form, k: Key) => (k === 'extras' ? f.extras.length > 0 : k === 'rooms' || k === 'sqm' || k === 'price' ? numOf(f[k]) > 0 : !!f[k].trim())
+/** how many details of a property were read, the description aside: free words alone are not an ad */
+const details = (b: Brought) => PARTS.filter(([k]) => k !== 'desc' && has(b.form, k)).length
+type GoodLink = Extract<AdLink, { ok: true }>
 
 /** the same bounds the server holds: said here first, so the broker is told beside the field */
 function wrong(f: Form): Partial<Record<Key | 'floors', string>> {
@@ -137,15 +141,15 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const { crm, addCrm, updateCrm, toast } = useStore()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [step, setStep] = useState<'paste' | 'preview' | 'done'>('paste')
+  const [step, setStep] = useState<'paste' | 'link' | 'preview' | 'done'>('paste')
   const [link, setLink] = useState('')
   const [text, setText] = useState('')
-  const [linkErr, setLinkErr] = useState('')
+
   const [note, setNote] = useState('')
   const [form, setForm] = useState<Form>(EMPTY)
   const [phones, setPhones] = useState<string[]>([])
   const [keepPhone, setKeepPhone] = useState(false)
-  const [manual, setManual] = useState(false)
+
   const [errs, setErrs] = useState<ReturnType<typeof wrong>>({})
   const [dup, setDup] = useState<Dup | null>(null)
   const [busy, setBusy] = useState<'' | 'save' | 'update'>('')
@@ -156,26 +160,32 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const box = useRef<HTMLDivElement>(null)
   const textBox = useRef<HTMLTextAreaElement>(null)
   const sending = useRef(false)
+  const timer = useRef(0)
+  const pasted = useRef(false)
+  const wantField = useRef(false)
 
-  const good = useMemo(() => (link.trim() ? readYad2Link(link) : null), [link])
-  const sourceUrl = good?.ok ? good.url : undefined
+  // the link that was taken from what was pasted, already in its clean form ('' = none)
+  const src = useMemo(() => (link ? readAdLink(link) : null), [link])
+  const sourceUrl = src?.ok ? src.url : undefined
+  const shown = sourceUrl ? sourceUrl.replace(/^https:\/\/www\./, '') : ''
 
   const reset = useCallback(() => {
+    window.clearTimeout(timer.current)
     setStep('paste')
     setLink('')
     setText('')
-    setLinkErr('')
     setNote('')
     setForm(EMPTY)
     setPhones([])
     setKeepPhone(false)
-    setManual(false)
     setErrs({})
     setDup(null)
     setBusy('')
     setFail('')
     setSaved(null)
     sending.current = false
+    pasted.current = false
+    wantField.current = false
   }, [])
   const close = useCallback(() => setOpen(false), [])
   const start = () => {
@@ -188,10 +198,27 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     if (!open) return
     const id = window.requestAnimationFrame(() => {
       box.current?.closest('.modal')?.scrollTo({ top: 0 })
+      if (wantField.current && textBox.current) {
+        wantField.current = false
+        textBox.current.focus({ preventScroll: true })
+        return
+      }
       box.current?.querySelector<HTMLElement>('[data-head]')?.focus({ preventScroll: true })
     })
     return () => window.cancelAnimationFrame(id)
   }, [open, step])
+
+  // the smart box grows with what is in it, up to a height that leaves the screen readable
+  useEffect(() => {
+    const el = textBox.current
+    if (!el || step !== 'paste') return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight + 2, 280)}px`
+  }, [text, step, open])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!open) window.clearTimeout(timer.current)
+  }, [open])
 
   // the city's own lists: the names of the neighbourhood and the street are written the way the lists write them
   useEffect(() => {
@@ -211,65 +238,139 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     }
   }, [step, form.city])
 
-  /** what was pasted into one box goes to its two places: the link of Yad2, and the rest */
-  const take = (raw: string) => {
-    const got = splitPaste(raw.slice(0, AD_MAX + 600))
-    if (got.link) {
-      setLink(got.link)
-      setLinkErr('')
-    }
-    setText(got.text.slice(0, AD_MAX))
+  /** from the paste screen (or the card of a lone link) to the preview */
+  const toPreview = (got: Brought) => {
+    window.clearTimeout(timer.current)
+    setForm(got.form)
+    setPhones(got.phones)
+    setKeepPhone(false)
+    setErrs({})
+    setFail('')
     setNote('')
-  }
-  const fromClipboard = async () => {
-    try {
-      const got = await navigator.clipboard.readText()
-      if (!got.trim()) throw new Error('empty')
-      take(got)
-      setNote('הודבק מהלוח.')
-    } catch {
-      // no permission, or nothing there: said softly, and the box is ready for a paste by hand
-      setNote('לא הצלחנו לקרוא מהלוח בדפדפן הזה. אפשר להדביק כאן ידנית, בלחיצה ארוכה על התיבה.')
-      textBox.current?.focus()
-    }
+    setStep('preview')
   }
 
-  const findDup = async (url: string, externalId: string) => {
+  const findDup = async (l: GoodLink) => {
     if (onServer) {
-      const r = await call<{ duplicate: Row | null }>('/api/crm/yad2/check', { method: 'POST', body: { url } })
+      const r = await call<{ duplicate: Row | null }>('/api/crm/yad2/check', { method: 'POST', body: { url: l.url } })
       // with no answer nothing is said now: the save itself asks the server again
       if (r.ok && r.data.duplicate) setDup(dupOfRow(r.data.duplicate))
       return
     }
     const mine = crm.find((c) => {
-      const l = c.kind === 'property' && c.sourceUrl ? readYad2Link(c.sourceUrl) : null
-      return !!l && l.ok && l.externalId === externalId
+      const o = c.kind === 'property' && c.sourceUrl ? readAdLink(c.sourceUrl) : null
+      return !!o && o.ok && o.externalId === l.externalId
     })
     if (mine) setDup({ cardId: mine.id, rowId: null, title: mine.title, price: mine.price, created: /^n\d{13}$/.test(mine.id) ? Number(mine.id.slice(1)) : null })
   }
 
-  const parse = (byHand = false) => {
+  /**
+   * Prompt 97: the one smart box. What was pasted or typed is read and goes to its place by itself:
+   *   - words of an ad (with or without a link of Yad2 inside them): the link is kept, the rest is read -> the preview
+   *   - a link of Yad2 alone: a calm card with the two ways on
+   *   - neither: a soft line under the box, which stays open
+   * true = the paste screen was left.
+   */
+  const route = (raw: string, wasPasted: boolean): boolean => {
+    window.clearTimeout(timer.current)
+    const cut = raw.slice(0, AD_MAX + 600)
+    const sp = splitPaste(cut)
+    const lk = sp.link ? readAdLink(sp.link) : null
+    const got = bring(sp.text.slice(0, AD_MAX))
+    if (lk?.ok && lk.url !== link) {
+      setLink(lk.url)
+      setDup(null)
+      void findDup(lk)
+    }
+    if (details(got) > 0) {
+      toPreview(got)
+      return true
+    }
+    if (lk?.ok) {
+      setText('')
+      setNote('')
+      setStep('link')
+      return true
+    }
+    if (wasPasted) setText(cut.slice(0, AD_MAX))
+    if (wasPasted || cut.trim().length >= 12)
+      setNote(lk ? 'זה קישור של יד 2, אבל לא של מודעה אחת. פותחים את המודעה עצמה ומעתיקים את הקישור שלה.' : link ? 'לא זיהינו כאן פרטי נכס. אפשר להדביק שוב, או לעבור למילוי ידני מהיר.' : 'לא זיהינו כאן פרטי נכס. מדביקים את הטקסט של המודעה, או את הקישור שלה.')
+    return false
+  }
+
+  /** the box itself: a paste is read at once, typing after a short rest */
+  const typed = (v: string) => {
+    setText(v)
     setNote('')
-    if (link.trim() && good && !good.ok) {
-      setLinkErr(good.error)
-      box.current?.querySelector<HTMLElement>('[data-f="link"]')?.focus()
+    window.clearTimeout(timer.current)
+    if (pasted.current) {
+      pasted.current = false
+      route(v, true)
       return
     }
-    if (!text.trim() && !byHand) {
-      setNote(sourceUrl ? 'לא הודבק טקסט של המודעה. אפשר להדביק אותו, או למלא את הפרטים ידנית.' : 'עוד לא הודבק כלום. מדביקים את הטקסט של המודעה, ואפשר גם את הקישור שלה.')
-      setManual(!!sourceUrl)
+    if (!v.trim()) return
+    // a whole ad that was typed or dictated moves on quickly; a line or two waits a little longer, not to cut a thought
+    const whole = details(bring(splitPaste(v).text)) >= 3
+    timer.current = window.setTimeout(() => route(v, false), whole ? 350 : 1250)
+  }
+
+  const fromClipboard = async () => {
+    let got = ''
+    try {
+      got = await navigator.clipboard.readText()
+    } catch {
+      // no permission in this browser: said softly, and the box is ready for a paste by hand
+      setNote('הדפדפן לא נתן לקרוא מהלוח. הדביקו ישירות בתיבה למטה, בלחיצה ארוכה עליה.')
       textBox.current?.focus()
       return
     }
-    const got = bring(text)
-    setForm(got.form)
-    setPhones(got.phones)
+    if (!got.trim()) {
+      setNote('הלוח ריק. מעתיקים את המודעה ביד 2, ואז מדביקים כאן.')
+      textBox.current?.focus()
+      return
+    }
+    route(got, true)
+  }
+
+  /** "הדבקת פרטי המודעה", on the card of a lone link: the link that was taken stays */
+  const addDetails = async () => {
+    let got = ''
+    try {
+      got = await navigator.clipboard.readText()
+    } catch {
+      got = ''
+    }
+    if (got.trim() && details(bring(splitPaste(got).text)) > 0) {
+      route(got, true)
+      return
+    }
+    setText('')
+    setNote('הדביקו כאן את פרטי המודעה. הקישור כבר נקלט.')
+    wantField.current = true
+    setStep('paste')
+  }
+  /** "מילוי ידני מהיר": straight to the form, with the link already on it */
+  const byHand = () => toPreview({ form: EMPTY, phones: [] })
+  const dropLink = () => {
+    setLink('')
+    setDup(null)
+    setNote('')
+    textBox.current?.focus()
+  }
+  /** "הדבקה מחדש": back to an empty smart box, the window stays open */
+  const repaste = () => {
+    window.clearTimeout(timer.current)
+    setText('')
+    setLink('')
+    setDup(null)
+    setNote('')
+    setForm(EMPTY)
+    setPhones([])
     setKeepPhone(false)
     setErrs({})
-    setDup(null)
     setFail('')
-    setStep('preview')
-    if (good?.ok) void findDup(good.url, good.externalId)
+    wantField.current = true
+    setStep('paste')
   }
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
@@ -414,123 +515,141 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
         <Download aria-hidden />
         ייבוא מיד 2
       </button>
-      <Modal open={open} onClose={close} title="ייבוא מיד 2" subtitle={step === 'paste' ? 'מדביקים את המודעה, והנכס נכנס ל-CRM שלך.' : step === 'preview' ? 'בודקים, מתקנים מה שצריך, ושומרים.' : undefined} wide={step === 'preview'}>
+      <Modal open={open} onClose={close} title="ייבוא מיד 2" subtitle={step === 'paste' ? 'מדביקים מודעה, והנכס נכנס ל-CRM שלך.' : step === 'preview' ? 'בודקים, מתקנים מה שצריך, ושומרים.' : undefined} wide={step === 'preview'}>
         <div className="modal-body y2" ref={box} data-yad2-import data-step={step} onKeyDown={trap}>
           {step === 'paste' && (
             <>
               <h3 className="y2-sr" tabIndex={-1} data-head>
                 הדבקת המודעה
               </h3>
-              <div className="y2-guide" data-guide>
-                <p>
-                  <b>1.</b> פותחים את המודעה ביד 2, מסמנים את הטקסט שלה ומעתיקים.
-                </p>
-                <p>
-                  <b>2.</b> מדביקים כאן. אפשר להדביק גם את הקישור, יחד או לחוד.
-                </p>
-                <pre className="y2-example" dir="rtl" aria-label="דוגמה לטקסט של מודעה">
-                  {EXAMPLE}
-                </pre>
-              </div>
               <button type="button" className="btn btn-gold y2-paste" data-act="paste" onClick={() => void fromClipboard()}>
                 <ClipboardPaste aria-hidden />
                 הדבק מהלוח
               </button>
-              <label className={`y2-field${linkErr ? ' is-bad' : ''}`}>
-                <span className="y2-label">קישור למודעה ביד 2 (לא חובה)</span>
-                <input
-                  className="input ltr"
-                  dir="ltr"
-                  inputMode="url"
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={600}
-                  placeholder="https://www.yad2.co.il/realestate/item/..."
-                  value={link}
-                  data-f="link"
-                  aria-invalid={!!linkErr}
-                  onChange={(e) => {
-                    setLink(e.target.value)
-                    setLinkErr('')
-                  }}
-                  onPaste={(e) => {
-                    // the words of the ad came with the link: each goes to its own place
-                    const got = e.clipboardData.getData('text')
-                    if (!/\s/.test(got.trim())) return
-                    e.preventDefault()
-                    const sp = splitPaste(got)
-                    if (sp.link) {
-                      setLink(sp.link)
-                      setLinkErr('')
-                      if (sp.text && !text.trim()) setText(sp.text.slice(0, AD_MAX))
-                    } else setText((t) => (t.trim() ? t : got.slice(0, AD_MAX)))
-                  }}
-                  onBlur={() => link.trim() && good && !good.ok && setLinkErr(good.error)}
-                />
-                {linkErr ? (
-                  <span className="y2-err" role="alert" data-err="link">
-                    {linkErr}
+              {sourceUrl && (
+                <div className="y2-kept" data-link-kept>
+                  <Link2 aria-hidden />
+                  <span>
+                    הקישור נקלט
+                    <bdi dir="ltr" className="num">
+                      {shown}
+                    </bdi>
                   </span>
-                ) : (
-                  sourceUrl && (
-                    <span className="y2-ok" data-link-ok>
-                      <Check aria-hidden />
-                      קישור תקין. יישמר כמקור פרטי, רק אצלך.
-                    </span>
-                  )
-                )}
-              </label>
+                  <button type="button" className="y2-kept-go" data-act="by-hand" onClick={byHand}>
+                    מילוי ידני מהיר
+                  </button>
+                  <button type="button" className="y2-kept-x" data-act="drop-link" aria-label="הסרת הקישור" onClick={dropLink}>
+                    <X aria-hidden />
+                  </button>
+                </div>
+              )}
               <label className="y2-field">
-                <span className="y2-label">
-                  טקסט המודעה שהועתק מיד 2
-                  <span className="y2-count num">
-                    {text.length.toLocaleString('en-US')} / {AD_MAX.toLocaleString('en-US')}
-                  </span>
-                </span>
+                <span className="y2-sr">טקסט או קישור של מודעה מיד 2</span>
                 <textarea
                   ref={textBox}
-                  className="textarea y2-text"
-                  rows={7}
+                  className="textarea y2-smart"
+                  rows={3}
                   maxLength={AD_MAX}
-                  placeholder="מדביקים כאן את הטקסט של המודעה"
+                  placeholder="או הדביקו כאן טקסט או קישור של מודעה מיד 2"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={text}
                   data-f="text"
-                  onChange={(e) => {
-                    const v = e.target.value
-                    // a link of Yad2 that came inside the text moves to its own field
-                    if (!link.trim() && /yad2\.co\.il/i.test(v)) take(v)
-                    else {
-                      setText(v)
-                      setNote('')
-                    }
+                  data-smart
+                  aria-describedby={note ? 'y2-note' : undefined}
+                  onPaste={() => {
+                    pasted.current = true
+                    window.setTimeout(() => (pasted.current = false), 300)
                   }}
+                  onChange={(e) => typed(e.target.value)}
                 />
+                {text.length > 7000 && (
+                  <span className="y2-count" data-count>
+                    <bdi dir="ltr" className="num">
+                      {text.length.toLocaleString('en-US')} / {AD_MAX.toLocaleString('en-US')}
+                    </bdi>
+                  </span>
+                )}
               </label>
               {note && (
-                <p className="y2-note" role="status" data-y2-note>
-                  {note}
+                <p className="y2-hint" role="status" id="y2-note" data-y2-note>
+                  <Info aria-hidden />
+                  <span>{note}</span>
                 </p>
               )}
-              <div className="y2-foot">
-                {manual && sourceUrl && !text.trim() && (
-                  <button type="button" className="btn btn-ghost" data-act="by-hand" onClick={() => parse(true)}>
-                    <PencilLine aria-hidden />
-                    למלא ידנית
-                  </button>
-                )}
-                <button type="button" className="btn btn-gold y2-go" data-act="parse" onClick={() => parse()}>
-                  <Sparkles aria-hidden />
-                  פענוח וצפייה מקדימה
+              <details className="y2-help" data-help>
+                <summary>איך מעתיקים מיד 2?</summary>
+                <ol>
+                  <li>פותחים את המודעה ביד 2.</li>
+                  <li>מסמנים את הטקסט שלה ומעתיקים. אפשר להעתיק גם את הקישור, יחד או לחוד.</li>
+                  <li>חוזרים לכאן ולוחצים "הדבק מהלוח".</li>
+                </ol>
+                <pre className="y2-example" dir="rtl" aria-label="דוגמה לטקסט של מודעה">
+                  {EXAMPLE}
+                </pre>
+              </details>
+              <p className="y2-private" data-open-note>
+                <ShieldCheck aria-hidden />
+                שום דבר לא נפתח ביד 2. הקישור וטלפון המוכר נשארים פרטיים, רק אצלך.
+              </p>
+            </>
+          )}
+
+          {step === 'link' && sourceUrl && (
+            <section className="y2-linkcard" data-link-card>
+              <span className="y2-linkmark">
+                <Link2 aria-hidden />
+              </span>
+              <h3 tabIndex={-1} data-head>
+                קלטנו את הקישור ושמרנו אותו כמקור פרטי
+              </h3>
+              <bdi dir="ltr" className="num y2-url" data-link-url>
+                {shown}
+              </bdi>
+              <p>בקישור עצמו אין את פרטי הנכס. נשאר רק להוסיף אותם.</p>
+              {dup && (
+                <div className="y2-dup" data-dup aria-live="polite">
+                  <div className="y2-dup-top">
+                    <AlertTriangle aria-hidden />
+                    <div>
+                      <strong>הקישור הזה כבר נמצא אצלך ב-CRM</strong>
+                      <span data-dup-line>
+                        {dup.title}
+                        {dup.created ? ` · נוסף ב-${day(dup.created)}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="y2-dup-acts">
+                    <button type="button" className="btn btn-sm" data-act="dup-open" onClick={() => openCard(dup.cardId)}>
+                      <FolderOpen aria-hidden />
+                      פתח את הנכס הקיים
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="y2-link-acts">
+                <button type="button" className="btn btn-gold" data-act="add-details" onClick={() => void addDetails()}>
+                  <ClipboardPaste aria-hidden />
+                  הדבקת פרטי המודעה
+                </button>
+                <button type="button" className="btn" data-act="by-hand" onClick={byHand}>
+                  <PencilLine aria-hidden />
+                  מילוי ידני מהיר
                 </button>
               </div>
-            </>
+              <button type="button" className="y2-back" data-act="repaste" onClick={repaste}>
+                <RotateCw aria-hidden />
+                הדבקה מחדש
+              </button>
+            </section>
           )}
 
           {step === 'preview' && (
             <>
-              <button type="button" className="y2-back" data-act="back" onClick={() => setStep('paste')}>
-                <ArrowRight aria-hidden />
-                חזרה לטקסט
+              <button type="button" className="y2-back" data-act="repaste" onClick={repaste}>
+                <ClipboardPaste aria-hidden />
+                הדבקה מחדש
               </button>
 
               {dup && (
@@ -608,6 +727,16 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
                   <div className="y2-bar" role="progressbar" aria-valuemin={0} aria-valuemax={PARTS.length} aria-valuenow={found.length} aria-label="כמה פרטים זוהו">
                     <i style={{ inlineSize: `${(found.length / PARTS.length) * 100}%` }} />
                   </div>
+                  {found.length > 0 && (
+                    <ul className="y2-found" data-found aria-label="מה זוהה">
+                      {found.map(([k, label]) => (
+                        <li key={k} data-found-k={k}>
+                          <Check aria-hidden />
+                          {label}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {missing.length > 0 && (
                     <div className="y2-chips" data-missing>
                       {missing.map(([k, label]) => (
@@ -767,7 +896,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
  * https link of Yad2 itself becomes a link at all.
  */
 export function SourceLink({ item }: { item: CrmItem }) {
-  const link = item.sourceUrl ? readYad2Link(item.sourceUrl) : null
+  const link = item.sourceUrl ? readAdLink(item.sourceUrl) : null
   if (!link?.ok && !item.sellerPhone) return null
   return (
     <div className="y2-source" data-source>

@@ -357,9 +357,9 @@ async function device(s, { who = 'member', token = '', vp = PHONE, mode = 'day' 
   }
   /** pastes an ad and its link and goes to the preview */
   page.preview = async (ad, link = '') => {
-    await page.fill('[data-f="link"]', link)
+    if (link) ad = `${ad}\n${link}` // prompt 97: one smart box takes the ad and its link together
     await page.fill('[data-f="text"]', ad)
-    await page.tap('[data-act="parse"]')
+    // prompt 97: no button to press, the box moves on by itself after a short rest
     await page.waitForSelector('[data-yad2-import][data-step="preview"]', { timeout: 10000 })
     await wait(700)
   }
@@ -389,18 +389,18 @@ parts.ui = async () => {
 
   // ---- the empty screen
   const guide = await page.txt('[data-guide]')
-  check('מסך פתיחה: מדריך של שתי שורות ודוגמה של פורמט הטקסט', guide.includes('1.') && guide.includes('2.') && guide.includes('חדרים') && (await page.$('[data-act="paste"]')) !== null && (await page.txt('[data-act="parse"]')) === 'פענוח וצפייה מקדימה', guide)
+  check('מסך פתיחה (פרומפט 97): "הדבק מהלוח", שדה חכם אחד, עזרה סגורה, בלי שדה קישור ובלי כפתור פענוח', guide === '' && (await page.txt('[data-act="paste"]')) === 'הדבק מהלוח' && (await page.$('[data-smart]')) !== null && (await page.$('[data-help]:not([open])')) !== null && (await page.$('[data-f="link"]')) === null && (await page.$('[data-act="parse"]')) === null, guide)
   check('טלפון 390: "הזמנת קולגה" הצף מוסתר כשהחלונית פתוחה (והיה מוצג לפני)', fabBefore === true && (await fabShown(page)) === false, { fabBefore })
   check('מסך פתיחה: בלי גלילה אופקית', (await page.sideways()) <= 0)
   // the clipboard is closed to this browser: a soft note, nothing frightening
   await page.tap('[data-act="paste"]')
   await wait(500)
   const soft = await page.txt('[data-y2-note]')
-  check('"הדבק מהלוח" כשהדפדפן חוסם: הודעה מנומסת שמציעה הדבקה ידנית, בלי שגיאה ובלי חלון קופץ', soft.includes('אפשר להדביק כאן ידנית') && page.errors.length === 0 && (await page.evaluate(() => document.activeElement?.dataset.f)) === 'text', [soft, page.errors])
+  check('"הדבק מהלוח" כשהדפדפן חוסם: הודעה מנומסת שמציעה הדבקה ידנית, בלי שגיאה ובלי חלון קופץ', soft.includes('הדביקו ישירות בתיבה למטה') && page.errors.length === 0 && (await page.evaluate(() => document.activeElement?.dataset.f)) === 'text', [soft, page.errors])
   // nothing pasted
-  await page.tap('[data-act="parse"]')
+  // prompt 97: there is no button to press on an empty box
   await wait(300)
-  check('טקסט ריק: הודעה ברורה, ונשארים במסך ההדבקה', (await page.txt('[data-y2-note]')).includes('עוד לא הודבק כלום') && (await page.step()) === 'paste')
+  check('טקסט ריק (פרומפט 97): אין כפתור ללחוץ, השדה נשאר ריק ונשארים במסך ההדבקה', (await page.val('[data-f="text"]')) === '' && (await page.$('[data-act="parse"]')) === null && (await page.step()) === 'paste')
   // wrong links
   for (const [name, url, words] of [
     ['רשימת חיפוש', 'https://www.yad2.co.il/realestate/forsale?city=4000', 'זה קישור לרשימת מודעות, לא למודעה ספציפית'],
@@ -408,34 +408,34 @@ parts.ui = async () => {
     ['דומיין מתחזה', `https://yad2.co.il.evil.com/item/${TOKEN}`, 'זה לא קישור של יד 2'],
     ['http', `http://www.yad2.co.il/item/${TOKEN}`, 'https://'],
   ]) {
-    await page.fill('[data-f="link"]', url)
-    await page.fill('[data-f="text"]', AD)
-    await page.tap('[data-act="parse"]')
-    await wait(300)
-    check(`קישור שגוי, ${name}: שגיאה מפורטת בעברית ליד השדה, ולא ממשיכים`, (await page.txt('[data-err="link"]')).includes(words) && (await page.step()) === 'paste', await page.txt('[data-err="link"]'))
+    // prompt 97: the wrong link goes into the one smart box; it is not taken, and nothing red is shown
+    await page.fill('[data-f="text"]', url)
+    await wait(1700)
+    const soft2 = await page.txt('[data-y2-note]')
+    check(`קישור שגוי, ${name}: לא נקלט כמקור, הודעה עדינה מתחת לשדה, ולא ממשיכים`, soft2.length > 10 && words.length > 0 && (await page.step()) === 'paste' && (await page.$('[data-link-kept]')) === null && (await page.$('[data-yad2-import] [role="alert"]')) === null, soft2)
   }
-  // a link with no text: fill by hand
-  await page.fill('[data-f="link"]', CLEAN)
-  await page.fill('[data-f="text"]', '')
-  await page.tap('[data-act="parse"]')
-  await wait(300)
-  check('קישור תקין בלי טקסט: הודעה ברורה, ואפשרות "למלא ידנית"', (await page.txt('[data-y2-note]')).includes('לא הודבק טקסט') && (await page.$('[data-act="by-hand"]')) !== null && (await page.txt('[data-link-ok]')).includes('קישור תקין'))
+  // a link with no text: the calm card, and from it to filling by hand
+  await page.fill('[data-f="text"]', CLEAN)
+  await page.waitForSelector('[data-step="link"]', { timeout: 8000 })
+  await wait(500)
+  // prompt 97: the card of a lone link, with its two ways on
+  check('קישור תקין בלי טקסט: כרטיס ביניים עם הקישור, "הדבקת פרטי המודעה" ו"מילוי ידני מהיר"', (await page.txt('[data-link-card] h3')).includes('קלטנו את הקישור') && (await page.$('[data-link-card] [data-act="add-details"]')) !== null && (await page.$('[data-act="by-hand"]')) !== null && (await page.txt('[data-link-url]')) === `yad2.co.il/realestate/item/${TOKEN}`)
   await page.tap('[data-act="by-hand"]')
   await page.waitForSelector('[data-step="preview"]', { timeout: 8000 })
   await wait(500)
   check('מילוי ידני: טופס ריק, 0 מתוך 9, וכל הפרטים מסומנים כחסרים', (await page.txt('[data-meter]')).includes('זוהו 0 מתוך 9 פרטים') && (await page.$$eval('[data-miss]', (e) => e.length)) === 9)
-  await page.tap('[data-act="back"]')
+  await page.tap('[data-act="repaste"]')
   await wait(400)
 
   // ---- one box with the link and the text together
-  await page.fill('[data-f="link"]', '')
+  await page.$eval('[data-smart]', (e) => e.dispatchEvent(new Event('paste', { bubbles: true })))
   await page.fill('[data-f="text"]', `${AD}\n\u200f${DIRTY}\u200e`)
-  await wait(300)
-  const linkNow = await page.val('[data-f="link"]')
-  const textNow = await page.val('[data-f="text"]')
-  check('הדבקה מעורבת בתיבה אחת: קישור יד 2 עובר לבד לשדה הקישור, והטקסט נשאר בלי הקישור', linkNow.includes(`m.yad2.co.il/realestate/item/${TOKEN}`) && !/yad2|https?:/.test(textNow) && textNow.includes('נווה שאנן'), { linkNow, tail: textNow.slice(-60) })
-  check('ניקוי תווים בלתי נראים: בטקסט ובקישור לא נשאר אף סימן כיווניות או רווח קשיח', !/[\u200b-\u200f\u202a-\u202e\u00a0]/.test(textNow + linkNow))
-  await page.tap('[data-act="parse"]')
+  await page.waitForSelector('[data-step="preview"]', { timeout: 8000 })
+  const linkNow = await page.txt('[data-private-note]')
+  const textNow = await page.val('[data-f="desc"]')
+  check('הדבקה מעורבת בתיבה אחת: קישור יד 2 נשלף לבד כמקור פרטי, והתיאור נשאר בלי הקישור', linkNow.includes('נשמר כמקור פרטי') && !/yad2|https?:/.test(textNow) && textNow.includes('נוף פתוח'), { linkNow, tail: textNow.slice(-60) })
+  check('ניקוי תווים בלתי נראים: בתיאור לא נשאר אף סימן כיווניות או רווח קשיח', !/[\u200b-\u200f\u202a-\u202e\u00a0]/.test(textNow))
+  // prompt 97: the paste itself moved on to the preview
   await page.waitForSelector('[data-step="preview"]', { timeout: 8000 })
   await wait(900)
 
@@ -491,7 +491,7 @@ parts.ui = async () => {
   // ---- the same ad again: 50,000 less, and with no description
   await page.tap('[data-act="done-more"]')
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
-  check('"ייבא נכס נוסף": המסך חוזר ריק', (await page.val('[data-f="link"]')) === '' && (await page.val('[data-f="text"]')) === '')
+  check('"ייבא נכס נוסף": המסך חוזר ריק', (await page.val('[data-f="text"]')) === '' && (await page.$('[data-link-kept]')) === null)
   await page.preview(AD_LATER, DIRTY)
   await page.waitForSelector('[data-dup]', { timeout: 8000 })
   const dup = await page.txt('[data-dup]')

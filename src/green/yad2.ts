@@ -112,6 +112,17 @@ export function splitPaste(raw: string): { link: string; text: string } {
   return { link, text: link ? text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : clean }
 }
 
+/**
+ * Prompt 97: the link the import keeps: a full link of one ad, or a short one ("yad2.co.il/s/..."). Both are read by
+ * the shared routine above, the very one the server runs, so the site and the server always agree. Nothing here
+ * opens the link.
+ */
+export type AdLink = { ok: true; url: string; externalId: string; short: boolean } | { ok: false; error: string }
+export function readAdLink(raw: string): AdLink {
+  const l = readYad2Link(raw)
+  return l.ok ? { ok: true, url: l.url, externalId: l.externalId, short: l.short } : { ok: false, error: l.error }
+}
+
 /** "9,138 ₪ למ"ר": only when both the price and the size are above zero */
 export const pricePerSqm = (price: number | null | undefined, sqm: number | null | undefined): number | null => (price && sqm && price > 0 && sqm > 0 ? Math.round(price / sqm) : null)
 
