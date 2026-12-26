@@ -7,7 +7,7 @@ import { useStore } from '../store'
 import { call } from '../auth/session'
 import { AD_MAX, parseYad2, pricePerSqm, readAdLink, splitPaste } from '../green/yad2'
 import type { AdLink } from '../green/yad2'
-import { allExtras, knownCities } from '../green/whatsapp'
+import { allExtras, extraWords, knownCities } from '../green/whatsapp'
 import { cardToItem, emptyDraft } from '../green/PropertyFields'
 import { greenUi } from '../green/ui'
 import { closestKind } from '../config/propertyTypes'
@@ -117,6 +117,37 @@ const has = (f: Form, k: Key) => (k === 'extras' ? f.extras.length > 0 : k === '
 const details = (b: Brought) => PARTS.filter(([k]) => k !== 'desc' && has(b.form, k)).length
 type GoodLink = Extract<AdLink, { ok: true }>
 
+/** Prompt 98: what the server brings from the ad behind a link: facts of the property only (never the advertiser, never a picture) */
+type FetchedAd = { deal_type: 'sale' | 'rent'; category: 'home' | 'business'; property_type: string; city_name: string; neighborhood_name: string; street_name: string; rooms: number | null; sqm: number | null; price: number | null; floor: string; total_floors: number | null; parking: number | null; features: string[]; description: string }
+type FetchReply = { ok?: boolean; reason?: string; error?: string; source_url?: string; ad?: FetchedAd; text?: string; duplicate?: Row | null }
+/** the second source of details: the ad the server read. What the CRM has no switch for is kept as a line of the description. */
+function fromAd(a: FetchedAd): Brought {
+  const group = a.category === 'business' ? 'business' : 'home'
+  const features = Array.isArray(a.features) ? a.features.filter((f) => typeof f === 'string') : []
+  const other = features.filter((f) => !extraWords.some(([re]) => re.test(f)))
+  return {
+    form: {
+      deal: a.deal_type === 'rent' ? 'rent' : 'sale',
+      category: group,
+      ptype: closestKind(group, a.property_type),
+      city: clearMatch(knownCities, a.city_name ?? '') ?? (a.city_name ?? ''),
+      hood: a.neighborhood_name ?? '',
+      street: a.street_name ?? '',
+      houseNo: '',
+      rooms: a.rooms ? String(a.rooms) : '',
+      floor: a.floor ?? '',
+      floors: a.total_floors ? String(a.total_floors) : '',
+      sqm: a.sqm ? String(a.sqm) : '',
+      price: a.price ? String(a.price) : '',
+      parking: a.parking === null || a.parking === undefined ? null : Math.min(a.parking, 3),
+      renewal: false,
+      extras: extraWords.filter(([re, label]) => label !== 'חניה' && features.some((f) => re.test(f))).map(([, label]) => label),
+      desc: [a.description ?? '', other.length ? `עוד בנכס: ${other.join(', ')}` : ''].filter(Boolean).join('\n').slice(0, 2000),
+    },
+    phones: [],
+  }
+}
+
 /** the same bounds the server holds: said here first, so the broker is told beside the field */
 function wrong(f: Form): Partial<Record<Key | 'floors', string>> {
   const out: Partial<Record<Key | 'floors', string>> = {}
@@ -141,7 +172,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const { crm, addCrm, updateCrm, toast } = useStore()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [step, setStep] = useState<'paste' | 'link' | 'preview' | 'done'>('paste')
+  const [step, setStep] = useState<'paste' | 'link' | 'fetch' | 'preview' | 'done'>('paste')
   const [link, setLink] = useState('')
   const [text, setText] = useState('')
 
@@ -163,6 +194,15 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const timer = useRef(0)
   const pasted = useRef(false)
   const wantField = useRef(false)
+  // prompt 98: the one asking of the server that is on its way, and its number (a late answer of an older one is dropped)
+  const pullCtl = useRef<AbortController | null>(null)
+  const pullSeq = useRef(0)
+  const [pullNote, setPullNote] = useState('')
+  const stopPull = useCallback(() => {
+    pullSeq.current++
+    pullCtl.current?.abort()
+    pullCtl.current = null
+  }, [])
 
   // the link that was taken from what was pasted, already in its clean form ('' = none)
   const src = useMemo(() => (link ? readAdLink(link) : null), [link])
@@ -171,6 +211,8 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
 
   const reset = useCallback(() => {
     window.clearTimeout(timer.current)
+    stopPull()
+    setPullNote('')
     setStep('paste')
     setLink('')
     setText('')
@@ -186,7 +228,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     sending.current = false
     pasted.current = false
     wantField.current = false
-  }, [])
+  }, [stopPull])
   const close = useCallback(() => setOpen(false), [])
   const start = () => {
     reset()
@@ -215,10 +257,19 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight + 2, 280)}px`
   }, [text, step, open])
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current)
+      stopPull()
+    },
+    [stopPull],
+  )
+  // the window was closed: nothing is read later, and an asking on its way is dropped
   useEffect(() => {
-    if (!open) window.clearTimeout(timer.current)
-  }, [open])
+    if (open) return
+    window.clearTimeout(timer.current)
+    stopPull()
+  }, [open, stopPull])
 
   // the city's own lists: the names of the neighbourhood and the street are written the way the lists write them
   useEffect(() => {
@@ -241,6 +292,8 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   /** from the paste screen (or the card of a lone link) to the preview */
   const toPreview = (got: Brought) => {
     window.clearTimeout(timer.current)
+    stopPull()
+    setPullNote('')
     setForm(got.form)
     setPhones(got.phones)
     setKeepPhone(false)
@@ -262,6 +315,37 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
       return !!o && o.ok && o.externalId === l.externalId
     })
     if (mine) setDup({ cardId: mine.id, rowId: null, title: mine.title, price: mine.price, created: /^n\d{13}$/.test(mine.id) ? Number(mine.id.slice(1)) : null })
+  }
+
+  /**
+   * Prompt 98: a signed-in broker pasted a link alone. The server is asked for the details of the ad; while it works
+   * a calm screen is shown. Any answer that is not an ad (no key, the ad is gone, the broker already holds it, the
+   * limit of the hour, no connection) lands on the card of a lone link, exactly as before.
+   */
+  const pull = async (l: GoodLink, force = false) => {
+    stopPull()
+    const seq = pullSeq.current
+    const ctl = new AbortController()
+    pullCtl.current = ctl
+    setPullNote('')
+    setStep('fetch')
+    const r = await call<FetchReply>('/api/crm/properties/yad2-fetch', { method: 'POST', body: { url: l.url, ...(force ? { force: true } : {}) }, signal: ctl.signal })
+    // a newer paste, a cancel or a closed window came first: this answer changes nothing
+    if (seq !== pullSeq.current) return
+    pullCtl.current = null
+    const d = r.data
+    if (d.duplicate) setDup(dupOfRow(d.duplicate))
+    if (r.ok && d.ok) {
+      // a short link that led to the full ad: the full link is the source
+      const end = d.source_url ? readAdLink(d.source_url) : null
+      if (end?.ok) setLink(end.url)
+      const got = d.ad ? fromAd(d.ad) : typeof d.text === 'string' ? bring(d.text) : null
+      // the words of a whole page are not a description: only its details are taken
+      if (got && !d.ad) got.form.desc = ''
+      if (got && details(got) > 0) return toPreview(got)
+    }
+    setPullNote(d.reason === 'rate' && typeof d.error === 'string' ? d.error : '')
+    setStep('link')
   }
 
   /**
@@ -289,7 +373,9 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     if (lk?.ok) {
       setText('')
       setNote('')
-      setStep('link')
+      // prompt 98: a signed-in broker's link is read by the server; a visitor's goes straight to the card
+      if (onServer) void pull(lk)
+      else setStep('link')
       return true
     }
     if (wasPasted) setText(cut.slice(0, AD_MAX))
@@ -300,6 +386,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
 
   /** the box itself: a paste is read at once, typing after a short rest */
   const typed = (v: string) => {
+    stopPull()
     setText(v)
     setNote('')
     window.clearTimeout(timer.current)
@@ -360,6 +447,8 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   /** "הדבקה מחדש": back to an empty smart box, the window stays open */
   const repaste = () => {
     window.clearTimeout(timer.current)
+    stopPull()
+    setPullNote('')
     setText('')
     setLink('')
     setDup(null)
@@ -493,7 +582,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const missing = PARTS.filter(([k]) => !has(form, k))
   const price = numOf(form.price)
   const perSqm = pricePerSqm(price, numOf(form.sqm))
-  const tags = [form.floor.trim() ? `קומה ${form.floor.trim()}${Number(form.floors) ? ` מתוך ${Number(form.floors)}` : ''}` : '', numOf(form.sqm) ? `${numOf(form.sqm)} מ"ר` : '', form.parking ? (form.parking > 1 ? `${form.parking} חניות` : 'חניה') : '', ...form.extras].filter(Boolean)
+  const tags = [form.floor.trim() ? `קומה ${form.floor.trim()}${Number(form.floors) ? ` מתוך ${Number(form.floors)}` : ''}` : '', numOf(form.sqm) ? `${numOf(form.sqm)} מ"ר` : '', form.parking ? (form.parking > 1 ? `${form.parking} חניות` : 'חניה') : '', ...form.extras].filter((t, i, all) => !!t && all.indexOf(t) === i)
   const verdict = useMemo(() => (form.hood.trim() && form.street.trim() ? streetVerdict(form.city.trim(), [form.hood.trim()], form.street.trim()) : 'free'), [form.city, form.hood, form.street, places, hoodsReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const diff = dup && dup.price > 0 && price > 0 ? price - dup.price : 0
 
@@ -596,6 +685,41 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
             </>
           )}
 
+          {step === 'fetch' && (
+            <section className="y2-linkcard y2-fetch" data-fetching aria-live="polite">
+              <span className="y2-linkmark">
+                <LoaderCircle className="y2-spin" aria-hidden />
+              </span>
+              <h3 tabIndex={-1} data-head role="status">
+                מושך פרטי מודעה מיד 2...
+              </h3>
+              {shown && (
+                <bdi dir="ltr" className="num y2-url" data-link-url>
+                  {shown}
+                </bdi>
+              )}
+              <p>זה לוקח כמה שניות</p>
+              <div className="y2-link-acts y2-one">
+                <button type="button" className="btn" data-act="by-hand" onClick={byHand}>
+                  <PencilLine aria-hidden />
+                  מעבר למילוי ידני
+                </button>
+              </div>
+              <button
+                type="button"
+                className="y2-back"
+                data-act="cancel-fetch"
+                onClick={() => {
+                  stopPull()
+                  setStep('link')
+                }}
+              >
+                <X aria-hidden />
+                ביטול
+              </button>
+            </section>
+          )}
+
           {step === 'link' && sourceUrl && (
             <section className="y2-linkcard" data-link-card>
               <span className="y2-linkmark">
@@ -625,8 +749,20 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
                       <FolderOpen aria-hidden />
                       פתח את הנכס הקיים
                     </button>
+                    {onServer && src?.ok && (
+                      <button type="button" className="btn btn-sm btn-ghost" data-act="fetch-force" onClick={() => void pull(src, true)}>
+                        <Download aria-hidden />
+                        למשוך את הפרטים בכל זאת
+                      </button>
+                    )}
                   </div>
                 </div>
+              )}
+              {pullNote && (
+                <p className="y2-hint" role="status" data-pull-note>
+                  <Info aria-hidden />
+                  <span>{pullNote}</span>
+                </p>
               )}
               <div className="y2-link-acts">
                 <button type="button" className="btn btn-gold" data-act="add-details" onClick={() => void addDetails()}>
@@ -687,10 +823,17 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
               )}
 
               <section className="y2-card" data-summary>
-                <span className="y2-eyebrow">
-                  <Sparkles aria-hidden />
-                  תצוגה מקדימה
-                </span>
+                <div className="y2-card-top">
+                  <span className="y2-eyebrow">
+                    <Sparkles aria-hidden />
+                    תצוגה מקדימה
+                  </span>
+                  {sourceUrl && (
+                    <span className="y2-badge" data-source-badge>
+                      מקור: יד 2
+                    </span>
+                  )}
+                </div>
                 <h3 tabIndex={-1} data-head data-title>
                   {headline(form)}
                 </h3>
@@ -900,6 +1043,11 @@ export function SourceLink({ item }: { item: CrmItem }) {
   if (!link?.ok && !item.sellerPhone) return null
   return (
     <div className="y2-source" data-source>
+      {link?.ok && (
+        <span className="y2-badge" data-source-badge>
+          מקור: יד 2
+        </span>
+      )}
       {link?.ok && (
         <a className="y2-source-link" href={link.url} target="_blank" rel="noopener noreferrer" data-act="yad2-ad">
           <ExternalLink aria-hidden />

@@ -14,6 +14,7 @@
  * fetched from here: the link is only checked and kept.
  */
 import { readYad2Link } from './yad2link.js'
+import { askBrightData, mayFetch, readRecord } from './yad2fetch.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -315,8 +316,39 @@ async function checkAd(env, request, memberId) {
   return json({ ok: true, url: link.url, external_id: link.externalId, duplicate: old ? view(PROPERTY, old) : null })
 }
 
+/**
+ * Prompt 98. POST /api/crm/properties/yad2-fetch { url, force? }: the details of the ad behind a link of Yad2.
+ * In this order, so nothing is asked for outside before it must be:
+ *   1. the link is read by the shared routine (anything that is not one ad of Yad2 -> 400)
+ *   2. the broker already holds this ad, and did not say `force` -> the existing property, and nothing is asked
+ *   3. no key on this server -> 503 { reason: 'unavailable' }
+ *   4. more than 20 askings this hour -> 429
+ * Only facts of the property come back (see yad2fetch.js): never the page, the advertiser, a picture or the key.
+ */
+async function fetchAd(env, request, memberId) {
+  const body = await bodyOf(request)
+  if (!body) return json({ ok: false, error: 'הבקשה לא תקינה.' }, 400)
+  const link = readYad2Link(typeof body.url === 'string' ? body.url : '')
+  if (!link.ok) return json({ ok: false, error: link.error, code: link.code }, 400)
+  if (body.force !== true) {
+    const old = await sameAd(env, memberId, link.source, link.externalId)
+    if (old) return json({ ok: false, reason: 'duplicate', source_url: link.url, duplicate: view(PROPERTY, old) })
+  }
+  if (!env.BRIGHTDATA_API_KEY) return json({ ok: false, reason: 'unavailable' }, 503)
+  if (!(await mayFetch(env, memberId))) return json({ ok: false, reason: 'rate', error: 'הגעת ל-20 שליפות בשעה. אפשר להדביק את פרטי המודעה או למלא ידנית, ולנסות שוב בעוד שעה.' }, 429)
+  const rec = await askBrightData(env, link.url)
+  if (rec.failed) return json({ ok: false, reason: rec.failed }, rec.failed === 'not_found' ? 404 : 502)
+  const got = readRecord(rec)
+  if (!got.ok) return json({ ok: false, reason: got.reason }, 404)
+  // a short link that was sent on to the full ad: the full link is the source, and the one a duplicate is known by
+  const end = got.link ?? link
+  const old = await sameAd(env, memberId, end.source, end.externalId)
+  return json({ ok: true, source_url: end.url, ...(got.ad ? { ad: got.ad } : { text: got.text }), duplicate: old ? view(PROPERTY, old) : null })
+}
+
 /** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
 export async function crm(env, request, path, member) {
+  if (path === '/api/crm/properties/yad2-fetch') return request.method === 'POST' ? fetchAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   if (path === '/api/crm/yad2/check') return request.method === 'POST' ? checkAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
   if (!m) return json({ error: 'לא נמצא.' }, 404)

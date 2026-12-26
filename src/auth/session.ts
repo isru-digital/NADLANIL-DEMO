@@ -301,13 +301,14 @@ function leaveDevice(): Promise<string | null> {
 }
 
 /** One call to the server. A failure to reach it comes back as status 0, never as an exception. */
-export async function call<T = Record<string, unknown>>(path: string, opts: { method?: string; body?: unknown; token?: string } = {}): Promise<Reply<T>> {
+export async function call<T = Record<string, unknown>>(path: string, opts: { method?: string; body?: unknown; token?: string; signal?: AbortSignal } = {}): Promise<Reply<T>> {
   const token = opts.token ?? read()?.token
   const send = (base: string) =>
     fetch(base + path, {
       method: opts.method ?? 'GET',
       headers: { ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
     })
   try {
     // the second address only when the first could not be reached at all (no answer, not an error answer)
