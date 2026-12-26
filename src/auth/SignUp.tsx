@@ -11,6 +11,7 @@ import { PlacePicker } from '../components/PlacePicker'
 import CommunityBrand from '../community/CommunityBrand'
 import CommunityLine from '../community/CommunityLine'
 import { call, pending } from './session'
+import { cleanEmail } from './cleanEmail'
 import '../styles/join-green.css'
 import '../styles/auth.css'
 
@@ -140,7 +141,7 @@ export default function SignUp() {
     const e: Partial<Record<Fields, string>> = {}
     if (name.trim().length < 2) e.name = 'צריך שם מלא.'
     if (phone.replace(/\D/g, '').length < 9) e.phone = 'מספר הטלפון קצר מדי. למשל: 050-1234567'
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim())) e.email = 'כתובת המייל לא נראית תקינה. למשל: name@example.com'
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(cleanEmail(email))) e.email = 'כתובת המייל לא נראית תקינה. למשל: name@example.com'
     if (!/^\d{4,10}$/.test(license.replace(/[\s-]/g, ''))) e.license = 'מספר רישיון תיווך הוא ספרות בלבד.'
     if (!work) e.work = 'בוחרים אחת משתי האפשרויות.'
     if (work === 'office' && officeName.trim().length < 2) e.office_name = 'מה שם המשרד?'
@@ -171,10 +172,10 @@ export default function SignUp() {
     setErrors(e)
     if (Object.keys(e).length) return focusFirst(e)
     setBusy(true)
-    const r = await call<{ name: string }>('/api/register', { method: 'POST', body: { name, phone, email, license, work, office_name: officeName, cities, areas } })
+    const r = await call<{ name: string }>('/api/register', { method: 'POST', body: { name, phone, email: cleanEmail(email), license, work, office_name: officeName, cities, areas } })
     setBusy(false)
     if (r.ok) {
-      const w = { name: r.data.name ?? name.trim(), email: email.trim().toLowerCase() }
+      const w = { name: r.data.name ?? name.trim(), email: cleanEmail(email).toLowerCase() }
       pending.set(w)
       setWaiting(w)
       window.scrollTo({ top: 0 })
@@ -326,7 +327,7 @@ export default function SignUp() {
                 <span>
                   מייל <b aria-hidden>*</b>
                 </span>
-                <input className="input ltr" data-f="email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required {...bad('email')} />
+                <input className="input ltr" data-f="email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required {...bad('email')} />
                 {err('email')}
                 <small>לכתובת הזו יישלח אישור הכניסה.</small>
               </label>

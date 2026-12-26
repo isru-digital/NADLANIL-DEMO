@@ -8,6 +8,7 @@ import CodeBoxes from './CodeBoxes'
 import { runningAsApp } from '../pwa/pwa'
 import { asMember, call, demo, go, guest, hasAccess, isFeed, recheck, session, sessionActions, signedIn } from './session'
 import type { MemberInfo, StaffInfo } from './session'
+import { cleanEmail } from './cleanEmail'
 import '../styles/join-green.css'
 import '../styles/auth.css'
 
@@ -41,13 +42,13 @@ export function Login() {
   const [state, setState] = useState<'form' | 'busy' | 'sent'>('form')
   const [error, setError] = useState('')
   const ask = async () => {
-    const r = await call('/api/login', { method: 'POST', body: { email } })
+    const r = await call('/api/login', { method: 'POST', body: { email: cleanEmail(email) } })
     return r.ok ? '' : (r.data.error ?? 'משהו השתבש. נסו שוב בעוד רגע.')
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.trim())) return setError('כתובת המייל לא נראית תקינה. למשל: name@example.com')
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(cleanEmail(email))) return setError('כתובת המייל לא נראית תקינה. למשל: name@example.com')
     setState('busy')
     const err = await ask()
     if (!err) return setState('sent')
@@ -63,7 +64,7 @@ export function Login() {
       }
     >
       {state === 'sent' ? (
-        <CodeStep email={email.trim()} resend={ask} other={() => setState('form')} />
+        <CodeStep email={cleanEmail(email)} resend={ask} other={() => setState('form')} />
       ) : (
         <form className="au-card" onSubmit={submit} noValidate>
           <span className="au-kicker">כניסה לחברים</span>
@@ -71,7 +72,7 @@ export function Login() {
           <p className="au-lead">כותבים את המייל שנרשמתם איתו, ומקבלים קוד כניסה. בלי סיסמה.</p>
           <label className="au-field">
             <span>מייל</span>
-            <input className="input ltr" data-f="email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus aria-invalid={!!error} />
+            <input className="input ltr" data-f="email" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus aria-invalid={!!error} />
             {error && (
               <em className="au-err" role="alert">
                 {error}

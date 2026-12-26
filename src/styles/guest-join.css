@@ -409,8 +409,15 @@ html[data-mode='night'] .gj {
   width: 100%;
   padding-top: 4px;
 }
+/* prompt 96: vh first, for an old browser inside WhatsApp that does not know dvh. A custom property keeps whatever
+   it is given, so the dvh line has to stand inside @supports to be a real fallback */
 .gj-film .civ {
-  --civ-h: min(56dvh, 440px);
+  --civ-h: min(56vh, 440px);
+}
+@supports (height: 1dvh) {
+  .gj-film .civ {
+    --civ-h: min(56dvh, 440px);
+  }
 }
 .gj-side {
   display: flex;
@@ -496,7 +503,12 @@ html[data-mode='night'] .gj {
     padding: 0;
   }
   .gj-film .civ {
-    --civ-h: min(66dvh, 500px);
+    --civ-h: min(66vh, 500px);
+  }
+  @supports (height: 1dvh) {
+    .gj-film .civ {
+      --civ-h: min(66dvh, 500px);
+    }
   }
   .gj-side {
     flex: 1;

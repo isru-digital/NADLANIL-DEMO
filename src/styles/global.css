@@ -107,7 +107,10 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* prompt 96: clip, not hidden. hidden makes the body a scroll box, and on an iPhone that let the bar at the bottom
+     (position: fixed) leave its place while the page scrolled. The first line is for a browser that does not know clip */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {

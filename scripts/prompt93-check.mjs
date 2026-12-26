@@ -594,7 +594,7 @@ if (want.includes('teaser')) {
   console.log('--- teaser')
   const touched = execSync('git status --porcelain', { encoding: 'utf8' }).split('\n').map((l) => l.slice(3).trim()).filter(Boolean)
   const teaserFiles = touched.filter((f) => /Teaser|teaser|launchMode|EarlySignup|early|server\/|migrations/.test(f))
-  check('the teaser, the launch switch, the early sign-up form and the server were not touched', teaserFiles.length === 0, teaserFiles)
+  check('the teaser, the launch switch and the server were not touched (prompt 96 changed the early sign-up form on purpose)', teaserFiles.filter((f) => f !== 'src/community/EarlySignup.tsx').length === 0, teaserFiles)
   check('NADLANUP_TEASER_MODE is still on', /export const NADLANUP_TEASER_MODE = true/.test(readFileSync('src/config/launchMode.ts', 'utf8')))
   for (const [dev, view] of VIEWS) {
     const page = await open(view)

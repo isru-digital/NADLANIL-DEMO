@@ -84,9 +84,12 @@ html[data-mode='night'] .civ {
   background: #0b2a1f;
   color: #fff;
 }
+/* prompt 96: the width is worked out from the height (9:16) and said outright. With width: auto inside a grid, an
+   iPhone's Safari gave the screen no width at all and only the thin frame was left */
 .civ.is-by-height .civ-screen {
-  width: auto;
-  height: var(--civ-h);
+  width: min(calc(var(--civ-h) * 9 / 16), calc(100vw - 64px));
+  height: auto;
+  aspect-ratio: 9 / 16;
 }
 .civ-screen video,
 .civ-poster {

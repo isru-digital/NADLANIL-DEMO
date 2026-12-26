@@ -5,6 +5,7 @@ import { ArrowLeft, BadgeCheck, Handshake, LoaderCircle, PartyPopper, X } from '
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_NAME } from '../config/community'
 import { call } from '../auth/session'
+import { cleanEmail } from '../auth/cleanEmail'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import CommunityBrand from './CommunityBrand'
 import CityCombo from './CityCombo'
@@ -67,14 +68,26 @@ export default function EarlySignup() {
     if (done) after.current?.focus()
   }, [done])
 
+  // prompt 96: a field that is being changed loses its own red line at once (the others keep theirs), and so does the line over the button
+  const touch = (f: Field) => {
+    setErrors((old) => {
+      if (!old[f]) return old
+      const left = { ...old }
+      delete left[f]
+      return left
+    })
+    setFailure('')
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
+    const mail = cleanEmail(email)
     const bad: Partial<Record<Field, string>> = {}
     if (name.trim().length < 2) bad.full_name = 'צריך שם מלא.'
     if (!/^\d{4,10}$/.test(license.replace(/[\s-]/g, ''))) bad.license_no = 'מספר רישיון תיווך הוא ספרות בלבד.'
     if (!mobile(phone)) bad.phone = 'צריך מספר נייד ישראלי, למשל 050-1234567.'
-    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(email.trim())) bad.email = 'כתובת המייל לא נראית תקינה.'
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(mail)) bad.email = 'כתובת המייל לא נראית תקינה.'
     if (!cities.length) bad.cities = 'בוחרים לפחות עיר אחת.'
     if (!consent) bad.consent_privacy = 'צריך לאשר כדי להירשם.'
     setErrors(bad)
@@ -86,7 +99,7 @@ export default function EarlySignup() {
     const r = await call<{ name?: string }>('/api/early-signup', {
       method: 'POST',
       token: '',
-      body: { full_name: name.trim(), license_no: license.replace(/[\s-]/g, ''), phone: phone.trim(), email: email.trim(), cities, consent_privacy: true, ...marks },
+      body: { full_name: name.trim(), license_no: license.replace(/[\s-]/g, ''), phone: phone.trim(), email: mail, cities, consent_privacy: true, ...marks },
     })
     setBusy(false)
     if (r.ok) {
@@ -148,23 +161,23 @@ export default function EarlySignup() {
 
               <label className="ke-field">
                 <span>שם מלא</span>
-                <input className="ke-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} data-f="full_name" {...aria('full_name')} />
+                <input className="ke-input" value={name} onChange={(e) => (setName(e.target.value), touch('full_name'))} autoComplete="name" maxLength={80} data-f="full_name" {...aria('full_name')} />
                 {err('full_name')}
               </label>
               <label className="ke-field">
                 <span>מספר רישיון תיווך</span>
-                <input className="ke-input" value={license} onChange={(e) => setLicense(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={12} dir="ltr" data-f="license_no" {...aria('license_no')} />
+                <input className="ke-input" value={license} onChange={(e) => (setLicense(e.target.value), touch('license_no'))} inputMode="numeric" autoComplete="off" maxLength={12} dir="ltr" data-f="license_no" {...aria('license_no')} />
                 {err('license_no')}
               </label>
               <div className="ke-two">
                 <label className="ke-field">
                   <span>טלפון נייד</span>
-                  <input className="ke-input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} dir="ltr" data-f="phone" {...aria('phone')} />
+                  <input className="ke-input" type="tel" value={phone} onChange={(e) => (setPhone(e.target.value), touch('phone'))} inputMode="tel" autoComplete="tel" maxLength={20} dir="ltr" data-f="phone" {...aria('phone')} />
                   {err('phone')}
                 </label>
                 <label className="ke-field">
                   <span>אימייל</span>
-                  <input className="ke-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" maxLength={160} dir="ltr" data-f="email" {...aria('email')} />
+                  <input className="ke-input" type="email" value={email} onChange={(e) => (setEmail(e.target.value), touch('email'))} inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={160} dir="ltr" data-f="email" {...aria('email')} />
                   {err('email')}
                 </label>
               </div>
@@ -172,13 +185,13 @@ export default function EarlySignup() {
                 <label htmlFor="ke-cities">
                   אזורי עבודה <CityCount n={cities.length} />
                 </label>
-                <CityCombo id="ke-cities" picked={cities} onChange={setCities} invalid={!!errors.cities} describedBy={errors.cities ? 'ke-err-cities' : undefined} max={MAX_BROKER_CITIES} onBlocked={blocked} />
+                <CityCombo id="ke-cities" picked={cities} onChange={(c) => (setCities(c), touch('cities'))} invalid={!!errors.cities} describedBy={errors.cities ? 'ke-err-cities' : undefined} max={MAX_BROKER_CITIES} onBlocked={blocked} />
                 <CityLimitNote n={cities.length} nudge={nudge} />
                 {err('cities')}
               </div>
 
               <label className="ke-check">
-                <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-f="consent" {...aria('consent_privacy')} />
+                <input type="checkbox" checked={consent} onChange={(e) => (setConsent(e.target.checked), touch('consent_privacy'))} data-f="consent" {...aria('consent_privacy')} />
                 <span>
                   מאשרים לקבל עדכון על פתיחת הקהילה במייל, בטלפון או בוואטסאפ, לפי{' '}
                   <Link to="/privacy" target="_blank" rel="noopener" data-link="privacy">
