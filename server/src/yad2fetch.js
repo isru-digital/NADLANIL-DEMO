@@ -11,9 +11,8 @@ import { cleanUnseen, readYad2Link } from './yad2link.js'
 
 const SCRAPE = 'https://api.brightdata.com/datasets/v3/scrape?dataset_id=gd_m6gjtfmeh43we6cqc&notify=false&include_errors=true'
 const SNAPSHOT = 'https://api.brightdata.com/datasets/v3/snapshot/'
-const ASK_MS = 30_000
-const POLL_FOR_MS = 25_000
-const POLL_EVERY_MS = 2_000
+/** Bright Data holds the first request up to 60 seconds before it answers 202, so it is given 65; then a look every 5 seconds, for 35 more */
+export const WAITS = { ask: 65_000, every: 5_000, poll: 35_000 }
 export const FETCHES_AN_HOUR = 20
 
 const PHONE = /(?:\+?972[-\s.]?|0)(?:[2-9]|5\d|7\d)[-\s.]?\d{3}[-\s.]?\d{4}/g
@@ -116,14 +115,14 @@ function dealOf(rec, d) {
 }
 
 /**
- * One record of Bright Data -> { ok: true, link, ad } | { ok: true, link, text } | { ok: false, reason }.
+ * One record of Bright Data -> { ok: true, link, ad } | { ok: true, link, text } | { ok: false, reason, diag }.
  * `link` is the full link of the ad when a short one was sent on to it; null when the page gave none.
  */
 export function readRecord(rec) {
-  if (!rec || typeof rec !== 'object') return { ok: false, reason: 'not_found' }
+  if (!rec || typeof rec !== 'object') return { ok: false, reason: 'not_found', diag: 'BD-NO-DATA' }
   const end = typeof rec.final_url === 'string' && rec.final_url ? readYad2Link(rec.final_url) : null
   // the page ended somewhere that is not one ad of Yad2 (a list, the home page, another site): the ad is gone
-  if (end && !end.ok) return { ok: false, reason: 'not_found' }
+  if (end && !end.ok) return { ok: false, reason: 'not_found', diag: 'BD-REDIRECT' }
   const link = end && !end.short ? end : null
   const d = adObject(rec.page_html)
   if (d) {
@@ -152,7 +151,7 @@ export function readRecord(rec) {
   }
   // no ad inside the page: the page's own words, for the reader of pasted ads on the site
   const text = safeWords(rec.markdown ?? rec.html2text, 10_000)
-  return text.length >= 40 ? { ok: true, link, text } : { ok: false, reason: 'not_found' }
+  return text.length >= 40 ? { ok: true, link, text } : { ok: false, reason: 'not_found', diag: 'BD-NO-DATA' }
 }
 
 const firstRecord = (body) => {
@@ -178,38 +177,83 @@ const within = async (ms, run) => {
   }
 }
 
+const NOT_YET = /^(?:starting|running|building|pending|collecting|digesting)$/i
+/** a short word of Bright Data about what went wrong, fit for a log: no key, no link, no phone, no mail, no page */
+const shortNote = (env, raw) => {
+  const text = String(raw ?? '')
+  if (!text.trim()) return ''
+  if (/<[a-z!/]/i.test(text)) return 'html answer'
+  const key = env.BRIGHTDATA_API_KEY
+  const clean = (key ? text.split(key).join('***') : text).replace(/bearer\s+\S+/gi, '***')
+  return safeWords(clean, 400).replace(/\s+/g, ' ').slice(0, 120)
+}
+const noteOf = (env, rec, body, status) => {
+  if (rec && typeof rec === 'object') return shortNote(env, [rec.error_code ?? rec.code, rec.error ?? rec.message].filter((x) => typeof x === 'string' || typeof x === 'number').join(' '))
+  return status === 200 ? 'not json' : shortNote(env, body)
+}
+
 /**
  * Asks Bright Data for the page of one ad. `url` is always the clean link the shared routine built.
- * -> the record, or { failed: 'not_found' | 'failed' }. Nothing of the answer or of the key is logged.
+ * -> { rec, status } or { failed: 'not_found' | 'failed', diag, status, note }.
  */
-export async function askBrightData(env, url) {
+async function askBrightData(env, url) {
   const headers = { authorization: `Bearer ${env.BRIGHTDATA_API_KEY}`, 'content-type': 'application/json' }
+  let status = 0
+  // the body is read inside the same time limit: an answer that starts and never ends is a timeout too
+  const get = (ms, where, init) =>
+    within(ms, async (signal) => {
+      const res = await fetch(where, { ...init, headers, signal })
+      status = res.status
+      return { status: res.status, body: await res.text() }
+    })
+  const bad = (failed, diag, note = '') => ({ failed, diag, status, note })
   try {
-    const res = await within(ASK_MS, (signal) => fetch(SCRAPE, { method: 'POST', headers, body: JSON.stringify({ input: [{ url, country: 'IL' }] }), signal }))
-    let rec = firstRecord(await res.text())
-    if (res.status !== 200 && res.status !== 202) return { failed: 'failed' }
+    const first = await get(Number(env.BRIGHTDATA_ASK_MS) || WAITS.ask, SCRAPE, { method: 'POST', body: JSON.stringify({ input: [{ url, country: 'IL' }] }) })
+    let rec = firstRecord(first.body)
+    if (first.status !== 200 && first.status !== 202) return bad('failed', `BD-${first.status}`, noteOf(env, rec, first.body, first.status))
     if (rec && typeof rec.snapshot_id === 'string' && !rec.page_html) {
       const id = rec.snapshot_id
-      if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return { failed: 'failed' }
-      const every = Number(env.BRIGHTDATA_POLL_MS) || POLL_EVERY_MS
-      const until = Date.now() + POLL_FOR_MS
+      if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return bad('failed', 'BD-NO-DATA', 'bad snapshot id')
+      const every = Number(env.BRIGHTDATA_POLL_MS) || WAITS.every
+      const until = Date.now() + (Number(env.BRIGHTDATA_POLL_FOR_MS) || WAITS.poll)
       rec = null
-      while (Date.now() + every < until) {
+      while (Date.now() + every <= until) {
         await new Promise((r) => setTimeout(r, every))
-        const snap = await within(Math.max(1000, until - Date.now()), (signal) => fetch(`${SNAPSHOT}${id}?format=json`, { headers, signal }))
-        const body = await snap.text()
-        if (snap.status === 202) continue
-        if (snap.status !== 200) return { failed: 'failed' }
-        rec = firstRecord(body)
+        const snap = await get(Math.max(1000, until - Date.now()), `${SNAPSHOT}${id}?format=json`, {})
+        // 202 and 409 are both "not ready yet"
+        if (snap.status === 202 || snap.status === 409) continue
+        const got = firstRecord(snap.body)
+        if (snap.status !== 200) return bad('failed', `BD-${snap.status}`, noteOf(env, got, snap.body, snap.status))
+        if (got && !got.page_html && typeof got.status === 'string' && NOT_YET.test(got.status)) continue
+        if (!got) return bad('failed', 'BD-NO-DATA', noteOf(env, got, snap.body, snap.status))
+        rec = got
         break
       }
-      if (!rec) return { failed: 'failed' }
+      if (!rec) return bad('failed', 'BD-TIMEOUT', 'snapshot not ready in time')
     }
-    if (!rec || typeof rec !== 'object') return { failed: 'failed' }
+    if (!rec || typeof rec !== 'object') return bad('failed', 'BD-NO-DATA', noteOf(env, null, first.body, first.status))
     // include_errors=true: a page that could not be brought comes back as a record with an error on it
-    if (!rec.page_html && !rec.markdown && !rec.html2text) return { failed: 'not_found' }
-    return rec
-  } catch {
-    return { failed: 'failed' }
+    if (!rec.page_html && !rec.markdown && !rec.html2text) return { ...bad('not_found', 'BD-NO-HTML', noteOf(env, rec, '', status)), rec }
+    return { rec, status }
+  } catch (e) {
+    return e?.name === 'AbortError' ? bad('failed', 'BD-TIMEOUT', 'no answer in time') : bad('failed', 'BD-NET', 'network error')
   }
+}
+
+/**
+ * Prompt 99: one bringing of one ad, from the asking to the details, with one safe line in the log of the Worker:
+ * the status of Bright Data, how long it took, the names of the fields that came (never what is in them) and, when
+ * it failed, a short code. The same code goes back as `diag`, so a failure can be told apart without the log.
+ */
+export async function bringAd(env, url) {
+  const from = Date.now()
+  const asked = await askBrightData(env, url)
+  const got = asked.failed ? { ok: false, reason: asked.failed, diag: asked.diag } : readRecord(asked.rec)
+  const rec = asked.rec
+  const line = { status: asked.status, ms: Date.now() - from, diag: got.ok ? 'OK' : got.diag }
+  if (rec) line.fields = Object.keys(rec).filter((k) => /^[\w.-]{1,40}$/.test(k)).slice(0, 40).join(',')
+  if (rec?.page_html) line.next_data = String(rec.page_html).includes('__NEXT_DATA__')
+  if (asked.note) line.note = asked.note
+  console.log(`yad2-fetch ${JSON.stringify(line)}`)
+  return got
 }

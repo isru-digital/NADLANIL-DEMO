@@ -236,6 +236,7 @@ export default function Crm() {
                 {isProperty ? <Home /> : <UserSearch />}
                 {isProperty ? (kindOfCard ? kindOfCard(it) : cats && catOf ? (cats.find((c) => c.id === catOf(it))?.label ?? 'נכס') : 'נכס') : 'לקוח'}
               </span>
+              {isProperty && crmSlots.Mark && <crmSlots.Mark item={it} />}
               {isProperty ? (
                 <button
                   className={`coop-pill${publishedTo === 'coop' ? ' is-on' : ''}`}

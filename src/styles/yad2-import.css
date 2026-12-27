@@ -894,7 +894,7 @@ html[data-mode='night'] .y2 {
   }
 }
 
-/* ---- prompt 98: the calm screen while the ad is brought, and the mark "מקור: יד 2" */
+/* ---- prompt 98: the calm screen while the ad is brought, and the mark "מיובא מיד 2" */
 .y2-fetch .y2-linkmark svg {
   width: 28px;
   height: 28px;
@@ -929,4 +929,13 @@ html[data-mode='night'] .y2 {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
+}
+/* prompt 99: on the saved card the mark sits beside the kind of the property; the code of a failed bringing is quiet */
+.y2-badge-card {
+  margin-inline-end: auto;
+}
+.y2-linkcard .y2-diag {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-dim);
 }

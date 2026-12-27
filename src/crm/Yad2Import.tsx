@@ -119,7 +119,7 @@ type GoodLink = Extract<AdLink, { ok: true }>
 
 /** Prompt 98: what the server brings from the ad behind a link: facts of the property only (never the advertiser, never a picture) */
 type FetchedAd = { deal_type: 'sale' | 'rent'; category: 'home' | 'business'; property_type: string; city_name: string; neighborhood_name: string; street_name: string; rooms: number | null; sqm: number | null; price: number | null; floor: string; total_floors: number | null; parking: number | null; features: string[]; description: string }
-type FetchReply = { ok?: boolean; reason?: string; error?: string; source_url?: string; ad?: FetchedAd; text?: string; duplicate?: Row | null }
+type FetchReply = { ok?: boolean; reason?: string; error?: string; diag?: string; source_url?: string; ad?: FetchedAd; text?: string; duplicate?: Row | null }
 /** the second source of details: the ad the server read. What the CRM has no switch for is kept as a line of the description. */
 function fromAd(a: FetchedAd): Brought {
   const group = a.category === 'business' ? 'business' : 'home'
@@ -198,6 +198,8 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   const pullCtl = useRef<AbortController | null>(null)
   const pullSeq = useRef(0)
   const [pullNote, setPullNote] = useState('')
+  // prompt 99: the short code of the server for a bringing that failed (BD-402, BD-TIMEOUT...), for a quiet line
+  const [pullCode, setPullCode] = useState('')
   const stopPull = useCallback(() => {
     pullSeq.current++
     pullCtl.current?.abort()
@@ -328,6 +330,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     const ctl = new AbortController()
     pullCtl.current = ctl
     setPullNote('')
+    setPullCode('')
     setStep('fetch')
     const r = await call<FetchReply>('/api/crm/properties/yad2-fetch', { method: 'POST', body: { url: l.url, ...(force ? { force: true } : {}) }, signal: ctl.signal })
     // a newer paste, a cancel or a closed window came first: this answer changes nothing
@@ -345,6 +348,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
       if (got && details(got) > 0) return toPreview(got)
     }
     setPullNote(d.reason === 'rate' && typeof d.error === 'string' ? d.error : '')
+    setPullCode(typeof d.diag === 'string' && /^BD-[A-Z0-9-]{1,20}$/.test(d.diag) ? d.diag : '')
     setStep('link')
   }
 
@@ -698,7 +702,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
                   {shown}
                 </bdi>
               )}
-              <p>זה לוקח כמה שניות</p>
+              <p>זה יכול לקחת 15-30 שניות...</p>
               <div className="y2-link-acts y2-one">
                 <button type="button" className="btn" data-act="by-hand" onClick={byHand}>
                   <PencilLine aria-hidden />
@@ -778,6 +782,11 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
                 <RotateCw aria-hidden />
                 הדבקה מחדש
               </button>
+              {pullCode && (
+                <p className="y2-diag" data-diag>
+                  קוד: <bdi dir="ltr">{pullCode}</bdi>
+                </p>
+              )}
             </section>
           )}
 
@@ -830,7 +839,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
                   </span>
                   {sourceUrl && (
                     <span className="y2-badge" data-source-badge>
-                      מקור: יד 2
+                      מיובא מיד 2
                     </span>
                   )}
                 </div>
@@ -1034,6 +1043,16 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   )
 }
 
+/** Prompt 99: "מיובא מיד 2", at the top of the broker's own property card, for a property that came from an ad there. */
+export function SourceMark({ item }: { item: CrmItem }) {
+  if (!item.sourceUrl || !readAdLink(item.sourceUrl).ok) return null
+  return (
+    <span className="y2-badge y2-badge-card" data-source-badge>
+      מיובא מיד 2
+    </span>
+  )
+}
+
 /**
  * On the broker's own property card only: "למודעה ביד 2". The link is checked again here, as it is drawn: only an
  * https link of Yad2 itself becomes a link at all.
@@ -1043,11 +1062,6 @@ export function SourceLink({ item }: { item: CrmItem }) {
   if (!link?.ok && !item.sellerPhone) return null
   return (
     <div className="y2-source" data-source>
-      {link?.ok && (
-        <span className="y2-badge" data-source-badge>
-          מקור: יד 2
-        </span>
-      )}
       {link?.ok && (
         <a className="y2-source-link" href={link.url} target="_blank" rel="noopener noreferrer" data-act="yad2-ad">
           <ExternalLink aria-hidden />

@@ -66,7 +66,7 @@ import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
 import { OwnerOfProperty } from './crm/Linked'
 import { CardBump, CardFrame, CardTools } from './crm/PropertyCard'
-import Yad2Import from './crm/Yad2Import'
+import Yad2Import, { SourceMark } from './crm/Yad2Import'
 import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
 import { BUYER_PATH } from './crm/sendProperty'
@@ -134,6 +134,8 @@ registerCrm({ categories: CATEGORIES.map(({ id, label }) => ({ id, label })), ca
 registerCrm({ flatProperties: true })
 // prompt 54: every card one size, with its picture or the logo, and "עריכה" and delete at its foot
 registerCrm({ Frame: CardFrame, Tools: CardTools, Bump: CardBump })
+// prompt 99: "מיובא מיד 2" at the top of a property's card
+registerCrm({ Mark: SourceMark })
 // prompt 61: "רישום פעילות" in the CRM, on the zone's one store of records, and the last records with the way to the report
 // prompt 81: with "היסטוריית פרסומים" above it: what is in the community, since when, and what is not
 registerCrm({

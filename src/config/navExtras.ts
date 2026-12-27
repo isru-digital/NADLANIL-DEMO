@@ -132,6 +132,8 @@ export const crmSlots: {
   Tools?: ComponentType<{ item: import('../data/demo').CrmItem }>
   /** prompt 62: beside "פורסם בקהילה" on a published property, "הקפצה" or the countdown to the next one */
   Bump?: ComponentType<{ item: import('../data/demo').CrmItem }>
+  /** prompt 99: a small mark at the top of a property's card, beside its kind: where it was brought from */
+  Mark?: ComponentType<{ item: import('../data/demo').CrmItem }>
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
   /** prompt 61: a strip under the page's head, in both views (the green version: "רישום פעילות" and the last records) */

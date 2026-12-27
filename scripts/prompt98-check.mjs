@@ -1,4 +1,5 @@
-// פרומפט 98: שליפת פרטי מודעה מקישור של יד 2 דרך Bright Data, והתג "מקור: יד 2".
+// פרומפט 98: שליפת פרטי מודעה מקישור של יד 2 דרך Bright Data, והתג "מיובא מיד 2".
+// פרומפט 99: זמני ההמתנה, קוד אבחון קצר (diag) בכל כישלון, שורת לוג אחת בטוחה לכל שליפה, והתג בחלק העליון.
 // Bright Data לא נקרא כאן באמת: fetch של הבדיקה עונה במקומו, עם דף שבנוי כמו __NEXT_DATA__ של מודעה ביד 2.
 // אף קרדיט לא נשרף, ושום בקשה לא יוצאת ליד 2, לשרת החי או ל-D1.
 // מה נבדק:
@@ -7,7 +8,7 @@
 //          מאוחרת (202 ואז snapshot), חילוץ מלא של מכירה והשכרה, ואפס דליפה של הדף, המפרסם, התמונות או המפתח.
 //  fall    נפילה רגועה לכרטיס הביניים של פרומפט 97: בלי מפתח, שליפה שנכשלה, מודעה שנמחקה, כפילות, ביטול,
 //          הדבקה חדשה באמצע, ומצב הדגמה.
-//  ui      הזרימה המלאה ב-390 (יום ולילה) וב-1440: קישור -> טעינה -> תצוגה מקדימה מלאה עם "מקור: יד 2" -> שמירה ->
+//  ui      הזרימה המלאה ב-390 (יום ולילה) וב-1440: קישור -> טעינה -> תצוגה מקדימה מלאה עם "מיובא מיד 2" -> שמירה ->
 //          התג בכרטיס הנכס ב-CRM. הצילומים נשמרים כאן.
 // הרצה: node --no-warnings scripts/prompt98-check.mjs [תיקייה]   PART=server,fall,ui
 import puppeteer from 'puppeteer-core'
@@ -18,7 +19,7 @@ import { CHROME_PATH, closeSafely, guard, settle } from './chrome-path.mjs'
 
 registerHooks({ resolve: (name, ctx, next) => (name === 'cloudflare:sockets' ? { url: 'data:text/javascript,export const connect = () => { throw new Error("no sockets in a check") }', shortCircuit: true } : next(name, ctx)) })
 const { default: worker } = await import('../server/src/index.js')
-const { readRecord, adObject } = await import('../server/src/yad2fetch.js')
+const { readRecord, adObject, WAITS } = await import('../server/src/yad2fetch.js')
 
 const green = process.env.BASE_GREEN ?? 'http://localhost:5240/NADLANIL-DEMO/green'
 const out = process.argv[2] ?? '_shots/prompt-98'
@@ -83,6 +84,10 @@ const leaks = (text) => SECRET.filter((x) => text.includes(x))
 
 // ---------------------------------------------------------------- Bright Data, answered here (no credit is spent)
 const realFetch = globalThis.fetch
+// the one line the Worker writes for each bringing is kept here instead of being printed
+const lines = []
+const print = console.log
+console.log = (...a) => (String(a[0]).startsWith('yad2-fetch ') ? lines.push(a.map(String).join(' ')) : print(...a))
 const bd = { calls: [], direct: [], mode: 'sync', delay: 0, rec: SALE_REC, polls: 0 }
 const reply = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 globalThis.fetch = async (input, init = {}) => {
@@ -94,17 +99,20 @@ globalThis.fetch = async (input, init = {}) => {
   if (!url.startsWith('https://api.brightdata.com/')) return realFetch(input, init)
   bd.calls.push({ url, method: init.method ?? 'GET', headers: init.headers ?? {}, body: init.body ?? '' })
   if (bd.delay) await sleep(bd.delay)
+  if (bd.mode === 'hang') return new Promise((_, no) => init.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError'))))
+  if (bd.mode === 'code') return new Response(bd.say, { status: bd.code })
   if (bd.mode === 'throw') throw new Error(`network is down, key ${KEY}`)
   if (bd.mode === 'error') return reply({ error: `bad key ${KEY}` }, 500)
   if (bd.mode === 'gone') return reply([{ url: CLEAN, error: 'Page not found', error_code: 'dead_page' }])
   if (url.includes('/snapshot/')) {
     bd.polls++
+    if (bd.mode === 'never') return reply({ status: 'building', message: 'Snapshot is building, try again in 10s' }, bd.polls % 2 ? 202 : 409)
     return bd.polls < 2 ? reply({ status: 'running', message: 'Snapshot is not ready yet' }, 202) : reply([bd.rec])
   }
-  if (bd.mode === 'async') return reply({ snapshot_id: 's_m98abc123' }, 202)
+  if (bd.mode === 'async' || bd.mode === 'never') return reply({ snapshot_id: 's_m98abc123' }, 202)
   return reply(bd.mode === 'object' ? bd.rec : [bd.rec])
 }
-const bdSet = (over = {}) => Object.assign(bd, { mode: 'sync', delay: 0, rec: SALE_REC, polls: 0 }, over)
+const bdSet = (over = {}) => Object.assign(bd, { mode: 'sync', delay: 0, rec: SALE_REC, polls: 0, code: 0, say: '' }, over)
 
 // ---------------------------------------------------------------- the server: its real code over a database in memory
 function makeServer() {
@@ -240,6 +248,7 @@ const signed = async (withKey = true) => {
   const s = makeServer()
   if (withKey) s.env.BRIGHTDATA_API_KEY = KEY
   s.env.BRIGHTDATA_POLL_MS = '60'
+  s.env.BRIGHTDATA_POLL_FOR_MS = '400'
   s.member(A)
   s.member(B)
   return { s, token: await s.signIn(A.email), tokenB: await s.signIn(B.email) }
@@ -344,6 +353,41 @@ parts.server = async () => {
   r = await ask({ url: CLEAN, force: true })
   check('הרשת נפלה באמצע: failed, בלי קריסה ובלי המפתח בתשובה', r.status === 502 && r.data?.reason === 'failed' && leaks(r.text).length === 0, [r.status, r.text])
 
+  // --- prompt 99: how long it waits, the short code of every failure, and one safe line in the log
+  check('זמני ההמתנה: 65 שניות לפנייה הראשונה, ואז בדיקה כל 5 שניות עד 35 שניות', WAITS.ask === 65_000 && WAITS.every === 5_000 && WAITS.poll === 35_000, WAITS)
+  await s.call('/api/test/rate', { method: 'DELETE' })
+  const lineOf = () => JSON.parse((lines.at(-1) ?? 'yad2-fetch {}').slice('yad2-fetch '.length))
+  const fails = [
+    ['מפתח שגוי', { mode: 'code', code: 401, say: `Invalid credentials ${KEY}` }, 'BD-401', 502, 'failed'],
+    ['אין קרדיט', { mode: 'code', code: 402, say: 'Payment required' }, 'BD-402', 502, 'failed'],
+    ['קלט שנדחה', { mode: 'code', code: 400, say: JSON.stringify({ error: `Invalid input provided for ${CLEAN}, call ${SELLER_PHONE} ${'x'.repeat(300)}`, code: 'validation_error' }) }, 'BD-400', 502, 'failed'],
+    ['שגיאה אצל הספק', { mode: 'code', code: 500, say: `<html><body>${SELLER}</body></html>` }, 'BD-500', 502, 'failed'],
+    ['הרשת נפלה', { mode: 'throw' }, 'BD-NET', 502, 'failed'],
+    ['תשובה ריקה', { mode: 'code', code: 200, say: '[]' }, 'BD-NO-DATA', 502, 'failed'],
+    ['רשומה בלי דף', { mode: 'gone' }, 'BD-NO-HTML', 404, 'not_found'],
+    ['דף בלי מודעה', { rec: { url: CLEAN, final_url: CLEAN, page_html: '<html>captcha</html>' } }, 'BD-NO-DATA', 404, 'not_found'],
+    ['הפניה לרשימה', { rec: { ...SALE_REC, final_url: 'https://www.yad2.co.il/realestate/forsale' } }, 'BD-REDIRECT', 404, 'not_found'],
+    ['snapshot שלא מוכן בזמן (202 ו-409)', { mode: 'never' }, 'BD-TIMEOUT', 502, 'failed'],
+  ]
+  for (const [name, mode, code, http, reason] of fails) {
+    bdSet(mode)
+    const n = lines.length
+    r = await ask({ url: CLEAN, force: true })
+    const l = lineOf()
+    check(`diag, ${name}: ${code} בתשובה ובלוג, שורה אחת, בלי דליפה`, r.status === http && r.data?.ok === false && r.data?.reason === reason && r.data?.diag === code && lines.length === n + 1 && l.diag === code && typeof l.ms === 'number' && typeof l.status === 'number' && (l.note ?? '').length <= 120 && leaks(r.text).length === 0, [r.status, r.data, lines.at(-1)])
+  }
+  bdSet({ mode: 'hang' })
+  s.env.BRIGHTDATA_ASK_MS = '150'
+  r = await ask({ url: CLEAN, force: true })
+  delete s.env.BRIGHTDATA_ASK_MS
+  check('diag, הספק לא ענה בזמן: BD-TIMEOUT', r.status === 502 && r.data?.reason === 'failed' && r.data?.diag === 'BD-TIMEOUT' && lineOf().diag === 'BD-TIMEOUT', [r.status, r.data, lines.at(-1)])
+  bdSet()
+  r = await ask({ url: CLEAN, force: true })
+  check('שליפה שהצליחה: בלי diag בתשובה, ובלוג סטטוס 200, זמן ושמות השדות בלבד', r.data?.ok === true && !('diag' in r.data) && lineOf().status === 200 && lineOf().diag === 'OK' && lineOf().fields === 'url,final_url,page_title,markdown,page_html', lines.at(-1))
+  const inLog = lines.join('\n')
+  check('כל הלוג: בלי המפתח, בלי תוכן הדף, בלי המפרסם, בלי טלפון, בלי תמונות ובלי הקישור', [KEY, SELLER, '8887766', '5551234', 'img.yad2', '<html', '<body', TOKEN, 'yad2.co.il', 'חיפה'].every((x) => !inLog.includes(x)), [KEY, SELLER, '8887766', '<html', TOKEN, 'yad2.co.il', 'חיפה'].filter((x) => inLog.includes(x)))
+  await s.call('/api/test/rate', { method: 'DELETE' })
+
   // --- an early duplicate costs nothing
   const saved = await s.call('/api/crm/properties', { method: 'POST', token, body: propBody({ source_url: CLEAN }) })
   bdSet()
@@ -409,10 +453,17 @@ parts.fall = async () => {
   page = await device(s, { token })
   await page.go(CRM)
   await page.openImport()
-  for (const [name, mode] of [['הספק נכשל', 'error'], ['הרשת נפלה', 'throw'], ['המודעה נמחקה', 'gone']]) {
-    bdSet({ mode })
+  for (const [name, mode, code] of [['מפתח שגוי', { mode: 'code', code: 401, say: 'Invalid credentials' }, 'BD-401'], ['הספק לא ענה בזמן', { mode: 'never' }, 'BD-TIMEOUT'], ['הספק נכשל', { mode: 'error' }, 'BD-500'], ['המודעה נמחקה', { mode: 'gone' }, 'BD-NO-HTML']]) {
+    bdSet(mode)
     await page.paste(DIRTY)
     check(`${name}: כרטיס הביניים, בלי שגיאה אדומה`, (await page.until('link')) && (await page.red()).length === 0 && (await page.$('[data-link-card] [data-act="by-hand"]')) !== null, [await page.step(), await page.red()])
+    const quiet = await page.evaluate(() => {
+      const e = document.querySelector('[data-link-card] [data-diag]')
+      const last = document.querySelector('[data-link-card] [data-act="repaste"]')
+      return { text: e?.innerText.trim(), size: e ? parseFloat(getComputedStyle(e).fontSize) : 0, below: !!e && e.getBoundingClientRect().top >= last.getBoundingClientRect().bottom }
+    })
+    check(`${name}: שורה קטנה בתחתית הכרטיס: "קוד: ${code}"`, quiet.text === `קוד: ${code}` && quiet.size <= 12.5 && quiet.below && (await page.sideways()) <= 0, quiet)
+    if (code === 'BD-401') await shot(page, 'fallback-code-390-day')
     await page.tap('[data-act="repaste"]')
     await page.until('paste')
   }
@@ -455,6 +506,7 @@ parts.fall = async () => {
   await page.until('paste')
   const n0 = bd.calls.length
   await page.paste(DIRTY)
+  check('כפילות אינה כישלון: בלי שורת קוד', (await page.until('link')) && (await page.$('[data-diag]')) === null)
   check('קישור שכבר קיים ב-CRM: כרטיס הביניים עם אזהרת כפילות, בלי קריאה ל-Bright Data', (await page.until('link')) && /כבר נמצא אצלך ב-CRM/.test(await page.txt('[data-link-card] [data-dup]')) && bd.calls.length === n0, [await page.step(), bd.calls.length - n0])
   check('בכפילות: "פתח את הנכס הקיים" ו"למשוך את הפרטים בכל זאת"', (await page.$('[data-link-card] [data-act="dup-open"]')) !== null && (await page.txt('[data-act="fetch-force"]')) === 'למשוך את הפרטים בכל זאת')
   await page.tap('[data-act="fetch-force"]')
@@ -506,7 +558,7 @@ parts.ui = async () => {
       const btn = box?.querySelector('[data-act="by-hand"]')
       return { mode: document.documentElement.dataset.mode, head: box?.querySelector('h3')?.innerText.trim(), text: box?.innerText, spin: !!box?.querySelector('.y2-spin'), btn: btn?.innerText.trim(), btnH: btn?.getBoundingClientRect().height, btnBottom: btn?.getBoundingClientRect().bottom, vh: innerHeight, live: box?.getAttribute('aria-live') }
     })
-    check(`${tag}: "מושך פרטי מודעה מיד 2...", ספינר, "זה לוקח כמה שניות" וכפתור "מעבר למילוי ידני"`, load.mode === mode && load.head === 'מושך פרטי מודעה מיד 2...' && load.spin && /זה לוקח כמה שניות/.test(load.text) && load.btn === 'מעבר למילוי ידני' && load.btnH >= 44 && load.btnBottom <= load.vh && load.live === 'polite', load)
+    check(`${tag}: "מושך פרטי מודעה מיד 2...", ספינר, "זה יכול לקחת 15-30 שניות..." וכפתור "מעבר למילוי ידני"`, load.mode === mode && load.head === 'מושך פרטי מודעה מיד 2...' && load.spin && load.text.includes('זה יכול לקחת 15-30 שניות...') && load.btn === 'מעבר למילוי ידני' && load.btnH >= 44 && load.btnBottom <= load.vh && load.live === 'polite', load)
     check(`${tag}: מסך הטעינה בלי גלילה אופקית`, (await page.sideways()) <= 0)
     if (tag === '390-day') await shot(page, 'loading-390-day')
     check(`${tag}: עוברים לבד לתצוגה המקדימה`, await page.until('preview', 6000), await page.step())
@@ -518,6 +570,7 @@ parts.ui = async () => {
       return {
         badge: badge?.innerText.trim(),
         badgeSeen: badge?.checkVisibility() === true,
+        badgeTop: !!badge && badge.getBoundingClientRect().bottom <= box.querySelector('[data-title]').getBoundingClientRect().top,
         title: box.querySelector('[data-title]')?.innerText,
         meter: box.querySelector('[data-meter]')?.innerText,
         found: box.querySelectorAll('[data-found] li').length,
@@ -531,7 +584,7 @@ parts.ui = async () => {
         all: box.innerText,
       }
     })
-    check(`${tag}: התג "מקור: יד 2" מוצג בתצוגה המקדימה`, pv.badge === 'מקור: יד 2' && pv.badgeSeen, pv.badge)
+    check(`${tag}: התג "מיובא מיד 2" בחלק העליון של התצוגה המקדימה, מעל הכותרת`, pv.badge === 'מיובא מיד 2' && pv.badgeSeen && pv.badgeTop, [pv.badge, pv.badgeTop])
     check(`${tag}: כותרת של מכירה, "זוהו 9 מתוך 9" וצ'יפים ירוקים`, /דירת 4 חדרים למכירה/.test(pv.title) && pv.deal === 'sale' && /זוהו\s*9\s*מתוך\s*9/.test(pv.meter) && pv.found === 9, [pv.title, pv.meter, pv.found])
     check(`${tag}: התוספות שה-CRM מכיר מסומנות, חניה פעם אחת, והשאר נשמרות בשורה בתיאור`, JSON.stringify([...pv.on].sort()) === JSON.stringify(['מיזוג', 'מעלית', 'מרפסת שמש', 'משופצת', 'ממ"ד'].sort()) && pv.tags.filter((t) => t === 'חניה').length === 1 && /עוד בנכס: .*סורגים/.test(pv.desc) && /דוד שמש/.test(pv.desc), [pv.on, pv.tags, pv.desc])
     check(`${tag}: בתיאור אין טלפון, ואין הצעה לשמור טלפון של מפרסם`, /דירה מוארת ושקטה/.test(pv.desc) && !/8887766/.test(pv.all + pv.desc) && pv.phoneNote === false, pv.desc)
@@ -545,21 +598,21 @@ parts.ui = async () => {
     const row = s.props(A.id)[0] ?? {}
     check(`${tag}: בשרת: הנכס נשמר עם הקישור הנקי כמקור פרטי, בלי טלפון של מוכר ובלי תמונות`, s.props(A.id).length === 1 && row.source_url === CLEAN && row.external_id === TOKEN && row.city_name === 'חיפה' && row.price === 1690000 && row.total_floors === 6 && !row.seller_phone && !row.seller_name && !/yad2/i.test(String(row.images ?? '')), row)
     await page.tap('[data-act="done-open"]')
-    await page.waitForSelector('[data-source] [data-source-badge]', { timeout: 8000 }).catch(() => {})
+    await page.waitForSelector('.kan-top [data-source-badge]', { timeout: 8000 }).catch(() => {})
     await wait(700)
     // the window that edits the property opens over the card: it is closed, and the card itself is looked at
     await page.keyboard.press('Escape')
     await wait(600)
-    await page.$eval('[data-source] [data-source-badge]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })).catch(() => {})
+    await page.$eval('.kan-top [data-source-badge]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })).catch(() => {})
     await wait(500)
     const saved = await page.evaluate(() => {
-      const box = document.querySelector('[data-source]')
-      const badge = box?.querySelector('[data-source-badge]')
+      const badge = document.querySelector('.kan-top [data-source-badge]')
+      const card = badge?.closest('[data-card]')
       const r = badge?.getBoundingClientRect()
       const top = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null
-      return { badge: badge?.innerText.trim(), link: box?.querySelector('[data-act="yad2-ad"]')?.href, seen: !!badge && top === badge }
+      return { badge: badge?.innerText.trim(), link: card?.querySelector('[data-source] [data-act="yad2-ad"]')?.href, seen: !!badge && top === badge, n: card?.querySelectorAll('[data-source-badge]').length, above: !!badge && r.bottom <= card.querySelector('h3').getBoundingClientRect().top }
     })
-    check(`${tag}: בכרטיס הנכס השמור ב-CRM: התג "מקור: יד 2" ליד "למודעה ביד 2"`, saved.badge === 'מקור: יד 2' && saved.seen && saved.link === CLEAN, saved)
+    check(`${tag}: בכרטיס הנכס השמור ב-CRM: התג "מיובא מיד 2" פעם אחת בחלק העליון, מעל הכותרת, ו"למודעה ביד 2" נשאר למטה`, saved.badge === 'מיובא מיד 2' && saved.seen && saved.above && saved.n === 1 && saved.link === CLEAN, saved)
     check(`${tag}: כרטיס הנכס בלי גלילה אופקית`, (await page.sideways()) <= 0)
     if (tag === '390-day') {
       await wait(400)

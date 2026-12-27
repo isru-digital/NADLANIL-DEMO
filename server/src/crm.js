@@ -14,7 +14,7 @@
  * fetched from here: the link is only checked and kept.
  */
 import { readYad2Link } from './yad2link.js'
-import { askBrightData, mayFetch, readRecord } from './yad2fetch.js'
+import { bringAd, mayFetch } from './yad2fetch.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -334,12 +334,10 @@ async function fetchAd(env, request, memberId) {
     const old = await sameAd(env, memberId, link.source, link.externalId)
     if (old) return json({ ok: false, reason: 'duplicate', source_url: link.url, duplicate: view(PROPERTY, old) })
   }
-  if (!env.BRIGHTDATA_API_KEY) return json({ ok: false, reason: 'unavailable' }, 503)
+  if (!env.BRIGHTDATA_API_KEY) return json({ ok: false, reason: 'unavailable', diag: 'BD-NO-KEY' }, 503)
   if (!(await mayFetch(env, memberId))) return json({ ok: false, reason: 'rate', error: 'הגעת ל-20 שליפות בשעה. אפשר להדביק את פרטי המודעה או למלא ידנית, ולנסות שוב בעוד שעה.' }, 429)
-  const rec = await askBrightData(env, link.url)
-  if (rec.failed) return json({ ok: false, reason: rec.failed }, rec.failed === 'not_found' ? 404 : 502)
-  const got = readRecord(rec)
-  if (!got.ok) return json({ ok: false, reason: got.reason }, 404)
+  const got = await bringAd(env, link.url)
+  if (!got.ok) return json({ ok: false, reason: got.reason, diag: got.diag }, got.reason === 'not_found' ? 404 : 502)
   // a short link that was sent on to the full ad: the full link is the source, and the one a duplicate is known by
   const end = got.link ?? link
   const old = await sameAd(env, memberId, end.source, end.externalId)
