@@ -486,10 +486,10 @@ parts.ui = async () => {
   check('שום תמונה לא נלקחה מיד 2, ושום בקשה לא יצאה ליד 2', saved[0].photos_json === '[]' && page.outside.length === 0, page.outside)
   check('מתווך מחובר: לא נכתב נכס ל-localStorage במקום לשרת', !JSON.stringify(posts[0].body).includes('allowDuplicate') && (await page.evaluate(() => localStorage.getItem('nadlanup-session-v1') !== null)))
   const done = await page.txt('[data-done]')
-  check('כרטיס הצלחה: שלושה כפתורים - "פתח ב-CRM", "ייבא נכס נוסף", "פרסם בקהילה"', done.includes('הנכס נשמר ב-CRM שלך') && (await page.txt('[data-act="done-open"]')) === 'פתח ב-CRM' && (await page.txt('[data-act="done-more"]')) === 'ייבא נכס נוסף' && (await page.txt('[data-act="done-publish"]')) === 'פרסם בקהילה', done)
+  check('מסך הסיום: "הנכס נמשך ונשמר!" ושני כפתורים בלבד - "העלאת תמונות לנכס", "אולי אחר כך"', done.includes('הנכס נמשך ונשמר!') && (await page.txt('[data-act="done-photos"]')) === 'העלאת תמונות לנכס' && (await page.txt('[data-act="done-open"]')) === 'אולי אחר כך' && (await page.$$('[data-done] button, [data-done] label')).length === 2, done)
 
   // ---- the same ad again: 50,000 less, and with no description
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
   check('"ייבא נכס נוסף": המסך חוזר ריק', (await page.val('[data-f="text"]')) === '' && (await page.$('[data-link-kept]')) === null)
   await page.preview(AD_LATER, DIRTY)
@@ -524,7 +524,7 @@ parts.ui = async () => {
   check('"עדכן מחיר ופרטים בנכס הקיים": PATCH אחד, המחיר מתעדכן, לא נוסף נכס והתיאור הישן נשאר', patch.length === 1 && upd.length === 1 && upd[0].price === 1640000 && upd[0].description.includes('מוארת') && upd[0].source_url === CLEAN, { patch: patch.length, row: upd[0] })
   check('כרטיס ההצלחה אחרי עדכון אומר "הנכס הקיים עודכן"', (await page.txt('[data-done]')).includes('הנכס הקיים עודכן'))
   // "save it anyway"
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
   await page.preview(AD, CLEAN)
   await page.waitForSelector('[data-dup]', { timeout: 8000 })
@@ -540,7 +540,7 @@ parts.ui = async () => {
   check('הטלפון נשמר רק בעמודת המוכר הפרטית, לא בתיאור', three[1].seller_phone === SELLER_PHONE && !three[1].description.includes('8887766') && !three[1].title.includes('8887766'), [three[1].seller_phone, three[1].description])
 
   // ---- the server fails: nothing is lost
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
   await page.preview(AD_PART, `https://www.yad2.co.il/item/fail${TOKEN}`)
   check('פענוח חלקי של מודעת השכרה: כותרת, מחיר לחודש ובלי מחיר למ"ר (אין מ"ר)', (await page.txt('[data-title]')) === 'דירת 3 חדרים להשכרה · חיפה' && (await page.txt('[data-price]')) === '₪5,200' && (await page.$('[data-per-sqm]')) === null, [await page.txt('[data-title]'), await page.txt('[data-price]')])
@@ -562,7 +562,7 @@ parts.ui = async () => {
   check('ניסיון חוזר אחרי שהשרת חזר: הנכס נשמר, עם הפרטים שתוקנו', s.props(A.id).length === 3 && s.props(A.id)[2].neighborhood_name === 'הדר' && s.props(A.id)[2].deal_type === 'rent')
 
   // ---- the keyboard stays in the window
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
   await wait(400)
   const inside = []
@@ -599,7 +599,7 @@ parts.ui = async () => {
   await page.tap('[data-act="save"]')
   await page.waitForSelector('[data-step="done"]', { timeout: 10000 })
   const postsBefore = s.rows('community_posts').length
-  await page.tap('[data-act="done-publish"]')
+  await page.tap('[data-act="done-open"]'), await wait(900), await page.tap('.kan-card.is-aimed .kan-publish')
   await wait(1200)
   const draft = await page.evaluate(() => [...document.querySelectorAll('.modal')].map((m) => m.innerText + ' ' + [...m.querySelectorAll('input, textarea')].map((i) => i.value).join(' ') + ' ' + [...m.querySelectorAll('a')].map((a) => a.href).join(' ')).join('\n'))
   check('"פרסם בקהילה": נפתח חלון הפרסום של ה-CRM כטיוטה, ושום דבר לא פורסם לבד', draft.includes('חיפה') && s.rows('community_posts').length === postsBefore, draft.slice(0, 200))
@@ -678,7 +678,7 @@ parts.guest = async () => {
     const all = JSON.stringify(localStorage)
     return all.includes(clean) && !all.includes('8887766')
   }, CLEAN))
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.waitForSelector('[data-step="paste"]', { timeout: 8000 })
   await page.preview(AD_LATER, CLEAN)
   const dup = await page.txt('[data-dup]')
@@ -687,7 +687,7 @@ parts.guest = async () => {
   await page.waitForSelector('[data-step="done"]', { timeout: 8000 })
   await page.tap('[data-act="done-open"]')
   await wait(1500)
-  check('"פתח ב-CRM": החלונית נסגרת וכרטיס הנכס נפתח לעריכה, להוספת תמונות', (await page.$('[data-yad2-import]')) === null && (await page.evaluate(() => location.search.includes('v=properties'))) && (await page.evaluate(() => [...document.querySelectorAll('.modal')].some((m) => m.getClientRects().length))))
+  check('"אולי אחר כך": החלונית נסגרת, והכרטיס השמור מוצג על המסך פעם אחת', (await page.$('[data-yad2-import]')) === null && (await page.evaluate(() => location.search.includes('v=properties'))) && (await page.evaluate(() => { const c = document.querySelectorAll('.kan-card.is-aimed'); const r = c[0]?.getBoundingClientRect(); return c.length === 1 && r.top < innerHeight && r.bottom > 0 && document.querySelectorAll('.modal').length === 0 })))
   await page.keyboard.press('Escape')
   await wait(600)
   const link = await page.$eval('[data-act="yad2-ad"]', (a) => ({ href: a.href, target: a.target, rel: a.rel })).catch(() => null)

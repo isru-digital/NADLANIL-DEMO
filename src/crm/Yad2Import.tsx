@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, Check, ClipboardPaste, Download, ExternalLink, FolderOpen, Info, Link2, LoaderCircle, Megaphone, PencilLine, Plus, RotateCw, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { AlertTriangle, Camera, Check, ClipboardPaste, Download, ExternalLink, FolderOpen, Info, Link2, LoaderCircle, PencilLine, Plus, RotateCw, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { propPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { Modal } from '../components/ui'
 import { useStore } from '../store'
@@ -16,6 +17,8 @@ import type { CityPlaces } from '../config/places'
 import { adopt, onServer } from './serverCrm'
 import type { Row } from './serverCrm'
 import { propertyBody } from './serverRows'
+import { useAddPhotos } from './addPhotos'
+import { PhotosSoon } from './ServerNote'
 import '../styles/yad2-import.css'
 
 /**
@@ -168,8 +171,12 @@ function toItem(f: Form, sourceUrl: string | undefined, sellerPhone: string | un
 
 const dupOfRow = (r: Row): Dup => ({ cardId: r.id, rowId: r.id, title: String(r.title ?? ''), price: Number(r.price) || 0, created: Number(r.created_at) || null })
 
-export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) => void }) {
+/** prompt 100: the saved property in one line, only what it has: "דירה · נווה שאנן, חיפה · ₪1.69M" */
+const summaryOf = (it: CrmItem) => [it.ptype, [it.neighborhood, it.city].filter(Boolean).join(', '), it.price > 0 ? propPriceShort(it) : ''].filter(Boolean)
+
+export default function Yad2Import() {
   const { crm, addCrm, updateCrm, toast } = useStore()
+  const photos = useAddPhotos()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<'paste' | 'link' | 'fetch' | 'preview' | 'done'>('paste')
@@ -197,6 +204,10 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
   // prompt 98: the one asking of the server that is on its way, and its number (a late answer of an older one is dropped)
   const pullCtl = useRef<AbortController | null>(null)
   const pullSeq = useRef(0)
+  // prompt 100: the ad that is being asked for right now ('' = none), so that one paste is one asking (each costs money)
+  const pulling = useRef('')
+  // the clipboard is being read: a second tap on the button meanwhile does nothing
+  const reading = useRef(false)
   const [pullNote, setPullNote] = useState('')
   // prompt 99: the short code of the server for a bringing that failed (BD-402, BD-TIMEOUT...), for a quiet line
   const [pullCode, setPullCode] = useState('')
@@ -204,6 +215,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     pullSeq.current++
     pullCtl.current?.abort()
     pullCtl.current = null
+    pulling.current = ''
   }, [])
 
   // the link that was taken from what was pasted, already in its clean form ('' = none)
@@ -232,6 +244,19 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     wantField.current = false
   }, [stopPull])
   const close = useCallback(() => setOpen(false), [])
+  /** Prompt 100: out of the window. After a save ("אולי אחר כך", X, Escape, a press outside) the saved card is shown. */
+  const leave = useCallback(() => {
+    setOpen(false)
+    if (saved) navigate(`/app/crm?v=properties&p=${encodeURIComponent(saved.item.id)}`, { replace: true })
+  }, [saved, navigate])
+  // which finish screen is in front right now: photos that end after it was left do not move the broker anywhere
+  const doneNow = useRef<typeof saved>(null)
+  useEffect(() => {
+    doneNow.current = open ? saved : null
+    return () => {
+      doneNow.current = null
+    }
+  }, [open, saved])
   const start = () => {
     reset()
     setOpen(true)
@@ -325,7 +350,10 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
    * limit of the hour, no connection) lands on the card of a lone link, exactly as before.
    */
   const pull = async (l: GoodLink, force = false) => {
+    // the same ad is already on its way: it is not asked for (and paid for) twice
+    if (pulling.current === l.url) return
     stopPull()
+    pulling.current = l.url
     const seq = pullSeq.current
     const ctl = new AbortController()
     pullCtl.current = ctl
@@ -336,6 +364,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     // a newer paste, a cancel or a closed window came first: this answer changes nothing
     if (seq !== pullSeq.current) return
     pullCtl.current = null
+    pulling.current = ''
     const d = r.data
     if (d.duplicate) setDup(dupOfRow(d.duplicate))
     if (r.ok && d.ok) {
@@ -405,16 +434,31 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
     timer.current = window.setTimeout(() => route(v, false), whole ? 350 : 1250)
   }
 
-  const fromClipboard = async () => {
-    let got = ''
+  /**
+   * What is on the clipboard, or null when a reading is already under way. Two quick taps on "הדבק מהלוח" used to read
+   * it twice, and each reading sent its own asking to the server (prompt 100).
+   */
+  const readClip = async (): Promise<string | null> => {
+    if (reading.current) return null
+    reading.current = true
     try {
-      got = await navigator.clipboard.readText()
+      return await navigator.clipboard.readText()
+    } finally {
+      reading.current = false
+    }
+  }
+
+  const fromClipboard = async () => {
+    let got: string | null = ''
+    try {
+      got = await readClip()
     } catch {
       // no permission in this browser: said softly, and the box is ready for a paste by hand
       setNote('הדפדפן לא נתן לקרוא מהלוח. הדביקו ישירות בתיבה למטה, בלחיצה ארוכה עליה.')
       textBox.current?.focus()
       return
     }
+    if (got === null) return
     if (!got.trim()) {
       setNote('הלוח ריק. מעתיקים את המודעה ביד 2, ואז מדביקים כאן.')
       textBox.current?.focus()
@@ -425,12 +469,13 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
 
   /** "הדבקת פרטי המודעה", on the card of a lone link: the link that was taken stays */
   const addDetails = async () => {
-    let got = ''
+    let got: string | null = ''
     try {
-      got = await navigator.clipboard.readText()
+      got = await readClip()
     } catch {
       got = ''
     }
+    if (got === null) return
     if (got.trim() && details(bring(splitPaste(got).text)) > 0) {
       route(got, true)
       return
@@ -608,7 +653,7 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
         <Download aria-hidden />
         ייבוא מיד 2
       </button>
-      <Modal open={open} onClose={close} title="ייבוא מיד 2" subtitle={step === 'paste' ? 'מדביקים מודעה, והנכס נכנס ל-CRM שלך.' : step === 'preview' ? 'בודקים, מתקנים מה שצריך, ושומרים.' : undefined} wide={step === 'preview'}>
+      <Modal open={open} onClose={leave} title="ייבוא מיד 2" subtitle={step === 'paste' ? 'מדביקים מודעה, והנכס נכנס ל-CRM שלך.' : step === 'preview' ? 'בודקים, מתקנים מה שצריך, ושומרים.' : undefined} wide={step === 'preview'}>
         <div className="modal-body y2" ref={box} data-yad2-import data-step={step} onKeyDown={trap}>
           {step === 'paste' && (
             <>
@@ -1007,34 +1052,44 @@ export default function Yad2Import({ onPublish }: { onPublish: (item: CrmItem) =
               <span className="y2-done-mark">
                 <Check aria-hidden />
               </span>
+              {saved.item.sourceUrl && (
+                <span className="y2-badge" data-done-badge>
+                  מיובא מיד 2
+                </span>
+              )}
               <h3 tabIndex={-1} data-head>
-                {saved.updated ? 'הנכס הקיים עודכן' : 'הנכס נשמר ב-CRM שלך'}
+                {saved.updated ? 'הנכס הקיים עודכן!' : 'הנכס נמשך ונשמר!'}
               </h3>
-              <p data-done-title>{saved.item.title}</p>
+              <p className="y2-done-sum" data-done-title>
+                {summaryOf(saved.item).map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
+              </p>
+              <p className="y2-done-why">כדי שהנכס ייראה מושלם ב-CRM ובקהילה, כדאי להוסיף עכשיו תמונות משלך.</p>
               <div className="y2-done-acts">
-                <button type="button" className="btn btn-gold" data-act="done-open" onClick={() => openCard(saved.item.id, saved.item)}>
-                  <FolderOpen aria-hidden />
-                  פתח ב-CRM
-                </button>
-                <button type="button" className="btn" data-act="done-more" onClick={reset}>
-                  <Plus aria-hidden />
-                  ייבא נכס נוסף
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  data-act="done-publish"
-                  onClick={() => {
-                    const item = crm.find((c) => c.id === saved.item.id) ?? saved.item
-                    close()
-                    onPublish(item)
-                  }}
-                >
-                  <Megaphone aria-hidden />
-                  פרסם בקהילה
+                {/* the file input itself lies over the whole button, so the tap lands on it and the picker of the phone
+                    opens straight from the tap (Safari on an iPhone refuses one that is opened later, from code) */}
+                <label className={`btn btn-gold y2-done-add${photos.busy ? ' is-busy' : ''}`} data-act="done-photos">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={photos.busy}
+                    data-f="done-photos"
+                    onChange={(e) => {
+                      const files = [...(e.target.files ?? [])]
+                      e.target.value = ''
+                      void photos.add(saved.item, files).then((n) => n > 0 && doneNow.current === saved && leave())
+                    }}
+                  />
+                  {photos.busy ? <LoaderCircle className="y2-spin" aria-hidden /> : <Camera aria-hidden />}
+                  {photos.busy ? 'מעלה...' : 'העלאת תמונות לנכס'}
+                </label>
+                <button type="button" className="btn btn-ghost y2-done-later" data-act="done-open" onClick={leave}>
+                  אולי אחר כך
                 </button>
               </div>
-              <small>תמונות מוסיפים משלך בכרטיס הנכס. הקישור ליד 2 וטלפון המוכר נשארים פרטיים.</small>
+              <PhotosSoon />
             </section>
           )}
         </div>

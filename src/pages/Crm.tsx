@@ -158,10 +158,14 @@ export default function Crm() {
   const [overStage, setOverStage] = useState<CrmStatus | null>(null)
   const [publishing, setPublishing] = useState<{ item: CrmItem; topicId: TopicId } | null>(null)
 
-  // ?p= : the board opened from the owner's card, on the owner's property (prompt 35)
+  // ?p= : the board opened from the owner's card, on the owner's property (prompt 35), or after an import from Yad2
+  // (prompt 100). A search or a filter that is on would hide that property, so they are cleared.
   const aimed = params.get('p')
   useEffect(() => {
     if (!aimed) return
+    setCat('all')
+    setRenewalOnly(false)
+    setQ('')
     const t = window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('[data-card]')].find((e) => e.dataset.card === aimed)?.scrollIntoView({ block: 'center' }), 250)
     return () => window.clearTimeout(t)
   }, [aimed])
@@ -392,7 +396,7 @@ export default function Crm() {
             </button>
           ))}
         </div>
-        {!table && kind === 'property' && crmSlots.Import && <crmSlots.Import onPublish={(item) => setPublishing({ item, topicId: 'coop' })} />}
+        {!table && kind === 'property' && crmSlots.Import && <crmSlots.Import />}
         {!table && (
           <button className="btn btn-ghost" data-act="new-card" onClick={() => (actionSlots.newCard ? actionSlots.newCard() : toast('בדמו לא ניתן להוסיף כרטיסים חדשים'))}>
             <Plus />

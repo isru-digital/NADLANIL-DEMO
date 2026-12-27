@@ -295,7 +295,7 @@ parts.flow = async () => {
   check('השרת קיבל את אותו מבנה כמו בפרומפט 92: קישור נקי כמקור, בלי טלפון של מוכר', rows.length === 1 && rows[0].source_url === CLEAN && rows[0].external_id === TOKEN && !rows[0].seller_phone && rows[0].price === 1690000 && rows[0].city_name === 'חיפה' && sent.source_url === CLEAN && 'seller_notes' in sent && 'features' in sent && !JSON.stringify(sent).includes('8887766'), [rows[0], Object.keys(sent)])
 
   // --- 2. a short link alone, pasted by hand
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.until('paste')
   const callsBefore = page.calls.length
   await page.paste('yad2.co.il/s/Ab3xYz9.')
@@ -456,7 +456,7 @@ parts.demo = async () => {
   check('הדגמה: הדבקה מעבירה לתצוגה המקדימה, והקישור הקצר נשמר כמקור פרטי', (await page.until('preview')) && /נשמר כמקור פרטי/.test(await page.txt('[data-private-note]')), [await page.step(), await page.txt('[data-private-note]')])
   await page.tap('[data-act="save"]')
   check('הדגמה: נשמר בדפדפן בלבד, בלי אף קריאה ל-/api/crm', (await page.until('done')) && page.calls.every((c) => !c.path.startsWith('/api/crm')) && (await page.evaluate((u) => JSON.stringify(localStorage).includes(u) && !JSON.stringify(localStorage).includes('8887766'), SHORT)), page.calls)
-  await page.tap('[data-act="done-more"]')
+  await page.tap('[data-act="done-open"]'), await wait(700), await page.openImport()
   await page.until('paste')
   await page.paste('https://m.yad2.co.il/s/Ab3xYz9?utm_source=share')
   check('הדגמה: אותו קישור קצר שוב: כרטיס ביניים עם אזהרת כפילות', (await page.until('link')) && /כבר נמצא אצלך ב-CRM/.test(await page.txt('[data-link-card] [data-dup]')), [await page.step(), await page.txt('[data-link-card]')])
