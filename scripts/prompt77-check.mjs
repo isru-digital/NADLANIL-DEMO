@@ -151,15 +151,15 @@ parts.properties = async () => {
   check('נכסים: הנכס מהשרת מופיע על הלוח עם הפרטים שלו, והטעינה נעלמת', /דירת 4 חדרים בתל אביב/.test(words) && /הרצל/.test(words) && !(await page.has('[data-server]')), words)
   check('נכסים: הקריאה לשרת נעשית עם ההתחברות של המתווך', did(srv, 'GET', '/api/crm/properties').length > 0 && did(srv, 'GET', '/api/crm/').every((l) => l.auth === 'Bearer t77'))
   check('נכסים: טעינה לבדה לא שולחת שום שינוי לשרת', !srv.log.some((l) => l.path.startsWith('/api/crm') && l.method !== 'GET'), srv.log)
-  check('נכסים: ליד הוספת תמונה בכרטיס כתוב ששמירת תמונות בשרת תיפתח בקרוב', (await page.words(`[data-card="${a.id}"] [data-note="photos-soon"]`)).trim() === 'שמירת תמונות בשרת תיפתח בקרוב')
+  check('נכסים: בכרטיס יש "הוספת תמונה", בלי ההודעה ששמירת תמונות תיפתח בקרוב', (await page.words(`[data-card="${a.id}"]`)).includes('הוספת תמונה') && !(await page.words()).includes('תיפתח בקרוב'))
   await page.$eval(`[data-card="${a.id}"]`, (e) => e.scrollIntoView({ block: 'center' }))
   await wait(300)
   await page.screenshot({ path: `${out}/crm-properties-phone-day.png` })
 
   // a new property, with a photo of this device
-  await draft(page, { ptype: 'פנטהאוז', deal: 'sale', city: 'חולון', hood: 'קריית שרת', street: 'סוקולוב', houseNo: '5', aptNo: '3', rooms: '5', sqm: '140', price: '4200000', coopPct: 0.5, parking: 1, extras: ['מעלית'], notes: 'מפתח אצל השכן', desc: 'נוף פתוח' }, 'רות המוכרת', [PIC])
+  await draft(page, { ptype: 'פנטהאוז', deal: 'sale', city: 'חולון', hood: 'אגרובנק', street: 'סוקולוב', houseNo: '5', aptNo: '3', rooms: '5', sqm: '140', price: '4200000', coopPct: 0.5, parking: 1, extras: ['מעלית'], notes: 'מפתח אצל השכן', desc: 'נוף פתוח' }, 'רות המוכרת', [PIC])
   await page.tap('[data-act="new-card"]', 700)
-  check('נכס חדש: ליד התמונות בטופס מופיעה ההערה על שמירת תמונות', (await page.words('[data-form="new-property"] .ga-photos')).includes('שמירת תמונות בשרת תיפתח בקרוב'))
+  check('נכס חדש: ליד התמונות בטופס אין הודעה ששמירת תמונות תיפתח בקרוב', (await page.has('[data-form="new-property"] .ga-photos')) && !(await page.words('[data-form="new-property"] .ga-photos')).includes('תיפתח בקרוב'))
   await page.$eval('[data-form="new-property"] .ga-photos', (e) => e.scrollIntoView({ block: 'center' }))
   await wait(200)
   await page.screenshot({ path: `${out}/form-photos-phone-day.png` })

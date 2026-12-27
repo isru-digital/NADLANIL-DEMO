@@ -67,17 +67,17 @@ const keepBump = (before: CommunityItem, after: CommunityItem, why: 'hand' | 'pr
 }
 
 /**
- * Prompt 83: a post of mine that came from a card of my CRM shows the card's own photo on my screen. The server has no
- * place for an uploaded photo yet, so it is not in what other brokers get.
+ * Prompt 83: a post of mine that came from a card of my CRM shows the card's own photo on my screen, when that photo is
+ * in this browser only (from before prompt 101): the server does not have it, so it is not in what it sends back.
  */
 const withCardPhotos = (items: CommunityItem[], crm: CrmItem[]): CommunityItem[] => {
   let changed = false
   const out = items.map((it) => {
     if (it.image || !it.property || !it.sourceId || it.authorId !== CURRENT_BROKER_ID) return it
     const card = crm.find((c) => c.id === it.sourceId)
-    if (!card?.image) return it
+    if (!isUpload(card?.image) || it.hidePhotos) return it
     changed = true
-    return { ...it, image: card.image, property: { ...it.property, images: card.images } }
+    return { ...it, image: card!.image, property: { ...it.property, images: card!.images } }
   })
   return changed ? out : items
 }

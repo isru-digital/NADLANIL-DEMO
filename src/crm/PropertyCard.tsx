@@ -7,7 +7,7 @@ import { greenUi } from '../green/ui'
 import { ConfirmDelete } from './Confirm'
 import { LogButton } from './ActivityLog'
 import { useAddPhotos } from './addPhotos'
-import { PhotosSoon } from './ServerNote'
+import { BUSY_WORDS } from '../green/photoUpload'
 import { BumpButton } from '../community/BumpButton'
 import { BumpHistory } from './BumpHistory'
 import { SourceLink } from './Yad2Import'
@@ -55,9 +55,8 @@ export function CardFrame({ item }: { item: CrmItem }) {
           data-f="card-photo"
         />
         <Camera aria-hidden />
-        {busy ? 'מעלה...' : 'הוספת תמונה'}
+        {busy ? BUSY_WORDS : 'הוספת תמונה'}
       </label>
-      <PhotosSoon />
     </div>
   )
 }

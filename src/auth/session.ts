@@ -306,8 +306,9 @@ export async function call<T = Record<string, unknown>>(path: string, opts: { me
   const send = (base: string) =>
     fetch(base + path, {
       method: opts.method ?? 'GET',
-      headers: { ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      // a form with a file (prompt 101) goes as it is: the browser writes its own content type
+      headers: { ...(opts.body !== undefined && !(opts.body instanceof FormData) ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: opts.body instanceof FormData ? opts.body : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: opts.signal,
     })
   try {

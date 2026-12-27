@@ -13,6 +13,11 @@ binding = "DB"
 database_name = "nadlanup-db"
 database_id = "96e08571-7a7e-4a89-9ffc-6ae3863114db"
 
+# prompt 101: the photos of properties. The bucket has no public address: photos go in and out through the Worker only
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "nadlanup-media"
+
 [vars]
 # where the site lives (links in the e-mails lead here)
 SITE_URL = "https://nadlanup.co.il"

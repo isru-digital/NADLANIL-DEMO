@@ -17,6 +17,7 @@ import '../styles/post-form.css'
 import { DescField, Fields, bySize, cardToItem, emptyDraft, missOf, num, showMiss } from '../green/PropertyFields'
 import type { Draft, Miss } from '../green/PropertyFields'
 import PhotoPicker from '../green/PhotoPicker'
+import { useDropPhotos } from '../green/photoUpload'
 import '../styles/linked.css'
 import { BudgetSum } from './BudgetSum'
 
@@ -99,6 +100,8 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
   // ---- the property of a new seller or landlord (prompt 35)
   const [home, setHome] = useState<Draft>(emptyDraft)
   const [photos, setPhotos] = useState<string[]>([])
+  const [uploading, setUploading] = useState(false)
+  const dropPhotos = useDropPhotos()
   const [miss, setMiss] = useState<Miss>({})
   const owns = !edit && (type === 'seller' || type === 'landlord')
   // a seller sells and a landlord rents out: the deal is the client's kind, always the two together
@@ -135,6 +138,8 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
     setExactHi(null)
     setSumNote('')
     setHome(emptyDraft)
+    // photos of a form that was closed with no saving
+    dropPhotos(photos)
     setPhotos([])
     setMiss({})
   }
@@ -510,7 +515,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                 }}
                 showProblem={!!miss.desc}
               />
-              <PhotoPicker photos={photos} onChange={setPhotos} />
+              <PhotoPicker photos={photos} onChange={setPhotos} onBusy={setUploading} />
             </section>
           )}
 
@@ -560,7 +565,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
           )}
         </div>
         <div className="modal-foot">
-          <button className="btn btn-gold" type="submit" data-act={edit ? 'save-client' : 'add-client'}>
+          <button className="btn btn-gold" type="submit" disabled={uploading} data-act={edit ? 'save-client' : 'add-client'}>
             {edit ? <Check /> : <Plus />}
             {edit ? 'שמירת השינויים' : filled ? 'שמירת הלקוח והנכס' : 'הוספת הלקוח'}
           </button>

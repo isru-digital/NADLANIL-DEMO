@@ -29,6 +29,7 @@ import {
   UserRound,
   UserRoundPen,
   X,
+  RotateCw,
 } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
 import { topicById, topics } from '../config/topics'
@@ -52,9 +53,10 @@ import { CoverArt } from '../components/ProfileCover'
 import { addressLine, streetOf } from '../community/place'
 import { Toggle } from '../components/Toggle'
 import { findCities } from '../config/cities'
-import { shrinkPhoto } from '../green/PhotoPicker'
+import { BUSY_WORDS, SendError, keepPhoto, useDropPhotos } from '../green/photoUpload'
 import '../styles/post-form.css'
 import { useStore } from '../store'
+import { onServer } from '../crm/serverCrm'
 import { signedIn } from '../auth/session'
 import { live, loadFeed, useLive } from '../community/live'
 import { LiveExpired, LiveSkeleton, LiveTrouble } from '../community/LiveChat'
@@ -1360,6 +1362,9 @@ function ComposerModal({
   const [miss, setMiss] = useState(false)
   const [busy, setBusy] = useState(false)
   const [photoErr, setPhotoErr] = useState('')
+  // a picture that did not reach the server, for "לנסות שוב"
+  const [again, setAgain] = useState<File | null>(null)
+  const dropPhotos = useDropPhotos()
   const area = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
 
@@ -1367,7 +1372,10 @@ function ComposerModal({
     if (!state) return
     setTopicId(state.topicId)
     setBody('')
+    // a picture that was uploaded for a post that was never published
+    dropPhotos([image])
     setImage(undefined)
+    setAgain(null)
     setPhotos(!!state.photo || !!state.story)
     setStory(!!state.story)
     setAlso(false)
@@ -1377,20 +1385,26 @@ function ComposerModal({
     // a story starts from its picture, a post from its words
     const t = window.setTimeout(() => !state.story && area.current?.focus(), 200)
     return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   // the broker's own picture, made smaller in the browser before it is kept (like the photos of a property)
-  const own = !!image && image.startsWith('data:')
+  const own = !!image && !demoPhotos.includes(image)
   const pickFile = async (f: File | undefined) => {
     if (!f) return
     if (!f.type.startsWith('image/')) return setPhotoErr('הקובץ הזה הוא לא תמונה. בוחרים תמונה מהגלריה או מצלמים.')
     setBusy(true)
+    setPhotoErr('')
+    setAgain(null)
     try {
-      setImage(await shrinkPhoto(f))
-      setPhotoErr('')
+      const kept = await keepPhoto(f)
+      dropPhotos([image])
+      setImage(kept)
       setMiss(false)
-    } catch {
-      setPhotoErr('לא הצלחנו לפתוח את התמונה הזאת. אפשר לנסות תמונה אחרת.')
+    } catch (e) {
+      const sending = e instanceof SendError
+      setAgain(sending ? f : null)
+      setPhotoErr(sending ? e.message : 'לא הצלחנו לפתוח את התמונה הזאת. אפשר לנסות תמונה אחרת.')
     }
     setBusy(false)
   }
@@ -1486,19 +1500,30 @@ function ComposerModal({
                 {own && (
                   <span className="pf-shot" data-own-photo>
                     <img src={image} alt="התמונה שנבחרה" />
-                    <button type="button" onClick={() => setImage(undefined)} aria-label="הסרת התמונה" data-act="remove-photo">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dropPhotos([image])
+                        setImage(undefined)
+                      }}
+                      aria-label="הסרת התמונה" data-act="remove-photo">
                       <X />
                     </button>
                   </span>
                 )}
                 <button type="button" className="pf-upload" onClick={() => file.current?.click()} disabled={busy} data-act="upload-photo">
-                  <ImagePlus /> {busy ? 'מכינים את התמונה' : own ? 'תמונה אחרת' : 'העלאת תמונה'}
+                  <ImagePlus /> {busy ? (onServer ? BUSY_WORDS : 'מכינים את התמונה') : own ? 'תמונה אחרת' : 'העלאת תמונה'}
                 </button>
               </div>
               {photoErr && (
                 <em className="pf-err" role="alert" data-err="photo">
                   {photoErr}
                 </em>
+              )}
+              {again && !busy && (
+                <button type="button" className="btn btn-ghost ga-photo-retry" onClick={() => void pickFile(again)} data-act="photo-retry">
+                  <RotateCw aria-hidden /> לנסות שוב
+                </button>
               )}
               {miss && asStory && !image && (
                 <em className="pf-err" role="alert" data-err="story-photo">

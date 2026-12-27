@@ -666,7 +666,7 @@ function PublishModal({
                           label="תמונת הנכס"
                           value="תמונה ראשית"
                           on={!!draft.image}
-                          onToggle={() => patch({ image: draft.image ? undefined : item.image })}
+                          onToggle={() => patch(draft.image ? { image: undefined, hidePhotos: true } : { image: item.image, hidePhotos: undefined })}
                         />
                       )}
                     </fieldset>

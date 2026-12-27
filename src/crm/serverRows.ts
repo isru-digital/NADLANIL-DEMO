@@ -16,7 +16,7 @@ export const daysAgo = (t: number) => Math.max(0, Math.round((midnight(Date.now(
 
 // ---------------------------------------------------------------- a property
 const NO_NAME = 'בעל הנכס'
-/** the server keeps addresses of pictures only. A photo of this device stays here until the server can keep photos */
+/** the row carries addresses only (an uploaded photo has one, prompt 101). A photo of this browser alone stays here */
 const isAddress = (p: string) => /^(https?:\/\/|\/)[^\s"'<>]+$/.test(p) && p.length <= 500
 const photosOf = (it: CrmItem) => it.images ?? (it.image ? [it.image] : [])
 const hoodOf = (it: CrmItem) => it.neighborhood || (it.area.startsWith(it.city) ? it.area.slice(it.city.length).replace(/^\s*[-,·]?\s*/, '').trim() : '')

@@ -6,6 +6,7 @@ import { earlySignup, earlySignupsAdmin } from './waitlist.js'
 import { community } from './community.js'
 import { publicShare, sharePage } from './shares.js'
 import { dropDevice, pushApi } from './push.js'
+import { media, mediaPhoto } from './media.js'
 import { readBrokerCities } from './cities.js'
 
 /**
@@ -602,6 +603,10 @@ export default {
       const sh = path.match(/^\/s\/([^/]+)$/)
       if (sh && request.method === 'GET') return await sharePage(env, request, origin, sh[1])
 
+      // prompt 101: a broker's photo. Public, and with headers of its own
+      const photo = mediaPhoto(env, request, path)
+      if (photo) return await photo
+
       if (path === '/' || path === '/api') return withCors(json({ ok: true, service: 'nadlanup community sign-up' }))
 
       // anything that changes something must come from the site itself
@@ -684,8 +689,9 @@ export default {
       if (path.startsWith('/api/crm/')) {
         // a broker's own properties and clients: an approved broker only, and only his own (crm.js)
         if (!s?.member) return withCors(json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, s ? 403 : 401))
-        return withCors(await crm(env, request, path, s.member))
+        return withCors(await crm(env, request, path, s.member, { later }))
       }
+      if (path.startsWith('/api/media/')) return withCors(await media(env, request, path, origin, s, { allowed }))
       // prompt 89: notices on the phone (push.js). The public key is for everybody; the rest is for a signed-in broker
       if (path.startsWith('/api/push/')) return withCors(await pushApi(env, request, path, s, { allowed }))
       if (path.startsWith('/api/community/')) {

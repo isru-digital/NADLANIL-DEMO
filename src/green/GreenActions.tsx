@@ -19,6 +19,7 @@ import { Confirm } from '../crm/Confirm'
 import { autoTitle, editMiss, editPatch, itemToDraft, ownerNameOf, photosOf, postFollows } from '../crm/editProperty'
 import { clientKey } from '../community/PublishPickers'
 import PhotoPicker from './PhotoPicker'
+import { useDropPhotos } from './photoUpload'
 import { commercialExtras } from '../crm/categories'
 import { closestKind, oneKind } from '../config/propertyTypes'
 import { Toggle } from '../components/Toggle'
@@ -144,15 +145,19 @@ export default function GreenActions() {
   const stay = useCallback(() => setLeaving(false), [])
   // every way out of the form (the X, Escape, outside, "ביטול") asks first when something was changed
   const leave = useCallback(() => (dirty.current ? setLeaving(true) : setAsk(null)), [])
-  const drop = useCallback(() => {
+  const drop = () => {
     setLeaving(false)
     setAsk(null)
-  }, [])
+    dropPhotos(photos)
+  }
 
   // ---- a new CRM card
   const [card, setCard] = useState<Draft>(emptyDraft)
   const [client, setClient] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
+  // prompt 101: photos on their way to the server. The form is saved only once they are there
+  const [uploading, setUploading] = useState(false)
+  const dropPhotos = useDropPhotos()
   const [paste, setPaste] = useState('')
   const [pasting, setPasting] = useState(false)
   // what stops the card from being saved, shown at its field: no kind of property, or a story with no photo
@@ -236,6 +241,7 @@ export default function GreenActions() {
   }
   const freshCard = () => {
     clearCrmDraft()
+    dropPhotos(photos)
     setCard(emptyDraft)
     setClient('')
     setPhotos([])
@@ -521,7 +527,7 @@ export default function GreenActions() {
               <ImagePlus /> מוסיפים כאן את התמונות שלכם. את התמונות מהמודעה ביד2 אנחנו לא לוקחים.
             </p>
           )}
-          {card.kind === 'property' && <PhotoPicker photos={photos} onChange={setPhotos} swap={!!editing} />}
+          {card.kind === 'property' && <PhotoPicker photos={photos} onChange={setPhotos} swap={!!editing} onBusy={setUploading} />}
           {/* a property goes up as a post in the feed; in the row of stories too only when the broker asks for it */}
           {card.kind === 'property' && (
             <Toggle
@@ -545,7 +551,7 @@ export default function GreenActions() {
           )}
           {editing ? (
             <div className="ga-edit-foot">
-              <button type="button" className="btn cf-safe" onClick={saveEdit} data-act="save-edit">
+              <button type="button" className="btn cf-safe" onClick={saveEdit} disabled={uploading} data-act="save-edit">
                 <Check aria-hidden /> שמירה
               </button>
               <button type="button" className="btn btn-ghost" onClick={leave} data-act="cancel-edit">
@@ -553,7 +559,7 @@ export default function GreenActions() {
               </button>
             </div>
           ) : (
-          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard} data-publish={publishNow ? 'now' : undefined}>
+          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard} disabled={uploading} data-publish={publishNow ? 'now' : undefined}>
             {publishNow && !fromPost ? 'שמירה ופרסום בקהילה' : 'הוספה ל-CRM'} <ArrowLeft />
           </button>
           )}

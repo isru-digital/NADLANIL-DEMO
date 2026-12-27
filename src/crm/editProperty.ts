@@ -109,7 +109,8 @@ export function postFollows(item: CrmItem, patch: Partial<CrmItem>): (post: Comm
     city: was.city === next.city ? post.city : next.city,
     title: post.title === was.title ? next.title : post.title,
     desc: was.desc === next.desc ? post.desc : next.desc,
-    image: post.image === was.image ? next.image : post.image,
+    // a picture that was in this browser only never reached the post: the one that is on the server now does
+    image: !post.hidePhotos && (post.image === was.image || (!post.image && was.image?.startsWith('data:'))) ? next.image : post.image,
     property: post.property && was.property && next.property ? { ...post.property, ...changes(was.property, next.property) } : post.property,
   })
 }

@@ -1,72 +1,62 @@
-import { useRef, useState } from 'react'
-import { ExternalLink, ImagePlus, RefreshCw, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ExternalLink, ImagePlus, LoaderCircle, RefreshCw, RotateCw, X } from 'lucide-react'
 import { asset } from '../config'
-import { PhotosSoon } from '../crm/ServerNote'
+import { BUSY_WORDS, SendError, keepPhoto, useDropPhotos } from './photoUpload'
 
 /**
  * Photos for a property in the new CRM card (green version, Itzik 13.11.2026): up to three. Since 17.11.2026 a photo
  * can weigh up to 10 MB (a phone's camera photo fits): it is made smaller in the browser before it is kept (at most
  * 1080 pixels on its long side, JPEG), so a 6 MB photo is kept at about 0.1 to 0.3 MB and the site stays fast.
- * There is no server: the photos stay in this browser only, as part of the card.
+ * Where it is kept: on the server for a signed-in broker, in this browser only in the demo (photoUpload.ts, prompt 101).
  */
 export const MAX_PHOTOS = 3
 export const MAX_MB = 10
 export const MAX_BYTES = MAX_MB * 1024 * 1024
 const TINYPNG = 'https://tinypng.com/'
-/** The longest side a photo is kept at: enough for a card and a post, light enough to stay in the browser. */
-const SIDE = 1080
-
-/** Reads an image file and returns it smaller, as a JPEG data address. */
-function shrink(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const scale = Math.min(1, SIDE / Math.max(img.naturalWidth, img.naturalHeight))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
-      const ctx = canvas.getContext('2d')
-      URL.revokeObjectURL(url)
-      if (!ctx) return reject(new Error('no canvas'))
-      // a white ground, so a see-through PNG does not turn black as a JPEG
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      resolve(canvas.toDataURL('image/jpeg', 0.74))
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('not an image'))
-    }
-    img.src = url
-  })
-}
-
-/** the same shrinking, for a picture of a post or a story */
-export const shrinkPhoto = shrink
-
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1)
 
-/** `swap` (prompt 54, when a property is edited): each photo can also be replaced in its own place */
-export default function PhotoPicker({ photos, onChange, swap = false }: { photos: string[]; onChange: (next: string[]) => void; swap?: boolean }) {
-  const input = useRef<HTMLInputElement>(null)
+/** a photo that did not reach the server, kept for "לנסות שוב". `at`: the place it was to take, when it replaces another */
+type Job = { file: File; at?: number }
+
+/**
+ * `swap` (prompt 54, when a property is edited): each photo can also be replaced in its own place.
+ * `onBusy`: photos are on their way, so the form waits with its saving.
+ */
+export default function PhotoPicker({ photos, onChange, swap = false, onBusy }: { photos: string[]; onChange: (next: string[]) => void; swap?: boolean; onBusy?: (busy: boolean) => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState<Job[]>([])
   // TinyPNG is offered only when a photo was too heavy even for 10 MB
   const [tooBig, setTooBig] = useState(false)
+  const dropPhotos = useDropPhotos()
+  // the photos as they are now: each one that arrives joins them, also when one was taken off meanwhile
+  const now = useRef(photos)
+  now.current = photos
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  const put = (next: string[]) => {
+    now.current = next
+    onChange(next)
+  }
   const full = photos.length >= MAX_PHOTOS
 
-  const add = async (files: FileList | null) => {
-    if (!files?.length) return
-    const room = MAX_PHOTOS - photos.length
-    const picked = [...files]
-    const notes: string[] = []
-    let heavy = false
-    if (picked.length > room) notes.push(`אפשר להעלות עד ${MAX_PHOTOS} תמונות. נוספו רק ${room === 1 ? 'אחת' : room}.`)
-    const next = [...photos]
-    setBusy(true)
-    for (const file of picked.slice(0, room)) {
+  const run = async (jobs: Job[], notes: string[] = [], heavy = false) => {
+    const again: Job[] = []
+    const work = (on: boolean) => {
+      setBusy(on)
+      onBusy?.(on)
+    }
+    setError('')
+    setFailed([])
+    setTooBig(false)
+    work(true)
+    for (const job of jobs) {
+      const { file, at } = job
       if (!file.type.startsWith('image/')) {
         notes.push(`"${file.name}" הוא לא קובץ תמונה.`)
         continue
@@ -77,33 +67,38 @@ export default function PhotoPicker({ photos, onChange, swap = false }: { photos
         continue
       }
       try {
-        next.push(await shrink(file))
-      } catch {
-        notes.push(`לא הצלחנו לקרוא את "${file.name}". נסו קובץ JPG או PNG.`)
+        const kept = await keepPhoto(file)
+        // the form was closed meanwhile: nothing will be saved with this photo
+        if (!here.current) {
+          dropPhotos([kept])
+          break
+        }
+        const was = now.current
+        if (at !== undefined && at < was.length) {
+          put(was.map((p, i) => (i === at ? kept : p)))
+          dropPhotos([was[at]])
+        } else if (was.length < MAX_PHOTOS) put([...was, kept])
+        else dropPhotos([kept])
+      } catch (e) {
+        if (e instanceof SendError) {
+          again.push(job)
+          if (!notes.includes(e.message)) notes.push(e.message)
+        } else notes.push(`לא הצלחנו לקרוא את "${file.name}". נסו קובץ JPG או PNG.`)
       }
     }
-    setBusy(false)
+    onBusy?.(false)
+    if (!here.current) return
+    work(false)
     setError(notes.join(' '))
+    setFailed(again)
     setTooBig(heavy)
-    onChange(next)
-    // the same file can be picked again after it was removed
-    if (input.current) input.current.value = ''
   }
 
-  const replace = async (at: number, file?: File) => {
-    if (!file) return
-    setTooBig(file.size > MAX_BYTES)
-    if (!file.type.startsWith('image/')) return setError(`"${file.name}" הוא לא קובץ תמונה.`)
-    if (file.size > MAX_BYTES) return setError(`"${file.name}" שוקלת ${mb(file.size)} מגה. המקסימום הוא ${MAX_MB} מגה, אפשר להקטין אותה ב-TinyPNG.`)
-    setBusy(true)
-    try {
-      const next = await shrink(file)
-      setError('')
-      onChange(photos.map((p, i) => (i === at ? next : p)))
-    } catch {
-      setError(`לא הצלחנו לקרוא את "${file.name}". נסו קובץ JPG או PNG.`)
-    }
-    setBusy(false)
+  const add = (picked: File[]) => {
+    if (!picked.length) return
+    const room = MAX_PHOTOS - photos.length
+    const notes = picked.length > room ? [`אפשר להעלות עד ${MAX_PHOTOS} תמונות. נוספו רק ${room === 1 ? 'אחת' : room}.`] : []
+    void run(picked.slice(0, room).map((file) => ({ file })), notes)
   }
 
   return (
@@ -121,8 +116,10 @@ export default function PhotoPicker({ photos, onChange, swap = false }: { photos
               aria-label={`הסרת תמונה ${i + 1}`}
               onClick={() => {
                 setError('')
+                setFailed([])
                 setTooBig(false)
-                onChange(photos.filter((_, j) => j !== i))
+                put(photos.filter((_, j) => j !== i))
+                dropPhotos([p])
               }}
             >
               <X />
@@ -135,7 +132,7 @@ export default function PhotoPicker({ photos, onChange, swap = false }: { photos
                   aria-label={`החלפת תמונה ${i + 1}`}
                   onChange={(e) => {
                     const file = e.target.files?.[0]
-                    void replace(i, file)
+                    if (file) void run([{ file, at: i }])
                     e.target.value = ''
                   }}
                   disabled={busy}
@@ -148,17 +145,33 @@ export default function PhotoPicker({ photos, onChange, swap = false }: { photos
         ))}
         {!full && (
           <label className={`ga-photo-add${busy ? ' is-busy' : ''}`}>
-            <input ref={input} type="file" accept="image/*" multiple onChange={(e) => add(e.target.files)} disabled={busy} data-f="photos" />
-            <ImagePlus />
-            <span>{busy ? 'מעלה...' : photos.length ? 'עוד תמונה' : 'הוספת תמונות'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])]
+                // the same file can be picked again after it was removed
+                e.target.value = ''
+                add(files)
+              }}
+              disabled={busy}
+              data-f="photos"
+            />
+            {busy ? <LoaderCircle className="ga-spin" aria-hidden /> : <ImagePlus aria-hidden />}
+            <span role="status">{busy ? BUSY_WORDS : photos.length ? 'עוד תמונה' : 'הוספת תמונות'}</span>
           </label>
         )}
       </div>
-      <PhotosSoon />
       {error && (
         <em className="ga-photo-err" role="alert">
           {error}
         </em>
+      )}
+      {failed.length > 0 && !busy && (
+        <button type="button" className="btn btn-ghost ga-photo-retry" onClick={() => void run(failed)} data-act="photos-retry">
+          <RotateCw aria-hidden /> לנסות שוב
+        </button>
       )}
       {tooBig && (
         <a className="ga-tiny" href={TINYPNG} target="_blank" rel="noopener noreferrer" data-act="tinypng">

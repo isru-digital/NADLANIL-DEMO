@@ -8,13 +8,15 @@
  * Privacy, the rules of this file:
  *  - what goes back about another broker is the closed list of `authorOf`: id, display_name, tagline, cities. Never
  *    an e-mail and never a phone.
- *  - a post is built from its own columns only (`postView`). Nothing is read from the CRM into an answer: the owner's
- *    name, phone and notes, and the building's and the flat's number, have no way out of here.
+ *  - a post is built from its own columns only (`postView`). One thing is read from the CRM into an answer: the
+ *    addresses of the photos of the property the post is tied to (prompt 101), when its writer shows the picture. The
+ *    owner's name, phone and notes, and the building's and the flat's number, have no way out of here.
  *  - a chat is read and written by its two brokers only; to anyone else it is closed (403).
  */
 import { readBrokerCities } from './cities.js'
 import { createShare } from './shares.js'
 import { sendChatPush, sendCommentPush } from './push.js'
+import { dropUnused } from './media.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -216,6 +218,7 @@ function postView(row, me) {
     show_price: !!row.show_price,
     show_image: !!row.show_image,
     image_url: mine || row.show_image ? row.image_url : '',
+    photos: row.show_image ? arr(row.property_photos).filter((p) => typeof p === 'string') : [],
     bumped_at: row.bumped_at,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -233,7 +236,8 @@ function postView(row, me) {
 const POST_SELECT = `SELECT p.*, ${AUTHOR},
   (SELECT COUNT(*) FROM community_likes l WHERE l.post_id = p.id) AS likes_count,
   (SELECT COUNT(*) FROM community_comments c JOIN members cm ON cm.id = c.member_id AND cm.status = 'approved' WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comments_count,
-  EXISTS (SELECT 1 FROM community_likes l WHERE l.post_id = p.id AND l.member_id = ?) AS liked_by_me
+  EXISTS (SELECT 1 FROM community_likes l WHERE l.post_id = p.id AND l.member_id = ?) AS liked_by_me,
+  (SELECT o.photos_json FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_photos
   FROM community_posts p ${JOIN_AUTHOR('p.member_id')}`
 const onePost = (env, id, me) => env.DB.prepare(`${POST_SELECT} WHERE p.id = ? AND p.deleted_at IS NULL`).bind(me, id).first()
 /** the bare row of a post that is still up, or null */
@@ -298,7 +302,8 @@ async function createPost(env, request, me, tools) {
   const body = await bodyOf(request)
   if (!body) return json({ error: BAD }, 400)
   const { row, fields } = readFields(POST, body, true)
-  if (!fields.title && !fields.body && !row.title && !row.body) fields.body = 'צריך כותרת או טקסט'
+  // a picture with no words is a post too (a story)
+  if (!fields.title && !fields.body && !fields.image_url && !row.title && !row.body && !row.image_url) fields.body = 'צריך כותרת או טקסט'
   if (Object.keys(fields).length) return json({ error: 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
   const refused = await checkProperty(env, row, me)
   if (refused) return refused
@@ -310,14 +315,14 @@ async function createPost(env, request, me, tools) {
   return json({ ok: true, post: postView(await onePost(env, id, me), me) }, 201)
 }
 
-async function editPost(env, request, id, me) {
+async function editPost(env, request, id, me, later) {
   const post = await livePost(env, id)
   if (!post) return json({ error: GONE }, 404)
   if (post.member_id !== me) return json({ error: NOT_YOURS }, 403)
   const body = await bodyOf(request)
   if (!body) return json({ error: BAD }, 400)
   const { row, fields } = readFields(POST, body, false)
-  if (!Object.keys(fields).length && !(row.title ?? post.title) && !(row.body ?? post.body)) fields.body = 'צריך כותרת או טקסט'
+  if (!Object.keys(fields).length && !(row.title ?? post.title) && !(row.body ?? post.body) && !(row.image_url ?? post.image_url)) fields.body = 'צריך כותרת או טקסט'
   if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
   // the check runs on the property and the street as they will be after this change
   const next = { property_id: 'property_id' in row ? row.property_id : post.property_id, street: 'street' in row ? row.street : post.street }
@@ -326,6 +331,7 @@ async function editPost(env, request, id, me) {
   if (next.street !== ('street' in row ? row.street : post.street)) row.street = next.street
   const sets = [...Object.keys(row), 'updated_at']
   await env.DB.prepare(`UPDATE community_posts SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ? AND deleted_at IS NULL`).bind(...Object.values(row), Date.now(), id, me).run()
+  if ('image_url' in row && row.image_url !== post.image_url) dropUnused(env, me, [post.image_url], later)
   return json({ ok: true, post: postView(await onePost(env, id, me), me) })
 }
 
@@ -358,11 +364,13 @@ async function bumpPost(env, request, id, me) {
 }
 
 /** Taken down by its writer, or by staff. The row stays, with the time it was taken down. */
-async function deletePost(env, id, s) {
+async function deletePost(env, id, s, later) {
   const post = await livePost(env, id)
   if (!post) return json({ error: GONE }, 404)
   if (post.member_id !== s.member?.id && !s.staff) return json({ error: 'אפשר למחוק רק פוסט שכתבת.' }, 403)
   const done = await env.DB.prepare('UPDATE community_posts SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL').bind(Date.now(), id).run()
+  // prompt 101: a picture that was uploaded for this post alone goes with it. One of a property in the CRM stays
+  dropUnused(env, post.member_id, [post.image_url], later)
   return done.meta.changes === 1 ? json({ ok: true }) : json({ error: GONE }, 404)
 }
 
@@ -550,7 +558,7 @@ export async function community(env, request, path, s, tools) {
   const comment = path.match(/^\/api\/community\/comments\/([^/]+)$/)
 
   // taking a post or a comment down: its writer, or staff (also staff who are not brokers)
-  if (post && !post[2] && method === 'DELETE') return deletePost(env, post[1], s)
+  if (post && !post[2] && method === 'DELETE') return deletePost(env, post[1], s, tools.later)
   if (comment && method === 'DELETE') return deleteComment(env, comment[1], s)
 
   // everything else is for an approved broker
@@ -559,7 +567,7 @@ export async function community(env, request, path, s, tools) {
 
   if (path === '/api/community/posts' && method === 'GET') return listPosts(env, url, me)
   if (path === '/api/community/posts' && method === 'POST') return createPost(env, request, me, tools)
-  if (post && !post[2] && method === 'PATCH') return editPost(env, request, post[1], me)
+  if (post && !post[2] && method === 'PATCH') return editPost(env, request, post[1], me, tools.later)
   if (post && post[2] === 'bump' && method === 'POST') return bumpPost(env, request, post[1], me)
   if (post && post[2] === 'like' && method === 'POST') return toggleLike(env, post[1], me, tools)
   // prompt 90: my own link to a property post, for a buyer of mine (shares.js)

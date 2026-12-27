@@ -652,6 +652,21 @@ html[data-mode='night'] .y2 {
 .y2-done-add.is-busy {
   opacity: 0.75;
 }
+.y2-done-bad {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+.y2-done .y2-done-bad .y2-err {
+  font-size: 14.5px;
+  color: var(--y2-bad);
+  margin: 0;
+  text-align: center;
+}
+.y2-done-bad .btn {
+  min-height: 46px;
+}
 .y2-done .y2-done-later {
   min-height: 48px;
   border-color: transparent;

@@ -1,4 +1,4 @@
-import { ImageOff, LoaderCircle, RotateCw, WifiOff } from 'lucide-react'
+import { LoaderCircle, RotateCw, WifiOff } from 'lucide-react'
 import { useClients } from './clients'
 import { onServer, retryServer, useServerCrm } from './serverCrm'
 import '../styles/server-crm.css'
@@ -48,16 +48,5 @@ export function ServerNote({ rows }: { rows: number | null }) {
         </div>
       )}
     </div>
-  )
-}
-
-/** Beside the place where a property's photos are added: the server keeps no photos yet, only this browser does. */
-export function PhotosSoon() {
-  if (!onServer) return null
-  return (
-    <small className="sv-photos" data-note="photos-soon">
-      <ImageOff aria-hidden />
-      שמירת תמונות בשרת תיפתח בקרוב
-    </small>
   )
 }

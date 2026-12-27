@@ -15,6 +15,7 @@
  */
 import { readYad2Link } from './yad2link.js'
 import { bringAd, mayFetch } from './yad2fetch.js'
+import { dropUnused } from './media.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -233,7 +234,10 @@ const TABLES = {
   clients: { spec: CLIENT, max: MAX_CLIENTS, newId: longId, id: /^[a-f0-9]{16}$/, one: 'client', many: 'clients', gone: 'הלקוח לא נמצא.', full: 'הגעתם למספר הלקוחות המרבי.' },
 }
 
-async function table(env, request, name, id, memberId) {
+/** prompt 101: the photos a property has before it changes, to clean up the ones that come off it */
+const photosBefore = async (env, id, memberId) => arr((await env.DB.prepare('SELECT photos_json FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first())?.photos_json)
+
+async function table(env, request, name, id, memberId, later) {
   const t = TABLES[name]
   const method = request.method
   if (id !== null && !t.id.test(id)) return json({ error: t.gone }, 404)
@@ -290,15 +294,21 @@ async function table(env, request, name, id, memberId) {
     if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
     const row = name === 'properties' ? withSource(read.row) : read.row
     if (method === 'PATCH' && !Object.keys(row).length) return json({ error: 'אין מה לעדכן.' }, 400)
+    const before = 'photos_json' in row ? await photosBefore(env, id, memberId) : []
     const sets = [...Object.keys(row), 'updated_at']
     const done = await env.DB.prepare(`UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ?`).bind(...Object.values(row), Date.now(), id, memberId).run()
     if (done.meta.changes !== 1) return json({ error: t.gone }, 404)
     const saved = await env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).first()
+    const now = arr(row.photos_json)
+    dropUnused(env, memberId, before.filter((p) => !now.includes(p)), later)
     return json({ ok: true, [t.one]: view(t.spec, saved) })
   }
   if (id !== null && method === 'DELETE') {
+    const before = name === 'properties' ? await photosBefore(env, id, memberId) : []
     const done = await env.DB.prepare(`DELETE FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).run()
-    return done.meta.changes === 1 ? json({ ok: true }) : json({ error: t.gone }, 404)
+    if (done.meta.changes !== 1) return json({ error: t.gone }, 404)
+    dropUnused(env, memberId, before, later)
+    return json({ ok: true })
   }
   return json({ error: 'לא נמצא.' }, 404)
 }
@@ -345,12 +355,12 @@ async function fetchAd(env, request, memberId) {
 }
 
 /** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
-export async function crm(env, request, path, member) {
+export async function crm(env, request, path, member, tools = {}) {
   if (path === '/api/crm/properties/yad2-fetch') return request.method === 'POST' ? fetchAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   if (path === '/api/crm/yad2/check') return request.method === 'POST' ? checkAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
   if (!m) return json({ error: 'לא נמצא.' }, 404)
-  return table(env, request, m[1], m[2] ?? null, member.id)
+  return table(env, request, m[1], m[2] ?? null, member.id, tools.later)
 }
 
 /** GET /api/public/property/:id: the page a client opens. The public fields, and who the broker is. */

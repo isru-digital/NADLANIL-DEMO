@@ -13,7 +13,8 @@ import { CityCount, CityLimitNote, PickedCities, useCityNudge } from '../compone
 import { MAX_BROKER_CITIES, citiesOver, hasCity, hoodsWithoutCity, sameCities, sameCity, uniqueCities } from '../config/brokerCities'
 import { CoverArt } from '../components/ProfileCover'
 import type { CoverKind } from '../components/ProfileCover'
-import { MAX_BYTES, MAX_MB, shrinkPhoto } from '../green/PhotoPicker'
+import { MAX_BYTES, MAX_MB } from '../green/PhotoPicker'
+import { shrinkPhoto } from '../green/photoUpload'
 import '../styles/profile-edit.css'
 
 /**

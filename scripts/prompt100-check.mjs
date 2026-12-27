@@ -180,6 +180,15 @@ async function device(s, { who = 'member', token = '', vp = PHONE, mode = 'day' 
       page.outside.push(req.url())
       return req.abort().catch(() => {})
     }
+    // prompt 101: the upload of a photo and the photo itself are answered here (the real way is in prompt101-check)
+    if (url.pathname.startsWith('/api/media/') && req.method() !== 'OPTIONS')
+      return req
+        .respond(
+          req.method() === 'POST'
+            ? { status: 201, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ ok: true, url: `https://api.nadlanup.co.il/api/media/u/${A.id}/${Date.now()}-ab.png` }) }
+            : { status: 200, contentType: 'image/png', body: readFileSync(PICS[0]) },
+        )
+        .catch(() => {})
     if (url.host !== 'localhost:8787') return req.continue().catch(() => {})
     const method = req.method()
     if (method !== 'OPTIONS') page.calls.push({ method, path: url.pathname, body: req.postData() ?? '' })
@@ -374,7 +383,7 @@ for (const [tag, vp, mode, way] of [['390-day', PHONE, 'day', 'אולי אחר �
     check(`${tag}: "העלאת תמונות לנכס": בוחר הקבצים נפתח ישירות מהלחיצה, בלי פתיחה מתוך קוד`, p.opened && p.many && p.byCode === 0, p)
     await shut(page)
     const c = await board(page, 'פלורנטין')
-    check(`${tag}: שתי התמונות מחוברות לנכס שנשמר, והכרטיס שלו מוצג`, c.open === 0 && c.n === 1 && c.seen && c.img === 'data:image/jpeg' && c.photos === '2', c)
+    check(`${tag}: שתי התמונות מחוברות לנכס שנשמר, והכרטיס שלו מוצג`, c.open === 0 && c.n === 1 && c.seen && c.img === 'https://api.nad' && c.photos === '2', c)
     check(`${tag}: הנכס הראשון נשאר בלי תמונה, ובשרת בדיוק שני נכסים`, !(await board(page, 'הגליל')).img?.startsWith('data:') && s.props(A.id).length === 2 && posted(page) === 2, [s.props(A.id).length, posted(page)])
     check(`${tag}: בלי שגיאות, 0 בקשות ליד 2`, page.errors.length === 0 && page.outside.length === 0 && bd.direct.length === 0 && (await page.sideways()) <= 0, [page.errors, page.outside])
     await page.browserContext().close()

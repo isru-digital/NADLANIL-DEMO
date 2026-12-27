@@ -695,6 +695,8 @@ export type CommunityItem = {
   image?: string
   /** topic "נכסים לשיתוף פעולה" */
   property?: PropertyInfo
+  /** prompt 101: the broker chose not to show the property's picture: none of its photos leaves for the community */
+  hidePhotos?: boolean
   /** "תיאור הנכס" as the broker wrote it on the property form (27.11.2026): the post's own words, in place of the fixed line */
   desc?: string
   /** topic "מחפש לקונה": a saved search, never a client name */

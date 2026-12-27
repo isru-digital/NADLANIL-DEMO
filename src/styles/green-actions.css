@@ -289,6 +289,29 @@
 .ga-photo-add.is-busy {
   opacity: 0.6;
 }
+/* prompt 101: a photo on its way to the server, and one that did not get there */
+.ga-spin {
+  animation: ga-spin 0.9s linear infinite;
+}
+@keyframes ga-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-spin {
+    animation: none;
+  }
+}
+.ga-photo-add span {
+  padding-inline: 6px;
+  text-align: center;
+}
+.ga-photo-retry {
+  width: fit-content;
+  min-height: 44px;
+  touch-action: manipulation;
+}
 .ga-photo-err {
   font-size: 14px;
   font-style: normal;

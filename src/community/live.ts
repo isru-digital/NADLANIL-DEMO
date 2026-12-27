@@ -52,6 +52,8 @@ type ApiPost = {
   show_price: boolean
   show_image: boolean
   image_url: string
+  /** the photos of the property the post is tied to, when its picture is shown (prompt 101) */
+  photos?: string[]
   bumped_at: number | null
   created_at: number
   updated_at: number
@@ -168,13 +170,13 @@ function readTags(tags: string[]) {
 }
 const numOf = (v: string | undefined) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined)
 const hoodOf = (area: string) => area.split(' - ')[1]?.split(' · ')[0].trim() ?? ''
-/** The picture of a post, as the server takes it: https://... or a path of the site. An uploaded one (data:) is left out. */
+/** The picture of a post, as the server takes it: https://... or a path of the site. One of this browser only (data:) is left out. */
 const imageFor = (v: string | undefined) => (v && v.length <= 500 && /^(https:\/\/[^\s"'<>\\]+|\/(?![/\\])[^\s"'<>\\]*)$/.test(v) ? v : '')
 
 export type PostBody = Record<string, unknown>
 /** The post as the server takes it. Never the building's or the flat's number, an owner's name, a phone or a note. */
 export function bodyOfPost(it: CommunityItem): PostBody {
-  const base = { topic: TOPIC_SLUG[it.topicId], title: (it.title ?? '').slice(0, 140), property_id: null as string | null, show_image: true }
+  const base = { topic: TOPIC_SLUG[it.topicId], title: (it.title ?? '').slice(0, 140), property_id: null as string | null, show_image: !it.hidePhotos }
   if (it.property) {
     const p = it.property
     const rooms = parseFloat(p.rooms)
@@ -292,7 +294,8 @@ function itemOfPost(p: ApiPost, was?: CommunityItem): CommunityItem {
     likes: p.likes_count - (p.liked_by_me ? 1 : 0),
     comments: was?.comments ?? [],
     commentsCount: p.comments_count,
-    image: p.image_url || undefined,
+    image: p.image_url || p.photos?.[0] || undefined,
+    hidePhotos: p.is_mine && !p.show_image ? true : undefined,
     at: p.created_at,
     bumpedAt: p.bumped_at ?? undefined,
     show: one.show === 'story' || one.show === 'both' ? one.show : 'feed',
@@ -320,6 +323,7 @@ function itemOfPost(p: ApiPost, was?: CommunityItem): CommunityItem {
       renewal: one.renewal === '1' || undefined,
       coopPct: p.commission_pct ?? undefined,
       extra: plain.length ? plain : undefined,
+      images: p.photos?.length ? p.photos : undefined,
     }
     item.property = property
     // a property's words are its description, in its writer's own words
@@ -478,9 +482,17 @@ function take(posts: ApiPost[]) {
 function putPost(localId: string, p: ApiPost, keep: (was: CommunityItem) => Partial<CommunityItem> = () => ({})) {
   if (!side) return
   sent.set(localId, JSON.stringify(bodyOfPost(itemOfPost(p))))
-  side.put((now) => now.map((it) => (it.id === localId ? { ...itemOfPost(p, it), fresh: it.fresh, ...keep(it) } : it)))
+  side.put((now) =>
+    now.map((it) => {
+      if (it.id !== localId) return it
+      const next = itemOfPost(p, it)
+      // my own card's photos may still be on their way there, so the ones on my screen are the newer
+      if (next.property && it.image && it.property?.images?.length) next.property.images = it.property.images
+      return { ...next, fresh: it.fresh, ...keep(it) }
+    }),
+  )
 }
-/** a photo I uploaded stays on my own screen; the server has no place for it yet, so other brokers do not see it */
+/** a photo from before the server kept photos is in this browser only: it stays on my own screen */
 const ownPhoto = (was: CommunityItem): Partial<CommunityItem> =>
   was.image?.startsWith('data:') ? { image: was.image, ...(was.property ? { property: { ...was.property, images: was.property.images } } : {}) } : {}
 const drop = (id: string) => {
@@ -531,7 +543,7 @@ async function create(id: string) {
   it = side?.get().find((x) => x.id === id)
   if (!it) return
   const body = bodyOfPost(it)
-  // a photo with no words: the server has no place for an uploaded photo yet, so there would be nothing to publish
+  // a picture the server cannot take (one of the examples), with no words: there would be nothing to publish
   if (!body.title && !body.body && !body.image_url && it.image) {
     drop(id)
     side?.say('עוד אי אפשר לפרסם תמונה בלי מילים. מוסיפים כמה מילים ומפרסמים שוב.')

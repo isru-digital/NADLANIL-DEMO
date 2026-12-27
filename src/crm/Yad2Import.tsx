@@ -18,7 +18,7 @@ import { adopt, onServer } from './serverCrm'
 import type { Row } from './serverCrm'
 import { propertyBody } from './serverRows'
 import { useAddPhotos } from './addPhotos'
-import { PhotosSoon } from './ServerNote'
+import { BUSY_WORDS } from '../green/photoUpload'
 import '../styles/yad2-import.css'
 
 /**
@@ -176,7 +176,7 @@ const summaryOf = (it: CrmItem) => [it.ptype, [it.neighborhood, it.city].filter(
 
 export default function Yad2Import() {
   const { crm, addCrm, updateCrm, toast } = useStore()
-  const photos = useAddPhotos()
+  const photos = useAddPhotos({ inline: true })
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<'paste' | 'link' | 'fetch' | 'preview' | 'done'>('paste')
@@ -249,6 +249,13 @@ export default function Yad2Import() {
     setOpen(false)
     if (saved) navigate(`/app/crm?v=properties&p=${encodeURIComponent(saved.item.id)}`, { replace: true })
   }, [saved, navigate])
+  const leaveNow = useRef(leave)
+  leaveNow.current = leave
+  /** the photos are on: on to the property. When some did not reach the server the screen stays, with "לנסות שוב" */
+  const addNow = (work: Promise<{ added: number; left: number }>) => {
+    const on = saved
+    void work.then((r) => r.added > 0 && !r.left && doneNow.current === on && leaveNow.current())
+  }
   // which finish screen is in front right now: photos that end after it was left do not move the broker anywhere
   const doneNow = useRef<typeof saved>(null)
   useEffect(() => {
@@ -1079,17 +1086,24 @@ export default function Yad2Import() {
                     onChange={(e) => {
                       const files = [...(e.target.files ?? [])]
                       e.target.value = ''
-                      void photos.add(saved.item, files).then((n) => n > 0 && doneNow.current === saved && leave())
+                      addNow(photos.add(saved.item, files))
                     }}
                   />
                   {photos.busy ? <LoaderCircle className="y2-spin" aria-hidden /> : <Camera aria-hidden />}
-                  {photos.busy ? 'מעלה...' : 'העלאת תמונות לנכס'}
+                  <span role="status">{photos.busy ? BUSY_WORDS : 'העלאת תמונות לנכס'}</span>
                 </label>
+                {photos.failed && !photos.busy && (
+                  <div className="y2-done-bad" role="alert" data-err="done-photos">
+                    <p className="y2-err">{photos.failed.why} הנכס עצמו שמור.</p>
+                    <button type="button" className="btn btn-ghost" data-act="done-retry" onClick={() => addNow(photos.retry())}>
+                      <RotateCw aria-hidden /> לנסות שוב
+                    </button>
+                  </div>
+                )}
                 <button type="button" className="btn btn-ghost y2-done-later" data-act="done-open" onClick={leave}>
                   אולי אחר כך
                 </button>
               </div>
-              <PhotosSoon />
             </section>
           )}
         </div>
