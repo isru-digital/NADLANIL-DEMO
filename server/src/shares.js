@@ -11,6 +11,8 @@
  * in the community and the phone, never the e-mail or the licence.
  * Adding a field to `propertyOf` or `sharerOf` is a decision about privacy.
  */
+import { cleanStreet } from './cleanAddress.js'
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
 const HOUR = 3600_000
@@ -48,16 +50,8 @@ const plainWord = (v, max) => {
   const s = word(v, max)
   return /\d/.test(s) ? '' : s
 }
-/** the street's name alone: a building's number, a flat's number and the words around them never leave */
-const streetName = (v) =>
-  word(
-    String(v ?? '')
-      .replace(/\d+\s*[א-ת]?(?=[\s,]|$)/g, ' ')
-      .replace(/\d+/g, ' ')
-      .replace(/[,;]+/g, ' ')
-      .replace(/(^|\s)(דירה|דירת|בניין|בנין|כניסה|קומה|מספר|מס'?)(?=\s|$)/g, ' '),
-    80,
-  )
+/** the street's name alone, by the one rule of cleanAddress.js: the same one the site itself follows (prompt 103) */
+const streetName = (v) => word(cleanStreet(String(v ?? '')), 80)
 const FLOOR = /^(קרקע|מרתף|גג|-?\d{1,3})( מתוך \d{1,3})?$/
 const tagsOf = (row) => {
   const plain = []

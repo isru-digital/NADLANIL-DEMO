@@ -66,6 +66,8 @@ import { referralActions } from './crm/referral'
 import { SendCardButton } from './crm/SendToBuyer'
 import { OwnerOfProperty } from './crm/Linked'
 import { CardBump, CardFrame, CardTools } from './crm/PropertyCard'
+import { PriceButton } from './crm/PriceUpdate'
+import PropertyPanels from './crm/PropertyPanels'
 import Yad2Import, { SourceMark } from './crm/Yad2Import'
 import { RecentActivity } from './crm/ActivityLog'
 import BuyerPage from './crm/BuyerPage'
@@ -134,6 +136,8 @@ registerCrm({ categories: CATEGORIES.map(({ id, label }) => ({ id, label })), ca
 registerCrm({ flatProperties: true })
 // prompt 54: every card one size, with its picture or the logo, and "עריכה" and delete at its foot
 registerCrm({ Frame: CardFrame, Tools: CardTools, Bump: CardBump })
+// prompt 103: a tap on a card opens the property's full details, and "עדכון מחיר" stands beside its price
+registerCrm({ Panels: PropertyPanels, PriceButton })
 // prompt 99: "מיובא מיד 2" at the top of a property's card
 registerCrm({ Mark: SourceMark })
 // prompt 61: "רישום פעילות" in the CRM, on the zone's one store of records, and the last records with the way to the report

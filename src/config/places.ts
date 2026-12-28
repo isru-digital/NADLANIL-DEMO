@@ -1,6 +1,7 @@
 import { asset } from '../config'
 import INDEX from './geo-index.json'
 import STREET_INDEX from './street-hoods-index.json'
+import { cleanStreet } from './cleanAddress'
 
 /**
  * Streets and neighbourhoods from a list, not typed freely (Itzik 22.11.2026), so every broker writes a place the
@@ -196,8 +197,10 @@ const officialKeys = (cityStreets: string[]) => {
 export function streetState(h: HoodStreets, cityStreets: string[], hoods: string[], street: string): 'ok' | 'loose' | 'bad' {
   const hs = hoods.filter(Boolean)
   if (!hs.length) return 'bad'
-  if (streetInHoods(h, hs, street)) return 'ok'
-  const k = nameKey(street)
+  // prompt 103: however it was written, it is looked at as the street of the official list that it is
+  const name = officialStreet(cityStreets, street) ?? street
+  if (streetInHoods(h, hs, name)) return 'ok'
+  const k = nameKey(name)
   return !h.mapped.has(k) && officialKeys(cityStreets).has(k) ? 'loose' : 'bad'
 }
 /**
@@ -251,6 +254,47 @@ export const nameKey = (s: string) =>
 /** a street's key with no "שדרות" or "סמטת" before it: "שדרות רוטשילד", "שד' רוטשילד" and "רוטשילד" are one street */
 export const streetKey = (s: string) => nameKey(s).replace(/^(שד|סמ) /, '')
 
+/**
+ * Prompt 103: the key of a street's name in another order or spelling: "קורצ'ק יאנוש", "יאנוש קורצ'אק" and "ינוש
+ * קורצ׳אק" are one. The words in any order, with no quote marks, and without א, ו and י inside a word. A name of one
+ * word, or a short one, has none (''): too many streets would share it. The same rule as scripts/build-street-hoods.mjs
+ */
+const bone = (w: string) => w[0] + w.slice(1).replace(/[אוי]/g, '')
+const bonesOf = (s: string) =>
+  s
+    .replace(/["'`״׳]/g, '')
+    .replace(/[-–־,.()]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w && !/^(רחוב|רח)$/.test(w))
+    .map(bone)
+export const variantKey = (s: string) => {
+  const b = bonesOf(s)
+  return b.length >= 2 && b.join('').length >= 5 ? b.sort().join(' ') : ''
+}
+type Listed = { key: Map<string, string>; variant: Map<string, string | null> }
+const listedCache = new WeakMap<string[], Listed>()
+/**
+ * The street of the city's official list that these words are, or null: the same name, then the same name with a
+ * building's number left at its end ("קורצ'ק יאנוש 8", "הדקל 14א"), then the same words in another order or spelling,
+ * only when exactly one street of the list fits.
+ */
+export function officialStreet(cityStreets: string[], street: string): string | null {
+  if (!listedCache.has(cityStreets)) {
+    const key = new Map<string, string>()
+    const variant = new Map<string, string | null>()
+    for (const s of cityStreets) {
+      if (!key.has(nameKey(s))) key.set(nameKey(s), s)
+      const v = variantKey(s)
+      if (v) variant.set(v, variant.has(v) ? null : s)
+    }
+    listedCache.set(cityStreets, { key, variant })
+  }
+  const { key, variant } = listedCache.get(cityStreets)!
+  const bare = cleanStreet(street)
+  return key.get(nameKey(street)) ?? (bare ? (key.get(nameKey(bare)) ?? variant.get(variantKey(bare)) ?? null) : null)
+}
+
 /** are these the same place, however each was written? */
 export const samePlace = (a: string, b: string) => !!a && !!b && nameKey(a) === nameKey(b)
 
@@ -274,8 +318,19 @@ export function findNames(list: string[], typed: string, max = 60): string[] {
 export function findStreets(list: string[], typed: string, max = 60): string[] {
   const found = findNames(list, typed, max)
   const bare = streetKey(typed)
-  if (!bare || bare === nameKey(typed)) return found
-  return [...new Set([...found, ...findNames(list, bare, max)])].slice(0, max)
+  const all = !bare || bare === nameKey(typed) ? found : [...new Set([...found, ...findNames(list, bare, max)])].slice(0, max)
+  if (all.length) return all
+  // prompt 103: nothing is written that way. The same words in another order or spelling, or with a number at the end:
+  // "יאנוש קורצ'אק" and "קורצאק" both find "קורצ'ק יאנוש"
+  const name = cleanStreet(typed)
+  const words = bonesOf(name)
+  if (words.join('').length < 3) return []
+  return list
+    .filter((n) => {
+      const its = bonesOf(n)
+      return words.every((w) => w.length > 1 && its.some((x) => x.startsWith(w)))
+    })
+    .slice(0, max)
 }
 
 /**

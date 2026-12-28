@@ -190,7 +190,7 @@ for (const [t, vp, mode] of [
   await click('[data-act="save-post"]', 900)
   check(`${t}: saving a new price says the property was lifted`, (await toast()) === 'המחיר עודכן והנכס הוקפץ לראש הפיד', await toast())
   const pp1 = await page.evaluate(() => ({ tag: document.querySelector('.pp-price [data-price-updated]')?.textContent.trim() ?? null, price: document.querySelector('.pp-price strong')?.textContent.trim() ?? null, open: !!document.querySelector('[data-form="edit-post"]') }))
-  check(`${t}: at once the page shows the new price and "עודכן מחיר" beside it`, pp1.tag === 'עודכן מחיר' && digits(pp1.price) === '2690000' && !pp1.open, pp1)
+  check(`${t}: at once the page shows the new price and "עדכון מחיר" beside it`, pp1.tag === 'עדכון מחיר' && digits(pp1.price) === '2690000' && !pp1.open, pp1)
   check(`${t}: "עודכן מחיר" is readable on the page (contrast)`, (await contrast(page, '.pp-price [data-price-updated]')) >= 4.5, await contrast(page, '.pp-price [data-price-updated]'))
   check(`${t}: the page has no sideways scroll`, (await sideways()) <= 0, await sideways())
   if (t.startsWith('phone')) {
@@ -209,7 +209,7 @@ for (const [t, vp, mode] of [
     return { first: document.querySelector('.ci-list article')?.id, tag: a?.querySelector('.fb-facts [data-price-updated]')?.textContent.trim() ?? null, price: a?.querySelector('.fb-facts strong')?.textContent.trim() ?? null, bump: a?.querySelector('[data-act="bump"]')?.dataset.ready, time: a?.querySelector('.bump-clock-time')?.textContent.trim() ?? null }
   })
   check(`${t}: the property went up to the top of the feed`, feed1.first === 'ci-p14', feed1)
-  check(`${t}: the feed card shows the new price with "עודכן מחיר"`, feed1.tag === 'עודכן מחיר' && digits(feed1.price) === '2690000', feed1)
+  check(`${t}: the feed card shows the new price with "עדכון מחיר"`, feed1.tag === 'עדכון מחיר' && digits(feed1.price) === '2690000', feed1)
   check(`${t}: the lift restarts the countdown of prompt 62 (23:5x)`, feed1.bump === '0' && /^23:5\d$/.test(feed1.time ?? ''), feed1)
   check(`${t}: "עודכן מחיר" is readable in the feed (contrast)`, (await contrast(page, '#ci-p14 [data-price-updated]')) >= 4.5, await contrast(page, '#ci-p14 [data-price-updated]'))
   const tagGeo = await page.evaluate(() => {
@@ -229,7 +229,7 @@ for (const [t, vp, mode] of [
   await go('/app/community')
   const kept = await state()
   const p14 = kept.items.find((i) => i.id === 'p14')
-  check(`${t}: after a reload: still at the top, still the new price and the tag`, (await firstInFeed()) === 'ci-p14' && p14?.property.price === 2690000 && typeof p14?.priceUpdatedAt === 'number' && (await text('#ci-p14 [data-price-updated]')) === 'עודכן מחיר', { first: await firstInFeed(), price: p14?.property.price })
+  check(`${t}: after a reload: still at the top, still the new price and the tag`, (await firstInFeed()) === 'ci-p14' && p14?.property.price === 2690000 && typeof p14?.priceUpdatedAt === 'number' && (await text('#ci-p14 [data-price-updated]')) === 'עדכון מחיר', { first: await firstInFeed(), price: p14?.property.price })
 
   // ============================================================ B. a property from my CRM, shared, edited from the feed
   // the card gets a street and a building number that is NOT to be shown, as a broker saves them on the form today
@@ -260,14 +260,14 @@ for (const [t, vp, mode] of [
     const a = document.querySelector(c)
     return { first: document.querySelector('.ci-list article')?.id, tag: a?.querySelector('[data-price-updated]')?.textContent.trim() ?? null, price: a?.querySelector('.fb-facts strong')?.textContent.trim() ?? null }
   }, C)
-  check(`${t}: at once, in the feed: at the top, the new price, "עודכן מחיר"`, now1.first === `ci-${post.id}` && now1.tag === 'עודכן מחיר' && digits(now1.price) === '8650000', now1)
+  check(`${t}: at once, in the feed: at the top, the new price, "עדכון מחיר"`, now1.first === `ci-${post.id}` && now1.tag === 'עדכון מחיר' && digits(now1.price) === '8650000', now1)
   const s1 = await state()
   post = s1.items.find((it) => it.id === post.id)
   check(`${t}: the CRM card has the new price too`, s1.crm.find((c) => c.id === 'c1')?.price === 8650000 && post.property.price === 8650000, s1.crm.find((c) => c.id === 'c1')?.price)
   check(`${t}: the post did not get the flat's number, the building's number or the owner's name`, !post.property.houseNo && !JSON.stringify(post).includes('"aptNo"') && !JSON.stringify(post).includes(s1.crm.find((c) => c.id === 'c1').client), post.property)
   await go(`/app/property/${post.id}`)
   const cp = await page.evaluate(() => ({ tag: document.querySelector('.pp-price [data-price-updated]')?.textContent.trim() ?? null, price: document.querySelector('.pp-price strong')?.textContent.trim() ?? null, street: document.querySelector('.pp-area [data-street]')?.textContent.trim() ?? null, act: document.querySelector('.pp-edit')?.dataset.act, exact: document.querySelector('[data-exact] b')?.textContent.trim() ?? null }))
-  check(`${t}: its page after a reload: the street, the new price, "עודכן מחיר", and "עריכה" of the CRM card`, cp.street === 'רחוב הרצל' && digits(cp.price) === '8650000' && cp.tag === 'עודכן מחיר' && cp.act === 'edit-property', cp)
+  check(`${t}: its page after a reload: the street, the new price, "עדכון מחיר", and "עריכה" of the CRM card`, cp.street === 'רחוב הרצל' && digits(cp.price) === '8650000' && cp.tag === 'עדכון מחיר' && cp.act === 'edit-property', cp)
   check(`${t}: the full address stays for me only, on my own page`, cp.exact === 'הרצל 12, דירה 3, הצפון הישן, תל אביב', cp.exact)
   await go('/app/crm?v=properties')
   check(`${t}: the CRM board shows the new price on the card`, digits(await text('[data-card="c1"]')).includes('865') , await text('[data-card="c1"]'))

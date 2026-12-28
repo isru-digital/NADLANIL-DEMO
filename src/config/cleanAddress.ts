@@ -50,8 +50,9 @@ export function hideNumbers(text: string | undefined | null, street = ''): strin
   let out = src
   if (name.length >= 2) out = out.replace(new RegExp(String.raw`(${safe(name)})[\s,]*(?:מספר\s*|מס['׳]?\s*)?${NUMBER}${NOT_A_SIZE}`, 'g'), '$1')
   out = out
-    .replace(new RegExp(String.raw`((?:^|[\s,(])[בלהמו]?(?:רחוב|רח['׳])(?:\s+[א-ת"׳״']+){1,3})\s+${NUMBER}${CLOSED}`, 'g'), '$1')
+    // the flat first: with its number still there, "ברחוב הרצל דירה 5" would lose the number and keep the word
     .replace(new RegExp(String.raw`[ \t,]*(^|[\s,(])[בלהמו]?(?:דירה|בניין|בנין|בית|כניסה)\s+(?:(?:מספר|מס['׳]?)\s*${NUMBER}${NOT_A_SIZE}|${NUMBER}${CLOSED})`, 'gm'), '$1')
+    .replace(new RegExp(String.raw`((?:^|[\s,(])[בלהמו]?(?:רחוב|רח['׳])(?:\s+[א-ת"׳״']+){1,3})\s+${NUMBER}${CLOSED}`, 'g'), '$1')
   if (out === src) return src
   return out.replace(/[ \t]*,(?=[ \t]*[.,\n]|[ \t]*$)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/ +([.,])/g, '$1').trim()
 }

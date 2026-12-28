@@ -314,6 +314,17 @@ export function adopt<T extends Item>(kind: Kind, row: Row): T | null {
   return card as T
 }
 
+/**
+ * Prompt 103: the server changed one thing of a card by itself (a new price, with the post it lifts). The card gets it
+ * in its own place on the board, and that thing alone counts as sent: another change that still waits goes on waiting.
+ */
+export function settle<T extends Item>(kind: Kind, id: string, sentNow: Body, patch: Partial<T>) {
+  const side = sides[kind]
+  const was = base[kind].get(id)
+  if (was) base[kind].set(id, JSON.stringify({ ...(JSON.parse(was) as Body), ...sentNow }))
+  side?.put((now) => now.map((x) => (x.id === id ? { ...x, ...patch } : x)))
+}
+
 /** a client who got a row of their own (or lost it): the properties that name them say so too */
 function owned(kind: Kind, id: string) {
   if (kind !== 'client') return

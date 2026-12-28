@@ -1,0 +1,494 @@
+/* Prompt 103 (28.12.2026): a property's full details and "עדכון מחיר" in the CRM. The page's own tokens only. */
+
+/* ------------------------------------------------------------ the card: it opens, and says so */
+html[data-theme] .kan-flat .kan-card.is-open-able {
+  cursor: pointer;
+}
+.kan-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kan-open:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.kan-open:focus-visible,
+.pu-btn:focus-visible,
+.pd-act:focus-visible,
+.pd-act:focus-within,
+.pd-tel:focus-visible,
+.pd-thumbs button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+html[data-theme] .kan-flat .kan-price {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.kan-flat .kan-price .pu-btn {
+  margin-inline-start: auto;
+}
+.pu-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease);
+}
+.pu-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--gold-soft);
+}
+.pu-btn:hover {
+  border-color: var(--line-gold);
+  background: rgb(var(--g) / 0.08);
+}
+
+/* ------------------------------------------------------------ "עדכון מחיר" */
+.pu {
+  display: grid;
+  gap: 16px;
+}
+.pu-now {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.pu-now dt {
+  font-size: 14.5px;
+  color: var(--text-dim);
+}
+.pu-now dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.pu .pu-field {
+  min-height: 54px;
+  padding-inline: 14px;
+}
+.pu .pu-field .mny-in {
+  min-height: 50px;
+  font-size: 20px;
+}
+/* the ring is on the whole field, not a second one on the number in it */
+.pu .pu-field .mny-in:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.pu .pu-field.is-wrong {
+  border-color: #b3261e;
+}
+html[data-mode='night'] .pu .pu-field.is-wrong {
+  border-color: #ffb4ab;
+}
+.pu-err {
+  margin: 8px 0 0;
+}
+.pu-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.pu-note svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  color: var(--gold-soft);
+}
+.pu-foot {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 10px;
+}
+.pu-foot .btn {
+  min-height: 52px;
+  justify-content: center;
+}
+.pu-foot .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.pu-spin {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgb(255 255 255 / 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pu-turn 0.8s linear infinite;
+}
+@keyframes pu-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ------------------------------------------------------------ the details: the head and the actions stay, the rest scrolls */
+.modal:has(> .pd) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal:has(> .pd) > .modal-head {
+  flex: none;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.modal:has(> .pd) > .modal-head h2 {
+  font-size: 21px;
+  line-height: 1.35;
+}
+.modal:has(> .pd) > .modal-head .icon-btn {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+.pd {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pd-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding-top: 18px;
+}
+.pd-body > * {
+  min-width: 0;
+}
+.pd h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.pd-photo {
+  position: relative;
+  overflow: hidden;
+  height: clamp(200px, 38dvh, 340px);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.pd-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pd-count {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgb(4 38 27 / 0.82);
+  font-size: 13px;
+  font-weight: 700;
+  direction: ltr;
+  color: #fff;
+}
+.pd-thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pd-thumbs button {
+  flex: none;
+  width: 68px;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.pd-thumbs button[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+.pd-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pd-top {
+  display: grid;
+  gap: 10px;
+}
+.pd-place {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 15.5px;
+  color: var(--text-dim);
+}
+.pd-place svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--gold-soft);
+}
+.pd-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.pd-status svg {
+  width: 14px;
+  height: 14px;
+}
+.pd-status.is-on {
+  border-color: rgb(var(--g) / 0.45);
+  background: rgb(var(--g) / 0.1);
+  color: var(--gold-lo3);
+}
+html[data-mode='night'] .pd-status.is-on {
+  color: var(--gold-hi3);
+}
+.pd-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+.pd-price > div {
+  display: grid;
+  gap: 2px;
+}
+.pd-price span {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.pd-price strong {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.pd-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+}
+.pd-facts dt,
+.pd-mine dt {
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.pd-facts dd,
+.pd-mine dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.pd-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.pd-extras li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pd-extras svg {
+  width: 15px;
+  height: 15px;
+  color: var(--gold-soft);
+}
+.pd-words {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* what only this broker sees: a ground of its own, and the lock */
+.pd-mine {
+  padding: 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.pd .pd-mine h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.pd-mine h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--gold-soft);
+}
+.pd-mine dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.pd-mine .pd-words {
+  display: block;
+  font-weight: 500;
+}
+.pd-tel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--gold-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.pd-tel svg {
+  width: 16px;
+  height: 16px;
+}
+.pd-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 26px 16px;
+  border-top: 1px solid var(--line);
+}
+.pd-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t) var(--ease),
+    border-color var(--t) var(--ease);
+}
+.pd-act:hover {
+  border-color: var(--line-gold);
+  background: rgb(var(--g) / 0.08);
+}
+.pd-act svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.pd-act.is-main {
+  border-color: #086a43;
+  background: #086a43;
+  color: #fff;
+}
+.pd-act.is-main:hover {
+  background: #064d31;
+}
+.pd-act.is-busy {
+  opacity: 0.7;
+}
+.pd-act input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (min-width: 760px) {
+  .pd-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pd-mine dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 24px;
+  }
+  .pd-mine [data-mine='address'],
+  .pd-mine [data-mine='notes'] {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .pd-foot {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 16px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pu-btn,
+  .pd-act {
+    transition: none;
+  }
+  .pu-spin {
+    animation-duration: 2s;
+  }
+}

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Lock, MapPin, Map as MapIcon, PenLine, Search, X } from 'lucide-react'
-import { clearMatch, findNames, findStreets, hasMap, loadHoodStreets, loadPlaces, loadStreetHoods, looseStreets, mapNames, nameKey, samePlace, streetInHoods, streetState, streetsIn, streetsLocked } from '../config/places'
+import { clearMatch, findNames, findStreets, hasMap, loadHoodStreets, loadPlaces, loadStreetHoods, looseStreets, mapNames, nameKey, officialStreet, samePlace, streetInHoods, streetState, streetsIn, streetsLocked } from '../config/places'
 import type { CityPlaces, HoodStreets } from '../config/places'
 import { HoodMap } from './HoodMap'
 import '../styles/places.css'
@@ -146,7 +146,15 @@ export function PlacePicker({
   // prompt 71: the drawn neighbourhoods of a property's street, when the map knows them
   // prompt 81: also when the street was written by hand in another spelling ("רח' הרצל" is "הרצל")
   const byKey = useMemo(() => new Map(Object.entries(streetHoods.of).map(([s, h]) => [nameKey(s), h])), [streetHoods])
-  const hoodsOf = (street: string) => (!many && streets && streetHoods.city === cities[0] ? streetHoods.of[street] ?? byKey.get(nameKey(street)) ?? [] : [])
+  // prompt 103: and in another order of its words, or with the building's number at its end
+  const real = (street: string) => {
+    for (const d of data) {
+      const name = officialStreet(d.streets, street)
+      if (name) return name
+    }
+    return street
+  }
+  const hoodsOf = (street: string) => (!many && streets && streetHoods.city === cities[0] ? streetHoods.of[street] ?? byKey.get(nameKey(street)) ?? byKey.get(nameKey(real(street))) ?? [] : [])
   // prompt 81: a street that was already there when the map's answer came (a pasted message, a draft, a quick hand)
   // fills an empty neighbourhood too. A neighbourhood the broker took off afterwards is not put back
   const street1 = many ? '' : value.streets[0] ?? ''
@@ -232,8 +240,8 @@ export function PlacePicker({
       const files = lockedCities.map(idxOf)
       // prompt 87b: a street that is tied to no neighbourhood goes with the neighbourhood it was picked under, so it is
       // looked at again (a buyer's search keeps it while a neighbourhood is left)
-      const isLoose = (s: string) => files.every((h) => !!h && !h.mapped.has(nameKey(s)))
-      const keep = next.streets.filter((s) => (!next.hoods.length ? false : files.some((h) => !h) ? true : files.some((h) => streetInHoods(h!, next.hoods, s)) || (many && isLoose(s))))
+      const isLoose = (s: string) => files.every((h) => !!h && !h.mapped.has(nameKey(real(s))))
+      const keep = next.streets.filter((s) => (!next.hoods.length ? false : files.some((h) => !h) ? true : files.some((h) => streetInHoods(h!, next.hoods, real(s))) || (many && isLoose(s))))
       if (keep.length !== next.streets.length) {
         setDropped(next.hoods.length && next.streets.filter((s) => !keep.includes(s)).every(isLoose) ? 'loose' : 'bad')
         // the new neighbourhood has its own streets: the box moves on to them, as it does after a first pick
@@ -300,7 +308,7 @@ export function PlacePicker({
   const offer = (k: Kind, n: string) => {
     const pool = all[k]
     if (!pool.length || pool.includes(n) || value.manual.includes(n)) return null
-    const m = clearMatch(pool, n)
+    const m = clearMatch(pool, n) ?? (k === 'street' ? officialStreet(pool, n) : null)
     return m && m !== n ? m : null
   }
   const free = (k: Kind, n: string) => !!all[k].length && !all[k].includes(n) && !value.manual.includes(n)

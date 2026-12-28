@@ -16,6 +16,8 @@
 import { readYad2Link } from './yad2link.js'
 import { bringAd, mayFetch } from './yad2fetch.js'
 import { dropUnused } from './media.js'
+import { cleanStreet, hideNumbers } from './cleanAddress.js'
+import { postAfter, priceLifts } from './community.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -209,6 +211,10 @@ const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'pho
 function publicView(row) {
   const out = {}
   for (const f of PUBLIC_FIELDS) out[f] = row[f]
+  // prompt 103: a number that was typed into the street, the title or the words goes out here, before the JSON leaves
+  out.street_name = cleanStreet(row.street_name)
+  out.title = hideNumbers(row.title, row.street_name)
+  out.description = hideNumbers(row.description, row.street_name)
   out.urban_renewal = !!row.urban_renewal
   out.features = arr(row.features_json)
   out.photos = arr(row.photos_json)
@@ -354,10 +360,45 @@ async function fetchAd(env, request, memberId) {
   return json({ ok: true, source_url: end.url, ...(got.ad ? { ad: got.ad } : { text: got.text }), duplicate: old ? view(PROPERTY, old) : null })
 }
 
+/**
+ * Prompt 103. POST /api/crm/properties/:id/price { price }: "עדכון מחיר". The property is looked for by its id AND the
+ * session's broker, so another broker's property does not exist here (404).
+ * A property that is up in the community takes its post with it: the new price, the top of the feed, and the mark
+ * "~priceat" the tag "עדכון מחיר" is drawn from. One that is not up changes in the CRM alone, and is never published
+ * from here. The same price again is refused, so it can never be a free lift. A price the broker hid stays hidden.
+ * Everything is written in one batch: the CRM and the feed cannot part ways. No new column is needed for any of it.
+ */
+async function reprice(env, request, id, memberId) {
+  const gone = () => json({ error: TABLES.properties.gone }, 404)
+  if (!TABLES.properties.id.test(id)) return gone()
+  const row = await env.DB.prepare('SELECT price FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+  if (!row) return gone()
+  const body = await bodyOf(request)
+  if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
+  const price = body.price
+  if (typeof price !== 'number' || !Number.isInteger(price) || price <= 0 || price > 2_000_000_000) return json({ error: 'המחיר צריך להיות מספר שלם וגדול מ-0.', code: 'bad_price' }, 400)
+  const same = () => json({ error: 'זה כבר המחיר של הנכס.', code: 'same_price' }, 409)
+  if (row.price === price) return same()
+  const now = Date.now()
+  const lifts = await priceLifts(env, id, memberId, price, now)
+  const [done] = await env.DB.batch([
+    // two taps at once: only the first one finds a price that is not the new one
+    env.DB.prepare('UPDATE properties SET price = ?, updated_at = ? WHERE id = ? AND member_id = ? AND price <> ?').bind(price, now, id, memberId, price),
+    ...lifts.map((l) => l.write),
+  ])
+  if (done.meta.changes !== 1) return same()
+  const saved = await env.DB.prepare('SELECT * FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+  if (!saved) return gone()
+  const posts = (await Promise.all(lifts.map((l) => postAfter(env, l.id, memberId)))).filter(Boolean)
+  return json({ ok: true, property: view(PROPERTY, saved), posts })
+}
+
 /** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
 export async function crm(env, request, path, member, tools = {}) {
   if (path === '/api/crm/properties/yad2-fetch') return request.method === 'POST' ? fetchAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   if (path === '/api/crm/yad2/check') return request.method === 'POST' ? checkAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
+  const priced = path.match(/^\/api\/crm\/properties\/([^/]+)\/price$/)
+  if (priced) return request.method === 'POST' ? reprice(env, request, priced[1], member.id) : json({ error: 'לא נמצא.' }, 404)
   const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
   if (!m) return json({ error: 'לא נמצא.' }, 404)
   return table(env, request, m[1], m[2] ?? null, member.id, tools.later)

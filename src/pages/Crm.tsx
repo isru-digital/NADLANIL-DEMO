@@ -5,7 +5,7 @@ import { CoopBadge } from '../components/CoopBadge'
 import { CoopField } from '../green/PriceCoop'
 import { coopFits } from '../config/coop'
 import { useEffect, useState } from 'react'
-import type { DragEvent } from 'react'
+import type { DragEvent, MouseEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
 import {
@@ -36,6 +36,7 @@ import type { CommunityItem, CrmItem, CrmStatus } from '../data/demo'
 import { useStore } from '../store'
 import { hasName, hasPhone } from '../config/propDesc'
 import { actionSlots, crmSlots } from '../config/navExtras'
+import type { CardView } from '../config/navExtras'
 import type { MatchAlert } from '../store'
 import { EASE, Modal, PageHead, Photo } from '../components/ui'
 import CommunityCard from '../components/CommunityCard'
@@ -158,6 +159,9 @@ export default function Crm() {
   const [overStage, setOverStage] = useState<CrmStatus | null>(null)
   const [publishing, setPublishing] = useState<{ item: CrmItem; topicId: TopicId } | null>(null)
 
+  // prompt 103: the window of one property: its full details, or its new price. Never both
+  const [view, setView] = useState<CardView | null>(null)
+
   // ?p= : the board opened from the owner's card, on the owner's property (prompt 35), or after an import from Yad2
   // (prompt 100). A search or a filter that is on would hide that property, so they are cleared.
   const aimed = params.get('p')
@@ -212,6 +216,17 @@ export default function Crm() {
     const next = flat ? undefined : nextStage(it.status)
     const publishedTo = publishedIds[it.id]
     const isProperty = it.kind === 'property'
+    // prompt 103: a tap anywhere on a property's card opens its details. A button, a link or a field inside it does only
+    // its own work; so does whatever a card opens in a window of its own (React passes a click in it up to the card)
+    const opens = flat && isProperty && !!crmSlots.Panels
+    const show = () => setView({ id: it.id, show: 'details' })
+    const onCard = (e: MouseEvent<HTMLElement>) => {
+      const at = e.target as HTMLElement
+      if (!e.currentTarget.contains(at) || at.closest('button, a, input, label, select, textarea, [role="button"]')) return
+      // words of the card that were just marked to be copied are not a tap
+      if (window.getSelection()?.toString()) return
+      show()
+    }
     return (
       <motion.div
         key={it.id}
@@ -219,8 +234,9 @@ export default function Crm() {
         transition={{ type: 'spring', stiffness: 380, damping: 34 }}
       >
         <article
-          className={`kan-card${dragId === it.id ? ' is-dragging' : ''}${aimed === it.id ? ' is-aimed' : ''}`}
+          className={`kan-card${dragId === it.id ? ' is-dragging' : ''}${aimed === it.id ? ' is-aimed' : ''}${opens ? ' is-open-able' : ''}`}
           data-card={it.id}
+          onClick={opens ? onCard : undefined}
           draggable={!flat}
           onDragStart={(e) => {
             e.dataTransfer.setData('text/plain', it.id)
@@ -256,7 +272,25 @@ export default function Crm() {
                 <span className="kan-updated">{it.updated}</span>
               )}
             </div>
-            <h3>{it.title}</h3>
+            <h3>
+              {opens ? (
+                <button
+                  type="button"
+                  className="kan-open"
+                  aria-haspopup="dialog"
+                  title="לכל פרטי הנכס"
+                  data-act="open-details"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    show()
+                  }}
+                >
+                  {it.title}
+                </button>
+              ) : (
+                it.title
+              )}
+            </h3>
             {it.street && (
               <p className="kan-address" data-exact title="רק אתם רואים את הכתובת המלאה">
                 <Lock />
@@ -310,6 +344,7 @@ export default function Crm() {
             <div className="kan-price">
               <span>{isProperty ? (dealOf(it) === 'rent' ? 'השכרה' : 'מחיר') : 'תקציב עד'}</span>
               <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>
+              {opens && crmSlots.PriceButton && <crmSlots.PriceButton item={it} onOpen={() => setView({ id: it.id, show: 'price' })} />}
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
             {isProperty && <CoopBadge pct={it.coopPct} at="line" deal={dealOf(it)} />}
@@ -322,7 +357,7 @@ export default function Crm() {
               </div>
             )}
             <p className="kan-note">{it.note}</p>
-            <div className="kan-actions">
+            <div className="kan-actions" onClick={(e) => e.stopPropagation()}>
               {publishedTo ? (
                 <>
                   <Link to={`/app/community?topic=${publishedTo}`} className="tag tag-green kan-published">
@@ -542,6 +577,8 @@ export default function Crm() {
         </>
       )}
 
+      {/* before the publish window: when the details give way to it, the page's scrolling is handed over in this order */}
+      {crmSlots.Panels && <crmSlots.Panels view={view} setView={setView} onPublish={(item) => setPublishing({ item, topicId: 'coop' })} />}
       <PublishModal request={publishing} onClose={() => setPublishing(null)} publishNow={publishNow} />
     </>
   )

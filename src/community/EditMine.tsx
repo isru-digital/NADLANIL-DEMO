@@ -105,7 +105,7 @@ function PostForm({ item, onClose }: { item: CommunityItem; onClose: () => void 
       {item.property && (
         <label className="field">
           <span className="field-label">
-            מחיר <small>(מחיר חדש מסומן "עודכן מחיר" ומקפיץ את הנכס לראש הפיד)</small>
+            מחיר <small>(מחיר חדש מסומן "עדכון מחיר" ומקפיץ את הנכס לראש הפיד)</small>
           </span>
           <MoneyInput value={price} onValue={setPrice} label="מחיר" name="post-price" />
         </label>
@@ -122,12 +122,15 @@ function PostForm({ item, onClose }: { item: CommunityItem; onClose: () => void 
   )
 }
 
-/** "עודכן מחיר": on the property's card in the feed and on its page, after its writer changed the price */
+/**
+ * "עדכון מחיר" (prompt 103; it said "עודכן מחיר" before): on the property's card in the feed and on its page, after its
+ * writer changed the price. When the price is hidden the tag stands alone: it says there is news, never the sum.
+ */
 export function PriceUpdated({ item }: { item: CommunityItem }) {
-  if (!item.priceUpdatedAt || !item.property || !(item.property.price > 0)) return null
+  if (!item.priceUpdatedAt || !item.property || (item.property.showPrice !== false && !(item.property.price > 0))) return null
   return (
     <span className="price-new" data-price-updated>
-      <RefreshCw aria-hidden /> עודכן מחיר
+      <RefreshCw aria-hidden /> עדכון מחיר
     </span>
   )
 }

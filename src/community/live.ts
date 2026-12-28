@@ -7,8 +7,8 @@ import { initials } from '../config/initials'
 import type { TopicId } from '../config/topics'
 import { topicById, topics } from '../config/topics'
 import { agoWords, brokers, waitWords } from '../data/demo'
-import type { Comment, CommunityItem, PropertyInfo, SearchSpec } from '../data/demo'
-import { cardOfRow, serverId } from '../crm/serverCrm'
+import type { Comment, CommunityItem, CrmItem, PropertyInfo, SearchSpec } from '../data/demo'
+import { cardOfRow, serverId, settle } from '../crm/serverCrm'
 
 /**
  * Prompt 83 (22.12.2026): the community of a real, approved broker lives on the server (/api/community/*, see
@@ -618,6 +618,22 @@ export async function liftPost(id: string): Promise<boolean> {
       side?.say(`אפשר להקפיץ שוב ${waitWords(next - Date.now())}`)
     } else side?.say(`ההקפצה לא בוצעה. ${why(r)}`)
     return false
+  })
+}
+
+/**
+ * Prompt 103: "עדכון מחיר" of a property in my CRM. The server changes the CRM and the post that is up together, and
+ * lifts it; the screen follows what it answered. Gives back what went wrong, or ''.
+ */
+export async function repriceCard(cardId: string, price: number): Promise<string> {
+  return queue(async () => {
+    const row = serverId('property', cardId)
+    if (!row) return 'הנכס עדיין נשמר בשרת. אפשר לנסות שוב בעוד רגע.'
+    const r = await call<{ property: { price: number }; posts: ApiPost[] }>(`/api/crm/properties/${row}/price`, { method: 'POST', body: { price } })
+    if (!r.ok || !r.data.property) return r.status === 409 || r.status === 404 ? (r.data.error ?? why(r)) : why(r)
+    settle<CrmItem>('property', cardId, { price: r.data.property.price }, { price: r.data.property.price, updated: 'עודכן עכשיו' })
+    for (const p of r.data.posts ?? []) putPost(localOf.get(p.id) ?? p.id, p, (was) => ({ ...ownPhoto(was), sourceId: was.sourceId }))
+    return ''
   })
 }
 

@@ -4,6 +4,8 @@
 // Run it by hand when the maps of public/geo were rebuilt:
 //   node scripts/build-street-hoods.mjs                    all ten cities
 //   node scripts/build-street-hoods.mjs --city=חולון       that city again (the flag may be given more than once)
+//   node scripts/build-street-hoods.mjs --add            what the file has stays, only streets that had no
+//                                                       neighbourhood are added to it (prompt 103)
 //   node scripts/build-street-hoods.mjs --cache=<folder>   keeps OpenStreetMap's answers there, and reads them back
 // It reads the neighbourhood shapes the app shows (the city's official layer in public/geo/official/<code>.json, or
 // the OpenStreetMap drawing in public/geo/<code>.json), asks OpenStreetMap (through the Overpass API,
@@ -54,6 +56,16 @@ const nameKey = (s) =>
     .trim()
 /** a street's key with no "שדרות" or "סמטת" before it: the state's list and the map do not always agree on it */
 const bareKey = (s) => nameKey(s).replace(/^(שד|סמ) /, '')
+/**
+ * Prompt 103, the same rule as src/config/places.ts: the state's list says "קורצ'ק יאנוש" and the map "יאנוש קורצ'אק".
+ * The words in any order, with no quote marks and without א, ו and י inside a word. A name of one word, or a short one,
+ * gets no such key: too many streets would share it.
+ */
+const variantKey = (s) => {
+  const words = s.replace(/["'`״׳]/g, '').replace(/[-–־,.()]/g, ' ').trim().split(/\s+/).filter((w) => !/^(רחוב|רח)$/.test(w))
+  const bones = words.map((w) => w[0] + w.slice(1).replace(/[אוי]/g, ''))
+  return words.length >= 2 && bones.join('').length >= 5 ? bones.sort().join(' ') : ''
+}
 
 // the public Overpass servers of OpenStreetMap's own data: the main one and its mirrors, whichever answers. They
 // fall over now and then, so a frame is asked for several times, and with --cache what came is never asked for again
@@ -88,6 +100,7 @@ const boxOf = (ring) => ring.reduce((b, [x, y]) => [Math.min(b[0], x), Math.min(
 
 // --city=<name> (once or more) builds only those again; the other cities keep the file they have
 const ONLY = process.argv.filter((a) => a.startsWith('--city=')).map((a) => a.slice(7).trim())
+const ADD = process.argv.includes('--add')
 const CACHE = process.argv.find((a) => a.startsWith('--cache='))?.slice(8)
 if (CACHE) fs.mkdirSync(CACHE, { recursive: true })
 const cityFile = (city) => fs.readdirSync(GEO).filter((n) => n.endsWith('.json')).map((n) => JSON.parse(fs.readFileSync(path.join(GEO, n), 'utf8'))).find((x) => x.city === city)
@@ -137,13 +150,17 @@ for (const city of CITIES.filter((c) => !ONLY.length || ONLY.includes(c))) {
     continue
   }
   const outFile = path.join(OUT, `${file.code}.json`)
-  const before = fs.existsSync(outFile) ? Object.keys(JSON.parse(fs.readFileSync(outFile, 'utf8')).streets ?? {}).length : 0
+  const had = fs.existsSync(outFile) ? (JSON.parse(fs.readFileSync(outFile, 'utf8')).streets ?? {}) : {}
+  const before = Object.keys(had).length
   // the state's list is the only source of a street's name; the map's spelling is tied to it by the shared key,
   // then by the key with no "שדרות" before it (only where that fits one street of the list)
   const byKey = new Map(file.streets.map((s) => [nameKey(s), s]))
   const bare = new Map()
   for (const s of file.streets) bare.set(bareKey(s), bare.has(bareKey(s)) ? null : s)
-  const listed = (name) => (name ? byKey.get(nameKey(name)) ?? bare.get(bareKey(name)) ?? null : null)
+  // and last, the same words in another order or spelling, only where that is one street of the list
+  const variants = new Map()
+  for (const s of file.streets) if (variantKey(s)) variants.set(variantKey(s), variants.has(variantKey(s)) ? null : s)
+  const listed = (name) => (name ? byKey.get(nameKey(name)) ?? bare.get(bareKey(name)) ?? variants.get(variantKey(name)) ?? null : null)
   const frame = hoods.reduce((b, h) => [Math.min(b[0], h.b[0]), Math.min(b[1], h.b[1]), Math.max(b[2], h.b[2]), Math.max(b[3], h.b[3])], [Infinity, Infinity, -Infinity, -Infinity])
   let all
   try {
@@ -182,6 +199,13 @@ for (const city of CITIES.filter((c) => !ONLY.length || ONLY.includes(c))) {
     streets[street] = its
     if (its.length === 1) one++
     else several++
+  }
+  if (ADD) {
+    const fresh = Object.keys(streets).filter((s) => !had[s])
+    console.log(city, 'added', fresh.length, fresh.join(' | '))
+    const all = { ...streets, ...had }
+    for (const s of Object.keys(streets)) delete streets[s]
+    for (const s of Object.keys(all).sort((a, b) => a.localeCompare(b, 'he'))) streets[s] = all[s]
   }
   // a list name with no shape of its own that is clearly one drawn neighbourhood
   const withStreets = new Set(Object.values(streets).flat())

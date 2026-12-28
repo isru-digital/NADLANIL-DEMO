@@ -101,6 +101,9 @@ export function registerActions(slots: typeof actionSlots) {
   Object.assign(actionSlots, slots)
 }
 
+/** prompt 103: which window of a property is open in the CRM */
+export type CardView = { id: string; show: 'details' | 'price' }
+
 /**
  * The green version shows the CRM's clients as a table of its own, in place of their cards on the board. With
  * nothing registered the CRM is the one board it always was. `onPublish` opens the CRM's own publish window.
@@ -134,6 +137,10 @@ export const crmSlots: {
   Bump?: ComponentType<{ item: import('../data/demo').CrmItem }>
   /** prompt 99: a small mark at the top of a property's card, beside its kind: where it was brought from */
   Mark?: ComponentType<{ item: import('../data/demo').CrmItem }>
+  /** prompt 103: "עדכון מחיר" beside the price of a property's card, and the windows a card opens: its full details and
+      the new price. One of the two at a time */
+  PriceButton?: ComponentType<{ item: import('../data/demo').CrmItem; onOpen: () => void }>
+  Panels?: ComponentType<{ view: CardView | null; setView: (v: CardView | null) => void; onPublish: (item: import('../data/demo').CrmItem) => void }>
   /** properties on one list, without stages (new, in progress, negotiation...) */
   flatProperties?: boolean
   /** prompt 61: a strip under the page's head, in both views (the green version: "רישום פעילות" and the last records) */

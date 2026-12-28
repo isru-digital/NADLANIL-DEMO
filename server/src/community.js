@@ -26,6 +26,7 @@ const MAX_BODY = 20_000
 const PAGE = 30
 const PAGE_MAX = 50
 const HISTORY_MAX = 200
+const TAGS_MAX = 20
 const ID = /^[a-f0-9]{16}$/
 const PROPERTY_ID = /^[a-z0-9]{8}$/
 const BUMP_STATUS = ['בוצעה', 'בוצעה, עם עדכון מחיר']
@@ -105,7 +106,7 @@ const POST = {
   property_type: ['property_type', line(40)],
   commission_pct: ['commission_pct', num(0, 100)],
   full_coop: ['full_coop', flag(0)],
-  tags: ['tags_json', list(20, 40)],
+  tags: ['tags_json', list(TAGS_MAX, 40)],
   show_price: ['show_price', flag(1)],
   show_image: ['show_image', flag(1)],
   image_url: ['image_url', imageUrl],
@@ -361,6 +362,35 @@ async function bumpPost(env, request, id, me) {
     .run()
   if (done.meta.changes !== 1) return json({ error: 'אפשר להקפיץ פוסט פעם ב-24 שעות.', code: 'too_soon', next_bump_at: now + BUMP_GAP }, 429)
   return json({ ok: true, post: postView(await onePost(env, id, me), me), next_bump_at: now + BUMP_GAP })
+}
+
+/**
+ * Prompt 103: what a new price of a CRM property does to its posts that are up now (crm.js, reprice). Gives back one
+ * write for each: the price, the lift to the top, the line in the history, and the mark the tag is drawn from. It is
+ * not held by the 24 hours of a lift by hand, since there is news in it; a post that already says this price is left
+ * alone. show_price is not touched: a hidden price stays hidden.
+ */
+export async function priceLifts(env, propertyId, me, price, now) {
+  const posts = (await env.DB.prepare('SELECT * FROM community_posts WHERE property_id = ? AND member_id = ? AND deleted_at IS NULL').bind(propertyId, me).all()).results
+  return posts
+    .filter((p) => p.price !== price)
+    .map((p) => {
+      const history = [...arr(p.bump_history_json), { at: now, status: BUMP_STATUS[1] }].slice(-HISTORY_MAX)
+      const tags = [`~priceat=${now}`, ...arr(p.tags_json).filter((t) => typeof t === 'string' && !t.startsWith('~priceat='))]
+      // the marks (~) are what the card is read from: when the list is full, a plain word gives way and not one of them
+      const kept = tags.length <= TAGS_MAX ? tags : [...tags.filter((t) => t.startsWith('~')), ...tags.filter((t) => !t.startsWith('~'))].slice(0, TAGS_MAX)
+      return {
+        id: p.id,
+        // it passes only while the post does not say this price yet: two taps at once lift it once
+        write: env.DB.prepare('UPDATE community_posts SET price = ?, bumped_at = ?, bump_history_json = ?, tags_json = ?, updated_at = ? WHERE id = ? AND member_id = ? AND deleted_at IS NULL AND price IS NOT ?')
+          .bind(price, now, JSON.stringify(history), JSON.stringify(kept), now, p.id, me, price),
+      }
+    })
+}
+/** a post of mine as it goes back to me, or null when it is no longer up */
+export async function postAfter(env, id, me) {
+  const row = await onePost(env, id, me)
+  return row ? postView(row, me) : null
 }
 
 /** Taken down by its writer, or by staff. The row stays, with the time it was taken down. */
