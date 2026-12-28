@@ -2,7 +2,7 @@ import { sendMail } from './mail.js'
 import { approvalMail, approveConfirmPage, donePage, leadMail, loginMail, rejectFormPage, rejectMail, welcomeMail } from './templates.js'
 import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
-import { earlySignup, earlySignupsAdmin } from './waitlist.js'
+import { earlySignup, earlySignupsAdmin, inviteFriend, referralInfo, unsubscribe } from './waitlist.js'
 import { community } from './community.js'
 import { publicShare, sharePage } from './shares.js'
 import { dropDevice, pushApi } from './push.js'
@@ -609,6 +609,10 @@ export default {
 
       if (path === '/' || path === '/api') return withCors(json({ ok: true, service: 'nadlanup community sign-up' }))
 
+      // prompt 104: "להסרה מעדכונים" of an e-mail of the early sign-up. A page, opened straight from the mail program
+      // (and the one-click POST of List-Unsubscribe), so it stands before the check of where a request came from
+      if (path === '/api/early-signup/unsubscribe' && (request.method === 'GET' || request.method === 'POST')) return await unsubscribe(env, url)
+
       // anything that changes something must come from the site itself
       if (path.startsWith('/api/') && request.method !== 'GET' && !okOrigin) return json({ error: 'מקור הבקשה לא מורשה.' }, 403)
 
@@ -622,7 +626,11 @@ export default {
       if (path === '/api/register' && request.method === 'POST') return withCors(await register(env, request, origin))
       if (path === '/api/license' && request.method === 'POST') return withCors(await licenseCheck(env, request))
       if (path === '/api/leads' && request.method === 'POST') return withCors(await newLead(env, request))
-      if (path === '/api/early-signup' && request.method === 'POST') return withCors(await earlySignup(env, request, { allowed, lookupLicense, newId }))
+      if (path === '/api/early-signup' && request.method === 'POST') return withCors(await earlySignup(env, request, { allowed, lookupLicense, newId, sendMail, later }))
+      // prompt 104: a broker of the early sign-up invites colleagues
+      if (path === '/api/early-signup/invite' && request.method === 'POST') return withCors(await inviteFriend(env, request, { allowed, newId }))
+      const rf = path.match(/^\/api\/early-signup\/referral\/([^/]+)$/)
+      if (rf && request.method === 'GET') return withCors(await referralInfo(env, request, rf[1], { allowed }))
       if (path === '/api/login' && request.method === 'POST') return withCors(await login(env, request))
       if (path === '/api/staff-login' && request.method === 'POST') return withCors(await staffLogin(env, request))
       if (path === '/api/session' && request.method === 'POST') return withCors(await openSession(env, request))
@@ -630,7 +638,7 @@ export default {
       // local testing only: the e-mails that would have gone out
       if (path === '/api/test/outbox' && env.TEST_MODE === '1') {
         if (request.method === 'DELETE') {
-          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'leads', 'community_posts', 'community_comments', 'community_likes', 'community_chats', 'community_messages', 'member_profiles'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'community_waitlist_invites', 'leads', 'community_posts', 'community_comments', 'community_likes', 'community_chats', 'community_messages', 'member_profiles'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
           return withCors(json({ ok: true }))
         }
         return withCors(json({ outbox: (await env.DB.prepare('SELECT * FROM outbox ORDER BY id').all()).results }))

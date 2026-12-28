@@ -10,6 +10,8 @@
  * registry does not answer, the sign-up is still kept, as 'pending_check'.
  */
 import { readBrokerCities } from './cities.js'
+import { PUBLIC_SITE, REFERRAL_GOAL, earlyWelcomeMail, firstName, referralProgressMail } from './referralMail.js'
+import { donePage } from './templates.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -45,7 +47,119 @@ const listOf = (text) => {
     return []
   }
 }
-const view = (row) => ({ ...row, cities: listOf(row.cities_json), consent_privacy: !!row.consent_privacy })
+/** what staff read. The secret of "להסרה מעדכונים" is nobody's to read */
+const view = ({ unsubscribe_token, ...row }) => ({ ...row, cities: listOf(row.cities_json), consent_privacy: !!row.consent_privacy, referral_count: row.referral_count ?? 0, priority_launch_month: !!row.priority_launch_month, marketing_opt_out: !!row.marketing_opt_out })
+
+// ---------------------------------------------------------------- prompt 104: inviting colleagues
+const DAY = 24 * HOUR
+const CODE = /^[a-f0-9]{10}$/
+const TOKEN = /^[a-f0-9]{32}$/
+const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('')
+const ipOf = (request) => request.headers.get('cf-connecting-ip') ?? 'local'
+
+/** A row from before the migration's own fill, or one that somehow has no code: it gets its code and token now. */
+async function withCodes(env, row) {
+  if (!row || (row.referral_code && row.unsubscribe_token)) return row
+  await env.DB.prepare('UPDATE community_waitlist SET referral_code = COALESCE(referral_code, ?), unsubscribe_token = COALESCE(unsubscribe_token, ?) WHERE id = ?').bind(hex(5), hex(16), row.id).run()
+  return env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(row.id).first()
+}
+const byCode = (env, code) => (CODE.test(code) ? env.DB.prepare('SELECT * FROM community_waitlist WHERE referral_code = ?').bind(code).first() : null)
+
+/**
+ * All that anybody outside may know of a broker's invitations: a first name, a count that stops at three, whether the
+ * benefit was reached, and the link. Never an address, a phone, a licence number, or anything of the colleagues.
+ */
+const referralView = (env, row) => ({
+  first_name: firstName(row.full_name),
+  referral_count: Math.max(0, Math.min(REFERRAL_GOAL, row.referral_count ?? 0)),
+  priority_launch_month: !!row.priority_launch_month,
+  link: `${PUBLIC_SITE}/kehila/early?ref=${row.referral_code}`,
+})
+
+/** the same person: never counted as their own colleague */
+const samePerson = (a, s) => a.email === s.email || a.phone === s.phone || a.license_no === s.license_no
+
+/** GET /api/early-signup/referral/:code (public): what "הזמנת חבר" shows when it is opened from the welcome e-mail. */
+export async function referralInfo(env, request, code, tools) {
+  if (!(await tools.allowed(env, `refinfo:${ipOf(request)}`, 120, HOUR))) return json({ error: 'יותר מדי בקשות. נסו שוב בעוד שעה.' }, 429)
+  const row = await byCode(env, String(code).toLowerCase())
+  if (!row) return json({ error: 'הקישור לא נמצא.' }, 404)
+  return json(referralView(env, row))
+}
+
+/**
+ * POST /api/early-signup/invite (public) { code, friend_name, friend_phone, friend_email }: the friend a broker is
+ * about to write to in WhatsApp. All three are needed. Nothing is ever sent to that phone or address from here: no
+ * e-mail, no message. The answer says only "kept": never whether that friend is already signed up, or who else
+ * invited them.
+ */
+export async function inviteFriend(env, request, tools) {
+  if (!(await tools.allowed(env, `invite:${ipOf(request)}`, 30, HOUR))) return json({ error: 'יותר מדי הזמנות מהמקום הזה. נסו שוב בעוד שעה.' }, 429)
+  const b = await request.json().catch(() => null)
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'הבקשה לא תקינה.' }, 400)
+  const inviter = await byCode(env, String(b.code ?? '').toLowerCase())
+  if (!inviter) return json({ error: 'הקישור לא נמצא.' }, 404)
+  const name = str(b.friend_name, 80)
+  const phone = israeliMobile(b.friend_phone)
+  const email = str(b.friend_email, 160).toLowerCase()
+  const fields = {}
+  if (name.length < 2) fields.friend_name = 'צריך את שם החבר.'
+  if (!phone) fields.friend_phone = 'צריך מספר נייד ישראלי, למשל 050-1234567.'
+  else if (phone === inviter.phone) fields.friend_phone = 'זה המספר שלך. מזינים מספר של חבר.'
+  if (!isEmail(email)) fields.friend_email = 'כתובת המייל לא נראית תקינה.'
+  else if (email === inviter.email) fields.friend_email = 'זה המייל שלך. מזינים מייל של חבר.'
+  if (Object.keys(fields).length) return json({ error: 'חסרים פרטים.', fields }, 400)
+  if (!(await tools.allowed(env, `invitec:${inviter.id}`, 40, DAY))) return json({ error: 'הגעתם למספר ההזמנות להיום. נסו שוב מחר.' }, 429)
+  const now = Date.now()
+  // the same friend again (the same phone or the same address): the open invitation is only made fresh
+  const open = await env.DB.prepare('SELECT id FROM community_waitlist_invites WHERE inviter_waitlist_id = ? AND converted_waitlist_id IS NULL AND (friend_phone_normalized = ? OR friend_email_normalized = ?) ORDER BY created_at DESC LIMIT 1').bind(inviter.id, phone, email).first()
+  if (open) await env.DB.prepare('UPDATE community_waitlist_invites SET friend_name = ?, friend_phone_normalized = ?, friend_email_normalized = ?, created_at = ? WHERE id = ?').bind(name, phone, email, now, open.id).run()
+  else await env.DB.prepare('INSERT INTO community_waitlist_invites (id, inviter_waitlist_id, inviter_code, friend_name, friend_phone_normalized, friend_email_normalized, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(tools.newId(), inviter.id, inviter.referral_code, name, phone, email, now).run()
+  return json({ ok: true })
+}
+
+/**
+ * /api/early-signup/unsubscribe?token=... : "להסרה מעדכונים" of an e-mail, in one click. A page, not JSON.
+ * It only ever turns updates off, and says the same whether it was already off.
+ */
+export async function unsubscribe(env, url) {
+  const token = String(url.searchParams.get('token') ?? '').toLowerCase()
+  const done = TOKEN.test(token) ? await env.DB.prepare('UPDATE community_waitlist SET marketing_opt_out = 1 WHERE unsubscribe_token = ?').bind(token).run() : { meta: { changes: 0 } }
+  const ok = done.meta.changes > 0
+  const html = ok
+    ? donePage({ site: PUBLIC_SITE, title: 'הוסרת מהעדכונים', text: 'לא נשלח אליך יותר עדכונים במייל על הזמנת חברים. ההרשמה המוקדמת שלך נשארת כמו שהיא.' })
+    : donePage({ site: PUBLIC_SITE, title: 'הקישור לא תקין', text: 'לא מצאנו את הקישור הזה. אפשר לנסות שוב מהמייל האחרון שקיבלת.', mark: '!', grey: true })
+  return new Response(html, { status: ok ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } })
+}
+
+/** Who brought this sign-up: the code of the address first, and with none, the last open invitation of this phone or of this e-mail address. */
+async function inviterOf(env, s, ref) {
+  let inviter = await byCode(env, ref)
+  if (inviter && samePerson(inviter, s)) inviter = null
+  if (inviter) return inviter
+  const invite = await env.DB.prepare('SELECT inviter_waitlist_id FROM community_waitlist_invites WHERE (friend_phone_normalized = ? OR friend_email_normalized = ?) AND converted_waitlist_id IS NULL ORDER BY created_at DESC, rowid DESC LIMIT 1').bind(s.phone, s.email).first()
+  if (!invite) return null
+  inviter = await withCodes(env, await env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(invite.inviter_waitlist_id).first())
+  return inviter && !samePerson(inviter, s) ? inviter : null
+}
+
+/**
+ * After a colleague is in: the broker's count is counted again from the rows themselves (so nothing is ever counted
+ * twice), the third one turns the first month of priority on, and the open invitations of that phone are closed.
+ * @returns the broker's row as it is now
+ */
+async function credit(env, inviter, friend) {
+  await env.DB.prepare(
+    `UPDATE community_waitlist SET
+       referral_count = (SELECT COUNT(*) FROM community_waitlist f WHERE f.referred_by_code = ?),
+       priority_launch_month = CASE WHEN (SELECT COUNT(*) FROM community_waitlist f WHERE f.referred_by_code = ?) >= ? THEN 1 ELSE priority_launch_month END
+     WHERE id = ?`,
+  )
+    .bind(inviter.referral_code, inviter.referral_code, REFERRAL_GOAL, inviter.id)
+    .run()
+  await env.DB.prepare('UPDATE community_waitlist_invites SET converted_waitlist_id = ? WHERE (friend_phone_normalized = ? OR friend_email_normalized = ?) AND converted_waitlist_id IS NULL').bind(friend.id, friend.phone, friend.email).run()
+  return env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(inviter.id).first()
+}
 
 const ALREADY = 'כבר נרשמתם להרשמה המוקדמת. נחזור אליכם בקרוב.'
 
@@ -77,33 +191,62 @@ export async function earlySignup(env, request, tools) {
   if (b.consent_privacy !== true) errors.consent_privacy = 'צריך לאשר את מדיניות הפרטיות.'
   if (Object.keys(errors).length) return json({ error: 'חסרים פרטים.', fields: errors }, 400)
 
-  const twin = await env.DB.prepare('SELECT id FROM community_waitlist WHERE email = ? OR phone = ?').bind(s.email, s.phone).first()
-  if (twin) return json({ error: ALREADY, code: 'already' }, 409)
+  const twin = await env.DB.prepare('SELECT * FROM community_waitlist WHERE email = ? OR phone = ?').bind(s.email, s.phone).first()
+  if (twin) {
+    // prompt 104: the same broker again keeps the link they have, and nothing is counted. The link is handed back
+    // only to whoever typed both the address and the phone of that sign-up
+    const mine = twin.email === s.email && twin.phone === s.phone ? await withCodes(env, twin) : null
+    return json({ error: ALREADY, code: 'already', ...(mine ? { referral: referralView(env, mine) } : {}) }, 409)
+  }
+  const inviter = await inviterOf(env, s, String(b.ref ?? '').toLowerCase())
 
   // the registry: found, not found, or no answer now (then a check later, and the sign-up is kept)
   const found = await tools.lookupLicense(env, s.license_no)
   const license_status = found.status === 'verified' ? 'verified' : found.status === 'not_found' ? 'not_found' : 'pending_check'
   const utm = Object.fromEntries(UTM.map((k) => [k, str(b[k], 200)]))
   const id = tools.newId()
+  const row = { id, full_name: s.full_name, phone: s.phone, email: s.email, referral_code: hex(5), unsubscribe_token: hex(16), referral_count: 0, priority_launch_month: 0 }
   try {
     await env.DB.prepare(
-      'INSERT INTO community_waitlist (id, full_name, license_no, license_status, phone, email, cities_json, consent_privacy, utm_source, utm_medium, utm_campaign, utm_content, fbclid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO community_waitlist (id, full_name, license_no, license_status, phone, email, cities_json, consent_privacy, utm_source, utm_medium, utm_campaign, utm_content, fbclid, created_at, referral_code, unsubscribe_token, referred_by_code) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
-      .bind(id, s.full_name, s.license_no, license_status, s.phone, s.email, JSON.stringify(s.cities), utm.utm_source, utm.utm_medium, utm.utm_campaign, utm.utm_content, str(b.fbclid, 500), Date.now())
+      .bind(id, s.full_name, s.license_no, license_status, s.phone, s.email, JSON.stringify(s.cities), utm.utm_source, utm.utm_medium, utm.utm_campaign, utm.utm_content, str(b.fbclid, 500), Date.now(), row.referral_code, row.unsubscribe_token, inviter?.referral_code ?? null)
       .run()
   } catch (e) {
     // two sign-ups of the same person at the same moment: the second meets the unique index
     if (/UNIQUE/i.test(String(e?.message ?? e))) return json({ error: ALREADY, code: 'already' }, 409)
     throw e
   }
-  return json({ ok: true, name: s.full_name })
+  const brought = inviter ? await credit(env, inviter, row) : null
+
+  // the e-mails: the welcome to the new broker, and to whoever brought them a word on their progress (up to the
+  // third colleague, and never to someone who asked for no updates). A sign-up never waits for an e-mail and never
+  // fails with it: on the live server they go out after the answer left.
+  if (tools.sendMail) {
+    const mails = async () => {
+      await tools.sendMail(env, { to: s.email, kind: 'early_welcome', ...earlyWelcomeMail({ row }) })
+      if (brought && !brought.marketing_opt_out && brought.referral_count >= 1 && brought.referral_count <= REFERRAL_GOAL)
+        await tools.sendMail(env, { to: brought.email, kind: brought.referral_count >= REFERRAL_GOAL ? 'early_referral_goal' : 'early_referral', ...referralProgressMail({ row: brought, count: brought.referral_count }) })
+    }
+    const quiet = mails().catch(() => null)
+    if (tools.later && env.TEST_MODE !== '1') tools.later(quiet)
+    else await quiet
+  }
+  return json({ ok: true, name: s.full_name, referral: referralView(env, row) })
 }
 
 /** /api/admin/early-signups...: staff only (index.js checks the session before it calls this). */
 export async function earlySignupsAdmin(env, request, path, staff) {
   if (path === '/api/admin/early-signups' && request.method === 'GET') {
     const rows = (await env.DB.prepare('SELECT * FROM community_waitlist ORDER BY created_at DESC, rowid DESC LIMIT 2000').all()).results
-    return json({ signups: rows.map(view) })
+    // prompt 104: the friends of each broker. "הצטרף": signed up and counted for this broker. "הוזמן": written down in
+    // "הזמנת חבר" and not signed up yet. Staff only, like the rest of this list
+    const open = (await env.DB.prepare('SELECT inviter_waitlist_id, friend_name, friend_phone_normalized, friend_email_normalized FROM community_waitlist_invites WHERE converted_waitlist_id IS NULL ORDER BY created_at DESC LIMIT 5000').all()).results
+    const friends = (row) => [
+      ...rows.filter((f) => row.referral_code && f.referred_by_code === row.referral_code).map((f) => ({ name: f.full_name, phone: f.phone, email: f.email, status: 'joined' })),
+      ...open.filter((i) => i.inviter_waitlist_id === row.id).map((i) => ({ name: i.friend_name, phone: i.friend_phone_normalized, email: i.friend_email_normalized, status: 'invited' })),
+    ]
+    return json({ signups: rows.map((row) => ({ ...view(row), friends: friends(row) })) })
   }
   const one = path.match(/^\/api\/admin\/early-signups\/([a-f0-9]{16})\/status$/)
   if (one && request.method === 'POST') {

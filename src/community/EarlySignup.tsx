@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Handshake, LoaderCircle, PartyPopper, X } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, Gift, Handshake, LoaderCircle, PartyPopper, X } from 'lucide-react'
 import { PLATFORM_NAME } from '../config'
 import { COMMUNITY_NAME } from '../config/community'
 import { call } from '../auth/session'
@@ -11,6 +11,9 @@ import CommunityBrand from './CommunityBrand'
 import CityCombo from './CityCombo'
 import { CityCount, CityLimitNote, useCityNudge } from '../components/CityLimit'
 import { MAX_BROKER_CITIES } from '../config/brokerCities'
+import InviteFriend from './InviteFriend'
+import { REFERRAL_BADGE_LABEL, REFERRAL_GOAL } from '../config/referral'
+import type { Referral } from '../config/referral'
 import '../styles/early.css'
 
 /**
@@ -40,8 +43,20 @@ function campaign() {
   return Object.fromEntries(MARKS.map((k) => [k, (q.get(k) ?? '').slice(0, k === 'fbclid' ? 500 : 200)]).filter(([, v]) => v)) as Partial<Record<(typeof MARKS)[number], string>>
 }
 
+/** prompt 104: the code of whoever sent this visitor (?ref=), and the code of a broker who came to invite (?invite=) */
+const codeIn = (key: 'ref' | 'invite') => {
+  const v = (new URLSearchParams(window.location.search).get(key) ?? '').toLowerCase()
+  return /^[a-f0-9]{10}$/.test(v) ? v : ''
+}
+
 export default function EarlySignup() {
   const [marks] = useState(campaign)
+  const [ref] = useState(() => codeIn('ref'))
+  // prompt 104: this broker's own invitations (after a sign-up, or from the button of the welcome e-mail)
+  const [mine, setMine] = useState<Referral | null>(null)
+  const [inviting, setInviting] = useState(false)
+  const closeInvite = useCallback(() => setInviting(false), [])
+  const inviteBtn = useRef<HTMLButtonElement>(null)
   const [name, setName] = useState('')
   const [license, setLicense] = useState('')
   const [phone, setPhone] = useState('')
@@ -53,7 +68,7 @@ export default function EarlySignup() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
-  const [done, setDone] = useState<null | 'new' | 'already'>(null)
+  const [done, setDone] = useState<null | 'new' | 'already' | 'invite'>(null)
   const form = useRef<HTMLFormElement>(null)
   const after = useRef<HTMLElement>(null)
 
@@ -67,6 +82,21 @@ export default function EarlySignup() {
   useEffect(() => {
     if (done) after.current?.focus()
   }, [done])
+  // the button of the welcome e-mail: /kehila/early?invite=<code> opens "הזמנת חבר" at once
+  useEffect(() => {
+    const code = codeIn('invite')
+    if (!code) return
+    let on = true
+    void call<Referral>(`/api/early-signup/referral/${code}`, { token: '' }).then((r) => {
+      if (!on || !r.ok || !r.data.link) return
+      setMine(r.data)
+      setDone('invite')
+      setInviting(true)
+    })
+    return () => {
+      on = false
+    }
+  }, [])
 
   // prompt 96: a field that is being changed loses its own red line at once (the others keep theirs), and so does the line over the button
   const touch = (f: Field) => {
@@ -96,12 +126,13 @@ export default function EarlySignup() {
     if (first) return form.current?.querySelector<HTMLElement>(`[data-f="${first === 'consent_privacy' ? 'consent' : first === 'cities' ? 'cities' : first}"]`)?.focus()
 
     setBusy(true)
-    const r = await call<{ name?: string }>('/api/early-signup', {
+    const r = await call<{ name?: string; referral?: Referral }>('/api/early-signup', {
       method: 'POST',
       token: '',
-      body: { full_name: name.trim(), license_no: license.replace(/[\s-]/g, ''), phone: phone.trim(), email: mail, cities, consent_privacy: true, ...marks },
+      body: { full_name: name.trim(), license_no: license.replace(/[\s-]/g, ''), phone: phone.trim(), email: mail, cities, consent_privacy: true, ...marks, ...(ref ? { ref } : {}) },
     })
     setBusy(false)
+    if (r.data.referral?.link) setMine(r.data.referral)
     if (r.ok) {
       // the campaign's own pixel, only when the page carries one
       const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq
@@ -145,14 +176,42 @@ export default function EarlySignup() {
           {done ? (
             <section ref={after} tabIndex={-1} className="ke-card ke-done" data-state={done} aria-live="polite">
               <span className="ke-mark" aria-hidden>
-                {done === 'new' ? <PartyPopper /> : <BadgeCheck />}
+                {done === 'new' ? <PartyPopper /> : done === 'invite' ? <Gift /> : <BadgeCheck />}
               </span>
-              <h2>{done === 'new' ? 'נרשמתם. נתראה ביום הפתיחה.' : 'כבר נרשמתם להרשמה המוקדמת.'}</h2>
-              <p>{done === 'new' ? 'נאמת את הרישיון, ונעדכן אתכם במייל ובטלפון ברגע שהקהילה נפתחת.' : 'הפרטים שלכם כבר אצלנו, ואין צורך להירשם שוב. נעדכן אתכם ברגע שהקהילה נפתחת.'}</p>
-              <a className="ke-btn ke-wa" href={`https://api.whatsapp.com/send?text=${encodeURIComponent(SHARE_TEXT)}`} target="_blank" rel="noopener noreferrer" data-act="share-wa">
-                <WhatsAppIcon /> לשתף עם עוד מתווכים בוואטסאפ
-              </a>
-              <p className="ke-small">ככל שיותר מתווכים בפנים, יש יותר שיתופי פעולה לכולם.</p>
+              <h2>{done === 'new' ? 'נרשמתם. נתראה ביום הפתיחה.' : done === 'invite' ? `היי ${mine?.first_name ?? ''}, מזמינים חברים?` : 'כבר נרשמתם להרשמה המוקדמת.'}</h2>
+              <p>
+                {done === 'new'
+                  ? 'נאמת את הרישיון, ונעדכן אתכם במייל ובטלפון ברגע שהקהילה נפתחת.'
+                  : done === 'invite'
+                    ? 'ההרשמה המוקדמת שלך אצלנו. מכאן מזמינים חברים, והם נרשמים דרך הקישור האישי שלך.'
+                    : 'הפרטים שלכם כבר אצלנו, ואין צורך להירשם שוב. נעדכן אתכם ברגע שהקהילה נפתחת.'}
+              </p>
+              {mine ? (
+                <>
+                  <div className="ke-invite" data-invite-block>
+                    <p>
+                      מזמינים {REFERRAL_GOAL} חברים ומקבלים סמל <b>"{REFERRAL_BADGE_LABEL}"</b> וחודש ראשון של <b>עדיפות חשיפה</b> לנכסים שלך בקהילה.
+                    </p>
+                    <button ref={inviteBtn} type="button" className="ke-btn ke-gold" onClick={() => setInviting(true)} data-act="invite-friend">
+                      <Gift aria-hidden /> הזמנת חבר
+                    </button>
+                    <p className="ke-count" data-count={Math.min(REFERRAL_GOAL, mine.referral_count)}>
+                      <b className="num" dir="ltr">
+                        {Math.min(REFERRAL_GOAL, mine.referral_count)}/{REFERRAL_GOAL}
+                      </b>{' '}
+                      חברים הצטרפו דרכך
+                    </p>
+                  </div>
+                  <InviteFriend mine={mine} open={inviting} onClose={closeInvite} opener={inviteBtn} />
+                </>
+              ) : (
+                <>
+                  <a className="ke-btn ke-wa" href={`https://api.whatsapp.com/send?text=${encodeURIComponent(SHARE_TEXT)}`} target="_blank" rel="noopener noreferrer" data-act="share-wa">
+                    <WhatsAppIcon /> לשתף עם עוד מתווכים בוואטסאפ
+                  </a>
+                  <p className="ke-small">ככל שיותר מתווכים בפנים, יש יותר שיתופי פעולה לכולם.</p>
+                </>
+              )}
             </section>
           ) : (
             <form ref={form} className="ke-card" onSubmit={submit} noValidate data-form="early">

@@ -1,0 +1,381 @@
+/* Prompt 104: "הזמנת חבר" of the early sign-up. The same deep green as the page it opens over, by day and by night:
+   that page has one look at every hour. A sheet from the bottom on a phone, a card in the middle on a computer. */
+.if-back {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgb(1 12 8 / 0.72);
+  backdrop-filter: blur(6px);
+  animation: if-fade 0.2s ease-out;
+  overscroll-behavior: contain;
+}
+.if {
+  --if-mint: #9ff0c9;
+  --if-dim: #b4cdc1;
+  --if-line: rgb(159 240 201 / 0.2);
+  --if-gold: #f2cf6b;
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  padding: 16px 18px calc(14px + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  border: 1px solid var(--if-line);
+  border-block-end: 0;
+  background: radial-gradient(120% 70% at 50% 0%, #0f3a2a 0%, #0a2219 55%, #071a13 100%);
+  color: #f1faf5;
+  text-align: center;
+  box-shadow: 0 -30px 80px -30px rgb(0 0 0 / 0.8);
+  animation: if-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  outline: none;
+}
+@keyframes if-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes if-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.if-x {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.07);
+  color: #f1faf5;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.18s ease-out;
+}
+.if-x:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.if-x svg {
+  width: 20px;
+  height: 20px;
+}
+.if-gift {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #f6dc8c, #e0b23f);
+  color: #2b2104;
+  box-shadow: 0 0 0 5px rgb(242 207 107 / 0.12), 0 14px 34px -12px rgb(242 207 107 / 0.6);
+}
+.if-gift svg {
+  width: 22px;
+  height: 22px;
+}
+.if h2 {
+  margin: 0;
+  padding-inline: 30px;
+  font-size: clamp(19px, 5vw, 24px);
+  line-height: 1.25;
+  font-weight: 800;
+  text-wrap: balance;
+}
+/* ---- the meter */
+.if-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+}
+.if-meter ol {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.if-meter li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px dashed rgb(159 240 201 / 0.4);
+  color: var(--if-dim);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.if-meter li + li {
+  margin-inline-start: 24px;
+}
+/* the line between two steps */
+.if-meter li + li::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: calc(100% + 4px);
+  width: 18px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(159 240 201 / 0.22);
+}
+.if-meter li.is-in {
+  border: 2px solid var(--if-mint);
+  background: linear-gradient(150deg, #0fa46b, #07643f);
+  color: #fff;
+  box-shadow: 0 0 0 3px rgb(159 240 201 / 0.12);
+}
+.if-meter li.is-in + li.is-in::before,
+.if-meter li.is-in + li::before {
+  background: var(--if-mint);
+}
+.if-meter li svg {
+  width: 18px;
+  height: 18px;
+}
+.if-meter p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--if-dim);
+}
+.if-meter p b {
+  display: inline-block;
+  font-size: 18px;
+  color: var(--if-mint);
+}
+/* ---- what three colleagues bring */
+.if-win {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 9px 12px;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid rgb(242 207 107 / 0.34);
+  background: rgb(242 207 107 / 0.07);
+  text-align: start;
+}
+.if-win li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #e6f3ec;
+}
+.if-win svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 1px;
+  color: var(--if-gold);
+}
+.if-win b {
+  color: #fff;
+}
+/* ---- the friend: a name, a mobile, an e-mail. All three are needed */
+.if-form {
+  display: grid;
+  gap: 8px;
+}
+.if-field {
+  display: grid;
+  gap: 3px;
+  text-align: start;
+}
+.if-field > span {
+  font-size: 14px;
+  font-weight: 700;
+}
+.if-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgb(159 240 201 / 0.3);
+  background: #05150f;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.if-field input::placeholder {
+  color: #7d9a8c;
+}
+.if-field input:focus-visible {
+  outline: none;
+  border-color: var(--if-mint);
+  box-shadow: 0 0 0 3px rgb(159 240 201 / 0.22);
+}
+.if-field input[aria-invalid='true'] {
+  border-color: #ffb4ab;
+}
+.if-hint,
+.if-err {
+  font-style: normal;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--if-dim);
+}
+.if-err {
+  font-weight: 700;
+  color: #ffb4ab;
+}
+/* ---- the two buttons */
+.if-wa,
+.if-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s ease-out, filter 0.18s ease-out, background 0.18s ease-out, border-color 0.18s ease-out;
+}
+.if-wa {
+  border: 0;
+  background: #25d366;
+  color: #04230f;
+  box-shadow: 0 16px 34px -16px rgb(37 211 102 / 0.75);
+}
+.if-wa:hover {
+  filter: brightness(1.06);
+}
+.if-wa:active,
+.if-copy:active {
+  transform: scale(0.98);
+}
+.if-wa svg {
+  width: 24px;
+  height: 24px;
+}
+.if-copy {
+  min-height: 46px;
+  border: 1.5px solid rgb(159 240 201 / 0.36);
+  background: transparent;
+  color: #f1faf5;
+  font-size: 16px;
+  font-weight: 700;
+}
+.if-copy:hover {
+  background: rgb(159 240 201 / 0.08);
+}
+.if-copy.is-done {
+  border-color: var(--if-mint);
+  background: rgb(159 240 201 / 0.14);
+  color: var(--if-mint);
+}
+.if-copy svg {
+  width: 19px;
+  height: 19px;
+}
+.if-x:focus-visible,
+.if-wa:focus-visible,
+.if-copy:focus-visible {
+  outline: 2px solid var(--if-mint);
+  outline-offset: 3px;
+}
+.if-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--if-line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--if-dim);
+}
+.if-note svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-block-start: 3px;
+  color: var(--if-mint);
+}
+@media (min-width: 700px) {
+  .if-back {
+    align-items: center;
+    padding: 24px;
+  }
+  .if {
+    gap: 12px;
+    padding: 26px 32px 22px;
+    border-radius: 28px;
+    border-block-end: 1px solid var(--if-line);
+    box-shadow: 0 40px 100px -40px rgb(0 0 0 / 0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .if-back,
+  .if {
+    animation: none;
+  }
+  .if-wa,
+  .if-copy,
+  .if-x {
+    transition: none;
+  }
+}
+
+/* ---- the thank-you card of /kehila/early: the way into the window */
+.ke-invite {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: 100%;
+  padding: 16px 14px;
+  border-radius: 18px;
+  border: 1px solid rgb(242 207 107 / 0.34);
+  background: rgb(242 207 107 / 0.07);
+}
+.ke-invite > p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #e6f3ec;
+}
+.ke-invite > p b {
+  color: #fff;
+}
+.ke-invite .ke-count {
+  font-size: 14.5px;
+  color: var(--ke-dim);
+}
+.ke-invite .ke-count b {
+  color: var(--ke-mint);
+  font-size: 17px;
+}
+.ke-btn.ke-gold {
+  background: linear-gradient(150deg, #f6dc8c, #e0b23f);
+  color: #2b2104;
+  box-shadow: 0 16px 34px -16px rgb(242 207 107 / 0.7);
+}

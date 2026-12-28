@@ -1,0 +1,162 @@
+/**
+ * Prompt 104: the e-mails of "הזמנת חבר" in the early sign-up, and the few words that may change.
+ * They go only to a broker who signed up alone: never to the friend a broker invites (that one gets a WhatsApp
+ * from the broker's own phone, and nothing from here).
+ *
+ * E-mail HTML here is tables and inline styles, right to left, with no <svg> at all (Gmail drops it): the video card,
+ * the steps and the badge are drawn with table cells, borders and plain characters.
+ */
+import { COMMUNITY, DEEP, DIM, FONT, GREEN, INK, button, esc, frame, h1, p } from './templates.js'
+
+// ---------------------------------------------------------------- one line each, to change later
+/** the name of the badge, until the final one is chosen */
+export const REFERRAL_BADGE_LABEL = 'מתווך מוביל'
+/** how many friends bring the benefit */
+export const REFERRAL_GOAL = 3
+/** what the Play button of the welcome e-mail opens, and the picture under it */
+export const WELCOME_VIDEO_URL = 'https://nadlanup.co.il/video/nadlanup-invite.mp4'
+export const WELCOME_VIDEO_THUMB = 'https://nadlanup.co.il/video/nadlanup-invite-poster.jpg'
+/**
+ * Every address in these e-mails is on the live site, whatever server wrote them: a link that leads to a test
+ * address is a link a broker cannot use.
+ */
+export const PUBLIC_SITE = 'https://nadlanup.co.il'
+export const PUBLIC_API = 'https://api.nadlanup.co.il'
+/** the head of these e-mails: the community's own mark ("מתווכים לעסקאות", and under it "מבית NadlanUP") */
+const BRAND = { src: `${PUBLIC_SITE}/brand/mitavchim-day-trim.png`, alt: `${COMMUNITY}, מבית NadlanUP`, width: 230 }
+const mail = (inner, opts) => frame(PUBLIC_SITE, inner, { ...opts, brand: BRAND })
+
+const GOLD = '#f2cf6b'
+const BENEFIT = `סמל "${REFERRAL_BADGE_LABEL}" בפרופיל, וחודש ראשון של עדיפות חשיפה לנכסים שלך בקהילה, מרגע ההשקה`
+export const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || ''
+
+/** the addresses of one broker: the link friends get, the page that opens "הזמנת חבר", the way out of updates */
+export const linksOf = (row) => ({
+  ref: `${PUBLIC_SITE}/kehila/early?ref=${row.referral_code}`,
+  invite: `${PUBLIC_SITE}/kehila/early?invite=${row.referral_code}`,
+  unsubscribe: `${PUBLIC_API}/api/early-signup/unsubscribe?token=${row.unsubscribe_token}`,
+})
+
+const band = (small, big) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;"><tr><td align="center" style="background:${DEEP};background-image:linear-gradient(140deg,${DEEP},${GREEN});border-radius:18px;padding:26px 18px;">
+     <div style="font-family:${FONT};font-size:15px;font-weight:700;color:#9ff0c9;">${small}</div>
+     <div style="font-family:${FONT};font-size:30px;line-height:1.2;font-weight:700;color:#ffffff;padding-top:6px;">${big}</div>
+   </td></tr></table>`
+
+/** The video: the picture in a frame like a phone's, and a round Play button made of a border triangle. All of it is one link. */
+const videoCard = () =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;" data-video-card><tr><td align="center" style="background:${DEEP};background-image:linear-gradient(160deg,#06251b,${GREEN});border-radius:20px;padding:24px 14px 18px;">
+     <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;"><tr>
+       <td width="224" height="398" align="center" valign="middle" background="${esc(WELCOME_VIDEO_THUMB)}" bgcolor="#0b2a1f" style="width:224px;height:398px;background-color:#0b2a1f;background-image:url('${esc(WELCOME_VIDEO_THUMB)}');background-size:cover;background-position:center;border:5px solid #ffffff;border-radius:28px;">
+         <a href="${esc(WELCOME_VIDEO_URL)}" dir="ltr" title="לצפייה בסרטון" style="display:block;padding:161px 0;text-decoration:none;text-align:center;">
+           <span style="display:inline-block;width:76px;height:76px;border-radius:50%;background:#ffffff;border:3px solid ${GREEN};">
+             <span style="display:inline-block;width:0;height:0;margin:24px 0 0 8px;border-style:solid;border-width:14px 0 14px 24px;border-color:transparent transparent transparent ${GREEN};"></span>
+           </span>
+         </a>
+       </td>
+     </tr></table>
+     <div dir="rtl" style="padding-top:14px;font-family:${FONT};font-size:16px;font-weight:700;text-align:center;"><a href="${esc(WELCOME_VIDEO_URL)}" style="color:#ffffff;text-decoration:underline;">לצפייה בסרטון הקהילה</a></div>
+   </td></tr></table>`
+
+/** three steps: the ones that are done are full */
+const steps = (n) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:6px auto 8px;" data-steps="${n}"><tr>${[1, 2, 3]
+    .map(
+      (i) =>
+        `<td style="padding:0 6px;"><div style="width:52px;height:52px;line-height:52px;border-radius:50%;text-align:center;font-family:${FONT};font-size:21px;font-weight:700;${
+          i <= n ? `background:${GREEN};color:#ffffff;border:2px solid ${GREEN};` : `background:#f3f8f5;color:#8aa093;border:2px dashed #b9cdc2;`
+        }">${i <= n ? '&#10003;' : i}</div></td>`,
+    )
+    .join('')}</tr></table>
+   <div dir="rtl" style="font-family:${FONT};font-size:15px;font-weight:700;color:${INK};text-align:center;padding-bottom:16px;">${n} מתוך ${REFERRAL_GOAL} חברים</div>`
+
+/** the badge, with no picture: a dark pill with a gold line and a star that is a plain character */
+const badge = () =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:4px auto 20px;" data-badge><tr><td align="center" dir="rtl" style="background:${DEEP};background-image:linear-gradient(140deg,#06251b,${GREEN});border:3px solid ${GOLD};border-radius:999px;padding:14px 30px;font-family:${FONT};">
+     <span style="font-size:22px;line-height:1;color:${GOLD};">&#9733;</span>
+     <span style="font-size:22px;line-height:1.2;font-weight:700;color:#ffffff;padding-right:6px;">${esc(REFERRAL_BADGE_LABEL)}</span>
+   </td></tr></table>`
+
+const benefitBox = (title) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr><td dir="rtl" style="background:#f3faf6;border:1px solid #cfe5d9;border-radius:16px;padding:18px 18px 16px;text-align:right;font-family:${FONT};">
+     <div style="font-size:19px;line-height:1.35;font-weight:700;color:${INK};padding-bottom:6px;">${title}</div>
+     <div style="font-size:16px;line-height:1.6;color:${DIM};">${esc(BENEFIT)}.</div>
+   </td></tr></table>`
+
+const linkBox = (href) =>
+  `<div dir="rtl" style="font-family:${FONT};font-size:14px;color:${DIM};padding:16px 0 6px;">הקישור האישי שלך:</div>
+   <div dir="ltr" style="font-family:${FONT};font-size:15px;line-height:1.5;font-weight:700;text-align:left;background:#f3f8f5;border:1px dashed #b9cdc2;border-radius:12px;padding:12px 14px;word-break:break-all;"><a href="${esc(href)}" style="color:${GREEN};text-decoration:none;">${esc(href)}</a></div>`
+
+const out = (href) => `<a href="${esc(href)}" style="color:#6b8275;text-decoration:underline;">להסרה מעדכונים</a>`
+const cta = (href) => `<div style="padding:4px 0 2px;text-align:center;">${button(href, 'הזמנת חבר בוואטסאפ')}</div>`
+/** List-Unsubscribe: the mail program's own "unsubscribe" button, in one click */
+const head = (unsubscribe) => [
+  ['List-Unsubscribe', `<${unsubscribe}>`],
+  ['List-Unsubscribe-Post', 'List-Unsubscribe=One-Click'],
+]
+
+/** 1. Right after the sign-up: the video, the benefit of three friends, the button and the broker's own link. */
+export function earlyWelcomeMail({ row }) {
+  const l = linksOf(row)
+  const name = firstName(row.full_name)
+  const subject = `${name}, נרשמת לקהילת ${COMMUNITY}`
+  const html = mail(
+    `${band('ההרשמה המוקדמת נקלטה', `${esc(name)}, נתראה ביום הפתיחה`)}
+     ${p('נאמת את הרישיון, ונעדכן אותך ברגע שהקהילה נפתחת. בינתיים, דקה אחת על מה שמחכה בפנים:')}
+     ${videoCard()}
+     ${benefitBox(`מזמינים ${REFERRAL_GOAL} חברים, ונכנסים עם יתרון`)}
+     ${steps(0)}
+     ${cta(l.invite)}
+     ${linkBox(l.ref)}
+     ${p('השליחה היא מהוואטסאפ שלך, למי שרוצים. אנחנו לא שולחים שום דבר לחברים.', 'font-size:14px;margin:14px 0 0;')}`,
+    { preheader: `מזמינים ${REFERRAL_GOAL} חברים ומקבלים עדיפות חשיפה בחודש הראשון`, foot: `קיבלת את המייל הזה כי נרשמת להרשמה המוקדמת. ${out(l.unsubscribe)}` },
+  )
+  const text = [
+    `${name}, ההרשמה המוקדמת נקלטה. נתראה ביום הפתיחה.`,
+    '',
+    `סרטון הקהילה: ${WELCOME_VIDEO_URL}`,
+    '',
+    `מזמינים ${REFERRAL_GOAL} חברים ומקבלים: ${BENEFIT}.`,
+    `הזמנת חבר בוואטסאפ: ${l.invite}`,
+    `הקישור האישי שלך: ${l.ref}`,
+    '',
+    `להסרה מעדכונים: ${l.unsubscribe}`,
+  ].join('\n')
+  return { subject, html, text, headers: head(l.unsubscribe) }
+}
+
+/** 2. A friend signed up through this broker. One or two: how many are left. Three: the badge and the priority. */
+export function referralProgressMail({ row, count }) {
+  const l = linksOf(row)
+  const name = firstName(row.full_name)
+  const foot = `קיבלת את המייל הזה כי נרשמת להרשמה המוקדמת. ${out(l.unsubscribe)}`
+  if (count >= REFERRAL_GOAL) {
+    const won = `הגעת ל-${REFERRAL_GOAL} חברים! זכית בסמל המיוחד ובחודש ראשון של עדיפות חשיפה לנכסים שלך מרגע ההשקה`
+    const subject = `${name}, הגעת ל-${REFERRAL_GOAL} חברים! הסמל והעדיפות שלך`
+    const html = mail(
+      `${band('כל הכבוד', `הגעת ל-${REFERRAL_GOAL} חברים!`)}
+       ${badge()}
+       ${h1(`${esc(name)}, זכית בסמל המיוחד ובחודש ראשון של עדיפות חשיפה לנכסים שלך מרגע ההשקה.`)}
+       ${steps(REFERRAL_GOAL)}
+       ${p('אין מה לעשות עכשיו: ביום הפתיחה הסמל יופיע בפרופיל שלך, והנכסים שלך יקבלו עדיפות חשיפה בקהילה במשך החודש הראשון.')}
+       ${p('רוצה להביא עוד חברים? הקישור האישי שלך ממשיך לעבוד.', 'margin:0;')}
+       ${linkBox(l.ref)}`,
+      { preheader: won, foot },
+    )
+    const text = [`${name}, ${won}.`, '', `הסמל: ${REFERRAL_BADGE_LABEL}`, '', `הקישור האישי שלך: ${l.ref}`, '', `להסרה מעדכונים: ${l.unsubscribe}`].join('\n')
+    return { subject, html, text, headers: head(l.unsubscribe) }
+  }
+  const left = REFERRAL_GOAL - count
+  const line = `חבר הצטרף דרכך! ${left === 1 ? 'נשאר לך עוד אחד' : `נשארו לך עוד ${left}`} לעדיפות חשיפה בחודש הראשון`
+  const subject = `${name}, ${line}`
+  const html = mail(
+    `${band('יש התקדמות', 'חבר הצטרף דרכך!')}
+     ${steps(count)}
+     ${p(`${left === 1 ? 'נשאר לך עוד חבר אחד' : `נשארו לך עוד ${left} חברים`} כדי לקבל: ${esc(BENEFIT)}.`)}
+     ${cta(l.invite)}
+     ${linkBox(l.ref)}`,
+    { preheader: line, foot },
+  )
+  const text = [`${name}, ${line}.`, '', `הזמנת חבר בוואטסאפ: ${l.invite}`, `הקישור האישי שלך: ${l.ref}`, '', `להסרה מעדכונים: ${l.unsubscribe}`].join('\n')
+  return { subject, html, text, headers: head(l.unsubscribe) }
+}

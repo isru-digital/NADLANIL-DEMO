@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, X } from 'lucide-react'
+import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, Star, Users, X } from 'lucide-react'
 import { call } from './session'
 import { ago } from './LeadsPanel'
 import '../styles/early-admin.css'
@@ -28,6 +28,11 @@ export type Signup = {
   status: Status
   notes: string
   updated_by: string | null
+  /** prompt 104: how many colleagues signed up through this broker, and whether three were reached */
+  referral_count?: number
+  priority_launch_month?: boolean
+  /** the friends this broker invited: 'joined' signed up through them, 'invited' was written down and has not yet */
+  friends?: { name: string; phone: string; email: string; status: 'joined' | 'invited' }[]
   created_at: number
   updated_at: number | null
 }
@@ -294,6 +299,31 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
                       {s.email}
                     </a>
                   </p>
+                  <p className="es-ref" data-referrals={s.referral_count ?? 0}>
+                    <Users aria-hidden /> חברים שהביא:{' '}
+                    <b className="num" dir="ltr">
+                      {Math.min(3, s.referral_count ?? 0)}/3
+                    </b>
+                    {(s.referral_count ?? 0) > 3 && <span>(סך הכול {s.referral_count})</span>}
+                    {s.priority_launch_month && (
+                      <span className="es-prio" data-priority>
+                        <Star aria-hidden /> עדיפות חודש 1
+                      </span>
+                    )}
+                  </p>
+                  {!!s.friends?.length && (
+                    <ul className="es-friends" aria-label="חברים שהזמין" data-friends={s.friends.length}>
+                      {s.friends.map((f, i) => (
+                        <li key={`${f.phone}-${i}`} data-friend={f.status}>
+                          <bdi>{f.name || pretty(f.phone)}</bdi>
+                          <span className={`es-fstat is-${f.status}`}>
+                            {f.status === 'joined' ? <Check aria-hidden /> : <Clock3 aria-hidden />}
+                            {f.status === 'joined' ? 'הצטרף' : 'הוזמן'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {source && (
                     <p className="es-source" data-source>
                       <Megaphone aria-hidden /> הגיע מקמפיין: <bdi>{source}</bdi>

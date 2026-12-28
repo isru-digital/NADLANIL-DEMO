@@ -17,7 +17,8 @@ const wrap76 = (s) => s.replace(/(.{76})/g, '$1\r\n')
 const word = (text) => (/^[\x20-\x7e]*$/.test(text) ? text : `=?UTF-8?B?${b64utf8(text)}?=`)
 const clean = (s) => String(s).replace(/[\r\n]+/g, ' ').trim()
 
-function message({ from, fromName, to, subject, html, text, replyTo }) {
+/** `headers`: more lines of the head, as [name, value] (prompt 104: List-Unsubscribe). */
+export function message({ from, fromName, to, subject, html, text, replyTo, headers = [] }) {
   const boundary = `b${crypto.randomUUID().replace(/-/g, '')}`
   // a Message-ID must end in a full domain name: a bare word ("@nadlanup") is a known spam sign
   const id = `<${crypto.randomUUID()}@${String(from).split('@')[1] || 'gmail.com'}>`
@@ -28,6 +29,7 @@ function message({ from, fromName, to, subject, html, text, replyTo }) {
     `Subject: ${word(clean(subject))}`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: ${id}`,
+    ...headers.map(([k, v]) => `${clean(k).replace(/[^A-Za-z-]/g, '')}: ${clean(v)}`),
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     '',
@@ -100,7 +102,7 @@ const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() 
  * e-mail could not go out, and the approvers' screen shows the failure.
  * @returns {'sent' | 'no_password' | 'failed' | 'test'}
  */
-export async function sendMail(env, { to, subject, html, text, kind }) {
+export async function sendMail(env, { to, subject, html, text, kind, headers }) {
   const now = Date.now()
   let status = 'sent'
   let error = ''
@@ -111,7 +113,7 @@ export async function sendMail(env, { to, subject, html, text, kind }) {
     status = 'no_password'
   } else {
     try {
-      await within(20000, smtp(env, { to, subject, html, text }))
+      await within(20000, smtp(env, { to, subject, html, text, headers }))
     } catch (e) {
       status = 'failed'
       error = String(e?.message ?? e).slice(0, 300)

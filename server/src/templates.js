@@ -5,13 +5,13 @@
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-const COMMUNITY = 'מתווכים לעסקאות'
+export const COMMUNITY = 'מתווכים לעסקאות'
 const ABOUT = 'הקהילה החינמית שמחברת בין מתווכים מכל הארץ, לשיתוף נכסים, איתור קונים, התייעצויות ויצירת הזדמנויות עסקיות.'
-const GREEN = '#0a7a4f'
-const DEEP = '#043b2b'
-const INK = '#10241b'
-const DIM = '#47604f'
-const FONT = "'Heebo','Assistant',Arial,Helvetica,sans-serif"
+export const GREEN = '#0a7a4f'
+export const DEEP = '#043b2b'
+export const INK = '#10241b'
+export const DIM = '#47604f'
+export const FONT = "'Heebo','Assistant',Arial,Helvetica,sans-serif"
 
 const logo = (site) => `${site}/brand/nadlanup-light.png`
 const work = (m) => (m.work === 'office' ? `במשרד: ${m.office_name}` : 'עצמאי')
@@ -45,13 +45,14 @@ export const detailRows = (m) => [
   ['שכונות ואזורים', m.areas || 'לא צוין'],
 ]
 
-const button = (href, label, solid = true) =>
+export const button = (href, label, solid = true) =>
   `<a href="${esc(href)}" style="display:inline-block;padding:14px 30px;border-radius:999px;font-family:${FONT};font-size:17px;font-weight:700;text-decoration:none;${
     solid ? `background:${GREEN};color:#ffffff;border:2px solid ${GREEN};` : `background:#ffffff;color:${INK};border:2px solid #c9d8d0;`
   }">${esc(label)}</a>`
 
 /** The frame every e-mail shares: the logo, a white card, a quiet footer. */
-function frame(site, inner, { preheader = '', foot = '' } = {}) {
+/** `brand`: another mark at the head (prompt 104: the community's own), as { src, alt, width } */
+export function frame(site, inner, { preheader = '', foot = '', brand = null } = {}) {
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"></head>
@@ -59,9 +60,9 @@ function frame(site, inner, { preheader = '', foot = '' } = {}) {
 ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>` : ''}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6f1;">
 <tr><td align="center" style="padding:28px 14px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" align="center" style="max-width:600px;margin:0 auto;">
     <tr><td align="center" style="padding:6px 0 20px;">
-      <img src="${esc(logo(site))}" alt="NadlanUP" width="168" style="display:block;width:168px;height:auto;border:0;">
+      <img src="${esc(brand?.src ?? logo(site))}" alt="${esc(brand?.alt ?? 'NadlanUP')}" width="${brand?.width ?? 168}" style="display:block;width:${brand?.width ?? 168}px;height:auto;border:0;">
     </td></tr>
     <tr><td dir="rtl" style="background:#ffffff;border-radius:22px;border:1px solid #d7e6dd;padding:32px 28px;font-family:${FONT};color:${INK};text-align:right;">
       ${inner}
@@ -76,8 +77,8 @@ ${preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;"
 </html>`
 }
 
-const h1 = (t) => `<h1 style="margin:0 0 12px;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:700;color:${INK};">${t}</h1>`
-const p = (t, extra = '') => `<p style="margin:0 0 14px;font-family:${FONT};font-size:17px;line-height:1.6;color:${DIM};${extra}">${t}</p>`
+export const h1 = (t) => `<h1 style="margin:0 0 12px;font-family:${FONT};font-size:26px;line-height:1.25;font-weight:700;color:${INK};">${t}</h1>`
+export const p = (t, extra = '') => `<p style="margin:0 0 14px;font-family:${FONT};font-size:17px;line-height:1.6;color:${DIM};${extra}">${t}</p>`
 
 const table = (rows) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 24px;border:1px solid #d7e6dd;border-radius:14px;border-collapse:separate;overflow:hidden;">${rows

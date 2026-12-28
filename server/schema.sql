@@ -208,13 +208,37 @@ CREATE TABLE IF NOT EXISTS community_waitlist (
   notes           TEXT NOT NULL DEFAULT '',       -- staff only
   updated_by      TEXT,                           -- the staff member who last changed the status or the note
   created_at      INTEGER NOT NULL,
-  updated_at      INTEGER
+  updated_at      INTEGER,
+  -- prompt 104 (migrations/0009_waitlist_referrals.sql): inviting colleagues
+  referral_code         TEXT,              -- the broker's own link: /kehila/early?ref=<code>
+  referred_by_code      TEXT,              -- the code of the broker who brought this one, or NULL
+  referral_count        INTEGER DEFAULT 0, -- how many signed up through this broker
+  priority_launch_month INTEGER DEFAULT 0, -- 1: brought three, first month of priority
+  marketing_opt_out     INTEGER DEFAULT 0, -- 1: asked for no more updates by e-mail
+  unsubscribe_token     TEXT               -- the secret of the "להסרה מעדכונים" link
 );
 CREATE INDEX IF NOT EXISTS community_waitlist_created ON community_waitlist (created_at);
 CREATE INDEX IF NOT EXISTS community_waitlist_status ON community_waitlist (status, created_at);
 -- one sign-up per address and per phone
 CREATE UNIQUE INDEX IF NOT EXISTS community_waitlist_email ON community_waitlist (email);
 CREATE UNIQUE INDEX IF NOT EXISTS community_waitlist_phone ON community_waitlist (phone);
+CREATE UNIQUE INDEX IF NOT EXISTS community_waitlist_referral_code ON community_waitlist (referral_code) WHERE referral_code IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS community_waitlist_unsubscribe ON community_waitlist (unsubscribe_token) WHERE unsubscribe_token IS NOT NULL;
+CREATE INDEX IF NOT EXISTS community_waitlist_referred_by ON community_waitlist (referred_by_code);
+-- the friend a broker wrote down in "הזמנת חבר" (migrations/0009), so that the friend counts with no ?ref= too
+CREATE TABLE IF NOT EXISTS community_waitlist_invites (
+  id                      TEXT PRIMARY KEY,
+  inviter_waitlist_id     TEXT NOT NULL,
+  inviter_code            TEXT NOT NULL,
+  friend_name             TEXT NOT NULL DEFAULT '',
+  friend_phone_normalized TEXT NOT NULL,
+  friend_email_normalized TEXT NOT NULL DEFAULT '',
+  created_at              INTEGER NOT NULL,
+  converted_waitlist_id   TEXT
+);
+CREATE INDEX IF NOT EXISTS community_waitlist_invites_phone ON community_waitlist_invites (friend_phone_normalized, created_at);
+CREATE INDEX IF NOT EXISTS community_waitlist_invites_email ON community_waitlist_invites (friend_email_normalized, created_at);
+CREATE INDEX IF NOT EXISTS community_waitlist_invites_inviter ON community_waitlist_invites (inviter_waitlist_id);
 
 
 -- the community itself (migrations/0005_community.sql): posts, comments, likes, chats, messages and profiles of brokers.
