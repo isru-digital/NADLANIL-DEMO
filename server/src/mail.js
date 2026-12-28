@@ -13,8 +13,26 @@ const b64 = (bytes) => {
 }
 const b64utf8 = (text) => b64(new TextEncoder().encode(text))
 const wrap76 = (s) => s.replace(/(.{76})/g, '$1\r\n')
-/** A header value with Hebrew in it. */
-const word = (text) => (/^[\x20-\x7e]*$/.test(text) ? text : `=?UTF-8?B?${b64utf8(text)}?=`)
+/**
+ * A header value with Hebrew in it. One encoded word may be 75 characters at most (RFC 2047), so a long subject
+ * goes as several words on folded lines, each cut between letters and never inside one (prompt 106). 39 bytes a
+ * word keeps even the first line, after "Subject: ", under 78 characters.
+ */
+export const word = (text) => {
+  if (/^[\x20-\x7e]*$/.test(text)) return text
+  const enc = new TextEncoder()
+  const parts = []
+  let now = ''
+  for (const ch of text) {
+    if (now && enc.encode(now + ch).length > 39) {
+      parts.push(now)
+      now = ''
+    }
+    now += ch
+  }
+  if (now) parts.push(now)
+  return parts.map((x) => `=?UTF-8?B?${b64utf8(x)}?=`).join('\r\n ')
+}
 const clean = (s) => String(s).replace(/[\r\n]+/g, ' ').trim()
 
 /** `headers`: more lines of the head, as [name, value] (prompt 104: List-Unsubscribe). */
@@ -119,6 +137,9 @@ export async function sendMail(env, { to, subject, html, text, kind, headers }) 
       error = String(e?.message ?? e).slice(0, 300)
     }
   }
+  // prompt 106: an e-mail that did not go out is also said in the Worker's own log. The kind and the reason only:
+  // never the address, never the password (an SMTP error names its step, not what was sent)
+  if (status === 'failed' || status === 'no_password') console.warn(`mail not sent: kind=${kind} status=${status}${error ? ` reason=${error.replace(/[^\s<>@]+@[^\s<>@]+/g, '<address>')}` : ''}`)
   await env.DB.prepare('INSERT INTO mail_log (to_email, kind, status, error, created_at) VALUES (?, ?, ?, ?, ?)').bind(to, kind, status, error, now).run()
   return status
 }

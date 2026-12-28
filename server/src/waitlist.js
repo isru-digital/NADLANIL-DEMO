@@ -20,6 +20,12 @@ const STATUSES = ['new', 'verified', 'contacted', 'invited']
 const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']
 
 const str = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
+/**
+ * An address as it is kept and as mail is sent to it: no spaces around it, small letters, and none of the marks
+ * nobody sees (direction marks, zero-width spaces) that come along when an address is pasted from WhatsApp or from
+ * a Hebrew page. With one of those inside, the address looks right and no mail ever reaches it (prompt 106).
+ */
+const mailOf = (v) => str(String(v ?? '').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, ''), 160).toLowerCase()
 const isEmail = (e) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(e)
 
 /** An Israeli mobile number, as 05XXXXXXXX, or '' when it is not one. Takes 050-1234567, 0501234567, +972 50 123 4567. */
@@ -101,7 +107,7 @@ export async function inviteFriend(env, request, tools) {
   if (!inviter) return json({ error: 'הקישור לא נמצא.' }, 404)
   const name = str(b.friend_name, 80)
   const phone = israeliMobile(b.friend_phone)
-  const email = str(b.friend_email, 160).toLowerCase()
+  const email = mailOf(b.friend_email)
   const fields = {}
   if (name.length < 2) fields.friend_name = 'צריך את שם החבר.'
   if (!phone) fields.friend_phone = 'צריך מספר נייד ישראלי, למשל 050-1234567.'
@@ -177,7 +183,7 @@ export async function earlySignup(env, request, tools) {
     full_name: str(b.full_name, 80),
     license_no: String(b.license_no ?? '').replace(/[\s-]/g, '').slice(0, 20),
     phone: israeliMobile(b.phone),
-    email: str(b.email, 160).toLowerCase(),
+    email: mailOf(b.email),
   }
   const picked = cityList(b.cities)
   s.cities = picked.cities ?? []
@@ -228,7 +234,9 @@ export async function earlySignup(env, request, tools) {
       if (brought && !brought.marketing_opt_out && brought.referral_count >= 1 && brought.referral_count <= REFERRAL_GOAL)
         await tools.sendMail(env, { to: brought.email, kind: brought.referral_count >= REFERRAL_GOAL ? 'early_referral_goal' : 'early_referral', ...referralProgressMail({ row: brought, count: brought.referral_count }) })
     }
-    const quiet = mails().catch(() => null)
+    // sendMail never throws and writes its own outcome to mail_log. Anything else that breaks here (a template,
+    // the database) is said in the Worker's log, with no address in it
+    const quiet = mails().catch((e) => void console.error(`early sign-up mail failed: ${String(e?.message ?? e).slice(0, 200).replace(/[^\s<>@]+@[^\s<>@]+/g, '<address>')}`))
     if (tools.later && env.TEST_MODE !== '1') tools.later(quiet)
     else await quiet
   }

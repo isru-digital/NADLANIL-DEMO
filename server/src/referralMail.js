@@ -6,7 +6,7 @@
  * E-mail HTML here is tables and inline styles, right to left, with no <svg> at all (Gmail drops it): the video card,
  * the steps and the badge are drawn with table cells, borders and plain characters.
  */
-import { COMMUNITY, DEEP, DIM, FONT, GREEN, INK, button, esc, frame, h1, p } from './templates.js'
+import { COMMUNITY, DEEP, DIM, FONT, GREEN, INK, esc, frame, h1, p } from './templates.js'
 
 // ---------------------------------------------------------------- one line each, to change later
 /** the name of the badge, until the final one is chosen */
@@ -88,7 +88,23 @@ const linkBox = (href) =>
    <div dir="ltr" style="font-family:${FONT};font-size:15px;line-height:1.5;font-weight:700;text-align:left;background:#f3f8f5;border:1px dashed #b9cdc2;border-radius:12px;padding:12px 14px;word-break:break-all;"><a href="${esc(href)}" style="color:${GREEN};text-decoration:none;">${esc(href)}</a></div>`
 
 const out = (href) => `<a href="${esc(href)}" style="color:#6b8275;text-decoration:underline;">להסרה מעדכונים</a>`
-const cta = (href) => `<div style="padding:4px 0 2px;text-align:center;">${button(href, 'הזמנת חבר בוואטסאפ')}</div>`
+/**
+ * Prompt 106: what a friend reads in WhatsApp when the button of an e-mail is pressed. The broker's own link stands
+ * alone on the last line, with nothing after it, so WhatsApp makes exactly it a link.
+ */
+export const shareText = (ref) =>
+  [
+    'היי 👋',
+    `נרשמתי מראש לקהילת "${COMMUNITY}", קהילת שיתופי הפעולה של מתווכי ישראל 🤝`,
+    'שיתופי פעולה מסודרים בין מתווכים, עם עמלה מוגדרת מראש. חינם למתווכים, ונפתחת בקרוב 🚀',
+    'שווה להירשם עכשיו ולהיות בפנים מהיום הראשון. ההרשמה לוקחת דקה, כאן:',
+    ref,
+  ].join('\n')
+/** api.whatsapp.com/send, never wa.me: WhatsApp opens with the message ready, and the broker picks who gets it */
+export const whatsappShare = (ref) => `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText(ref))}`
+/** "הזמנת חבר בוואטסאפ": straight to WhatsApp, in a new tab. `ref` is the broker's own link */
+const cta = (ref) =>
+  `<div style="padding:4px 0 2px;text-align:center;"><a href="${esc(whatsappShare(ref))}" target="_blank" rel="noopener noreferrer" data-cta="whatsapp" style="display:inline-block;padding:14px 30px;border-radius:999px;font-family:${FONT};font-size:17px;font-weight:700;text-decoration:none;background:${GREEN};color:#ffffff;border:2px solid ${GREEN};">הזמנת חבר בוואטסאפ</a></div>`
 /** List-Unsubscribe: the mail program's own "unsubscribe" button, in one click */
 const head = (unsubscribe) => [
   ['List-Unsubscribe', `<${unsubscribe}>`],
@@ -106,7 +122,7 @@ export function earlyWelcomeMail({ row }) {
      ${videoCard()}
      ${benefitBox(`מזמינים ${REFERRAL_GOAL} חברים, ונכנסים עם יתרון`)}
      ${steps(0)}
-     ${cta(l.invite)}
+     ${cta(l.ref)}
      ${linkBox(l.ref)}
      ${p('השליחה היא מהוואטסאפ שלך, למי שרוצים. אנחנו לא שולחים שום דבר לחברים.', 'font-size:14px;margin:14px 0 0;')}`,
     { preheader: `מזמינים ${REFERRAL_GOAL} חברים ומקבלים עדיפות חשיפה בחודש הראשון`, foot: `קיבלת את המייל הזה כי נרשמת להרשמה המוקדמת. ${out(l.unsubscribe)}` },
@@ -117,7 +133,7 @@ export function earlyWelcomeMail({ row }) {
     `סרטון הקהילה: ${WELCOME_VIDEO_URL}`,
     '',
     `מזמינים ${REFERRAL_GOAL} חברים ומקבלים: ${BENEFIT}.`,
-    `הזמנת חבר בוואטסאפ: ${l.invite}`,
+    `הזמנת חבר בוואטסאפ: ${whatsappShare(l.ref)}`,
     `הקישור האישי שלך: ${l.ref}`,
     '',
     `להסרה מעדכונים: ${l.unsubscribe}`,
@@ -153,10 +169,10 @@ export function referralProgressMail({ row, count }) {
     `${band('יש התקדמות', 'חבר הצטרף דרכך!')}
      ${steps(count)}
      ${p(`${left === 1 ? 'נשאר לך עוד חבר אחד' : `נשארו לך עוד ${left} חברים`} כדי לקבל: ${esc(BENEFIT)}.`)}
-     ${cta(l.invite)}
+     ${cta(l.ref)}
      ${linkBox(l.ref)}`,
     { preheader: line, foot },
   )
-  const text = [`${name}, ${line}.`, '', `הזמנת חבר בוואטסאפ: ${l.invite}`, `הקישור האישי שלך: ${l.ref}`, '', `להסרה מעדכונים: ${l.unsubscribe}`].join('\n')
+  const text = [`${name}, ${line}.`, '', `הזמנת חבר בוואטסאפ: ${whatsappShare(l.ref)}`, `הקישור האישי שלך: ${l.ref}`, '', `להסרה מעדכונים: ${l.unsubscribe}`].join('\n')
   return { subject, html, text, headers: head(l.unsubscribe) }
 }
