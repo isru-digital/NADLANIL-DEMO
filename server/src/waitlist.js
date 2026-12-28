@@ -259,5 +259,31 @@ export async function earlySignupsAdmin(env, request, path, staff) {
     if (done.meta.changes !== 1) return json({ error: 'הנרשם לא נמצא.' }, 404)
     return json({ ok: true, signup: view(await env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(one[1]).first()) })
   }
+  // prompt 105: a sign-up is deleted for good, staff only. Only this list and its invitations are touched: never
+  // `members`, never the office's `leads`. Everything goes in ONE batch (a transaction on D1), so nothing is left
+  // half done:
+  //   1. the invitations this broker wrote down go with them
+  //   2. an invitation of another broker that this sign-up had closed is open again ("הוזמן")
+  //   3. whoever signed up through this broker no longer points at a code that is gone
+  //   4. the sign-up itself
+  //   5. whoever brought this sign-up is counted again from the rows that are left. A priority that was already
+  //      given (and promised by e-mail) stays, the way credit() never takes one back
+  const gone = path.match(/^\/api\/admin\/early-signups\/([^/]+)$/)
+  if (gone && request.method === 'DELETE') {
+    const id = gone[1]
+    if (!/^[a-f0-9]{16}$/.test(id)) return json({ error: 'מזהה הנרשם לא תקין.' }, 400)
+    const row = await env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(id).first()
+    if (!row) return json({ error: 'הנרשם לא נמצא.' }, 404)
+    const inviter = row.referred_by_code ? await byCode(env, row.referred_by_code) : null
+    const steps = [
+      env.DB.prepare('DELETE FROM community_waitlist_invites WHERE inviter_waitlist_id = ?').bind(id),
+      env.DB.prepare('UPDATE community_waitlist_invites SET converted_waitlist_id = NULL WHERE converted_waitlist_id = ?').bind(id),
+    ]
+    if (row.referral_code) steps.push(env.DB.prepare('UPDATE community_waitlist SET referred_by_code = NULL WHERE referred_by_code = ? AND id <> ?').bind(row.referral_code, id))
+    steps.push(env.DB.prepare('DELETE FROM community_waitlist WHERE id = ?').bind(id))
+    if (inviter && inviter.id !== id) steps.push(env.DB.prepare('UPDATE community_waitlist SET referral_count = (SELECT COUNT(*) FROM community_waitlist f WHERE f.referred_by_code = ?) WHERE id = ?').bind(inviter.referral_code, inviter.id))
+    await env.DB.batch(steps)
+    return json({ ok: true, deletedId: id })
+  }
   return json({ error: 'לא נמצא.' }, 404)
 }

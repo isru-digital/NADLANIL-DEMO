@@ -502,3 +502,252 @@ html[data-mode='night'] .es-fstat.is-joined {
   background: rgb(159 240 201 / 0.14);
   color: #9ff0c9;
 }
+
+/* ---- prompt 105: a sign-up is deleted for good. A quiet red button, alone at the far end of the last row */
+.es-by:empty {
+  display: none;
+}
+.es-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgb(180 35 24 / 0.35);
+  background: transparent;
+  color: #b42318;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.18s ease-out, border-color 0.18s ease-out;
+}
+.es-del-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.es-del-btn:hover {
+  background: rgb(180 35 24 / 0.08);
+  border-color: #b42318;
+}
+.es-del-btn:active {
+  background: rgb(180 35 24 / 0.14);
+}
+html[data-mode='night'] .es-del-btn {
+  border-color: rgb(255 180 171 / 0.4);
+  color: #ffb4ab;
+}
+html[data-mode='night'] .es-del-btn:hover {
+  background: rgb(255 180 171 / 0.1);
+  border-color: #ffb4ab;
+}
+:is(.es-del-btn, .es-del button):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* the window that asks first */
+.es-del-back {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 1000);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  padding-block-end: calc(16px + env(safe-area-inset-bottom));
+  background: rgb(4 12 9 / 0.62);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: es-del-fade 0.18s ease-out both;
+}
+.es-del {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  min-width: 0;
+  padding: 22px 20px 18px;
+  border-radius: 22px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 30px 80px -24px rgb(0 0 0 / 0.55);
+  text-align: center;
+  animation: es-del-in 0.22s ease-out both;
+}
+.es-del-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: rgb(180 35 24 / 0.1);
+  color: #b42318;
+}
+.es-del-mark svg {
+  width: 24px;
+  height: 24px;
+}
+.es-del h3 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.es-del-text {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.es-del-text bdi {
+  white-space: nowrap;
+}
+.es-del-warn {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgb(180 35 24 / 0.3);
+  background: rgb(180 35 24 / 0.07);
+  color: #912018;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: start;
+}
+.es-del-warn svg,
+.es-del-fail svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 2px;
+}
+.es-del-fail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #b42318;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: start;
+}
+.es-del-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-block-start: 4px;
+}
+.es-del-acts button {
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.es-del-acts .btn {
+  justify-content: center;
+}
+.es-del-yes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #b42318;
+  background: #b42318;
+  color: #fff;
+  transition: background 0.18s ease-out;
+}
+.es-del-yes svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.es-del-yes:hover {
+  background: #912018;
+}
+.es-del-acts button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+html[data-mode='night'] .es-del-mark {
+  background: rgb(255 180 171 / 0.12);
+  color: #ffb4ab;
+}
+html[data-mode='night'] .es-del-warn {
+  border-color: rgb(255 180 171 / 0.35);
+  background: rgb(255 180 171 / 0.08);
+  color: #ffb4ab;
+}
+html[data-mode='night'] .es-del-yes {
+  border-color: #c5281c;
+  background: #c5281c;
+}
+html[data-mode='night'] .es-del-yes:hover {
+  background: #b42318;
+}
+@media (max-width: 380px) {
+  .es-del-acts {
+    grid-template-columns: 1fr;
+  }
+}
+/* "הנרשם נמחק" */
+.es-toast {
+  position: fixed;
+  inset-block-end: calc(84px + env(safe-area-inset-bottom));
+  inset-inline: 0;
+  z-index: var(--z-toast, 1100);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #0b2a1f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.6);
+  animation: es-del-in 0.22s ease-out both;
+}
+.es-toast svg {
+  width: 18px;
+  height: 18px;
+  color: #8df0c4;
+}
+@keyframes es-del-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes es-del-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-del-back,
+  .es-del,
+  .es-toast {
+    animation: none;
+  }
+}

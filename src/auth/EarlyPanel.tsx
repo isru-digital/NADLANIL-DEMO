@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, Star, Users, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, Star, Trash2, TriangleAlert, Users, X } from 'lucide-react'
 import { call } from './session'
 import { ago } from './LeadsPanel'
 import '../styles/early-admin.css'
@@ -7,6 +8,7 @@ import '../styles/early-admin.css'
 /**
  * "הרשמה מוקדמת" in the admin (prompt 78): the brokers who left their details on /kehila/early before the community
  * opens. It reads GET /api/admin/early-signups and writes POST /api/admin/early-signups/:id/status, staff only.
+ * Prompt 105: DELETE /api/admin/early-signups/:id removes a sign-up for good, after a window that asks first.
  * This is the COMMUNITY's list. It has nothing to do with "לידים למשרד" (the office's leads), which is another tab,
  * another table and another address of the server.
  */
@@ -103,6 +105,94 @@ async function copyText(text: string) {
   }
 }
 
+/**
+ * "מחיקת נרשם לצמיתות": nothing is deleted before this window is answered. "ביטול" is where the focus starts, so
+ * Enter by habit cancels. While the request is on its way the window cannot be closed and neither button works.
+ */
+function DeleteSignup({ who, busy, error, opener, onCancel, onConfirm }: { who: Signup; busy: boolean; error: string; opener: HTMLElement | null; onCancel: () => void; onConfirm: () => void }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const live = useRef({ busy, onCancel })
+  live.current = { busy, onCancel }
+  useEffect(() => {
+    // a button that was touched is not always the focused one: the button that opened the window is named
+    const back = opener ?? (document.activeElement as HTMLElement | null)
+    const scroll = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    cancel.current?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        if (!live.current.busy) live.current.onCancel()
+      }
+      if (e.key !== 'Tab') return
+      const stops = [...(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])]
+      if (!stops.length) return e.preventDefault()
+      const first = stops[0]
+      const last = stops[stops.length - 1]
+      if (e.shiftKey && (document.activeElement === first || !panel.current?.contains(document.activeElement))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (document.activeElement === last || !panel.current?.contains(document.activeElement))) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('keydown', key)
+      document.body.style.overflow = scroll
+      // after this key press is over: an Enter that closed the window must not press the button under it again
+      window.setTimeout(() => back?.isConnected && !document.querySelector('[data-delete-signup]') && back.focus(), 0)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // a phone first, an address when there is no phone, and no empty brackets when there is neither
+  const contact = who.phone ? pretty(who.phone) : who.email
+  return createPortal(
+    <div className="es-del-back" data-delete-signup={who.id} data-busy={busy ? 'yes' : undefined} onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
+      <div ref={panel} className="es-del" role="alertdialog" aria-modal="true" aria-labelledby="es-del-title" aria-describedby="es-del-text es-del-warn" aria-busy={busy || undefined}>
+        <span className="es-del-mark" aria-hidden>
+          <Trash2 />
+        </span>
+        <h3 id="es-del-title">מחיקת נרשם לצמיתות</h3>
+        <p id="es-del-text" className="es-del-text" data-text>
+          למחוק את <b>{who.full_name}</b>
+          {contact && (
+            <>
+              {' '}
+              (
+              <bdi dir="ltr" className="num">
+                {contact}
+              </bdi>
+              )
+            </>
+          )}{' '}
+          מרשימת ההמתנה?
+        </p>
+        <p id="es-del-warn" className="es-del-warn" data-warn>
+          <TriangleAlert aria-hidden /> הפעולה מוחקת את הנרשם לצמיתות ואי אפשר לשחזר.
+        </p>
+        {error && (
+          <p className="es-del-fail" role="alert" data-fail>
+            <X aria-hidden /> {error}
+          </p>
+        )}
+        <div className="es-del-acts">
+          <button ref={cancel} type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} data-act="cancel-delete">
+            ביטול
+          </button>
+          <button type="button" className="es-del-yes" onClick={onConfirm} disabled={busy} data-act="confirm-delete">
+            {busy ? <LoaderCircle className="au-spin" aria-hidden /> : <Trash2 aria-hidden />}
+            {busy ? 'מוחק...' : 'כן, למחוק לצמיתות'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => void }) {
   const [list, setList] = useState<Signup[] | null>(null)
   const [error, setError] = useState('')
@@ -115,6 +205,13 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
   const [saved, setSaved] = useState('')
   const timer = useRef(0)
   const searchBox = useRef<HTMLInputElement>(null)
+  // prompt 105: the sign-up that is being asked about, the request on its way, and what went wrong with it
+  const [doomed, setDoomed] = useState<Signup | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [delError, setDelError] = useState('')
+  const [flash, setFlash] = useState('')
+  const flashTimer = useRef(0)
+  const opener = useRef<HTMLElement | null>(null)
 
   const load = useCallback(async () => {
     const r = await call<{ signups: Signup[] }>('/api/admin/early-signups')
@@ -128,7 +225,36 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
   useEffect(() => {
     if (list) onCount?.(list.filter((s) => s.status === 'new').length)
   }, [list, onCount])
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current)
+      window.clearTimeout(flashTimer.current)
+    },
+    [],
+  )
+  const askDelete = (s: Signup, from: HTMLElement) => {
+    opener.current = from
+    setDelError('')
+    setDoomed(s)
+  }
+  /** the server deletes, and the whole list is read again: the numbers, the chips and the card of whoever brought them */
+  const remove = async () => {
+    if (!doomed || deleting) return
+    setDeleting(true)
+    setDelError('')
+    const r = await call<{ deletedId: string }>(`/api/admin/early-signups/${doomed.id}`, { method: 'DELETE' })
+    if (!r.ok) {
+      setDeleting(false)
+      return setDelError(r.data.error ?? 'לא הצלחנו למחוק. הנרשם לא נמחק, אפשר לנסות שוב.')
+    }
+    await load()
+    setDeleting(false)
+    setDoomed(null)
+    setDrafts(({ [doomed.id]: _gone, ...rest }) => rest)
+    setFlash('הנרשם נמחק')
+    window.clearTimeout(flashTimer.current)
+    flashTimer.current = window.setTimeout(() => setFlash(''), 4000)
+  }
 
   /** one address for both: a new status, and a note (the server keeps the note when none is sent) */
   const save = async (s: Signup, status: Status, notes?: string) => {
@@ -352,12 +478,16 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
                   <div className="es-note">
                     <label htmlFor={`es-note-${s.id}`}>הערה פנימית (רק הצוות רואה)</label>
                     <textarea id={`es-note-${s.id}`} rows={2} maxLength={1000} value={note} onChange={(e) => setDrafts((d) => ({ ...d, [s.id]: e.target.value }))} placeholder="למשל: דיברנו, לחזור ביום הפתיחה" data-f="note" />
+                    <span className="es-by" data-by>
+                      {saved === s.id ? 'ההערה נשמרה' : s.updated_by && s.updated_at ? `עודכן על ידי ${s.updated_by}, ${ago(s.updated_at)}` : ''}
+                    </span>
+                    {/* "שמירת הערה" at the start of the row, "מחיקה" alone at its far end, away from the phone and the status */}
                     <div className="es-note-row">
-                      <span className="es-by" data-by>
-                        {saved === s.id ? 'ההערה נשמרה' : s.updated_by && s.updated_at ? `עודכן על ידי ${s.updated_by}, ${ago(s.updated_at)}` : ''}
-                      </span>
                       <button type="button" className="btn btn-ghost" disabled={busy === s.id || draft === undefined || draft.trim() === s.notes} onClick={() => save(s, s.status, note)} data-act="save-note">
                         <Check aria-hidden /> שמירת הערה
+                      </button>
+                      <button type="button" className="es-del-btn" onClick={(e) => askDelete(s, e.currentTarget)} aria-label={`מחיקת ${s.full_name} מרשימת ההמתנה`} aria-haspopup="dialog" data-act="delete-signup">
+                        <Trash2 aria-hidden /> מחיקה
                       </button>
                     </div>
                   </div>
@@ -367,6 +497,14 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
           </ul>
         </>
       )}
+      {doomed && <DeleteSignup who={doomed} busy={deleting} error={delError} opener={opener.current} onCancel={() => setDoomed(null)} onConfirm={remove} />}
+      {flash &&
+        createPortal(
+          <p className="es-toast" role="status" data-toast="deleted">
+            <Check aria-hidden /> {flash}
+          </p>,
+          document.body,
+        )}
     </section>
   )
 }
