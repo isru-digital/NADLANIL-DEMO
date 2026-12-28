@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ClipboardList, Lock, Plus } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
-import { OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
+import { CRM_OFFICE_TEASERS, OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
 import { useMember } from '../config/member'
 import { Modal } from '../components/ui'
 import { ActivitySheet, DayLabel, TYPES } from '../zone/activity/Activity'
@@ -53,6 +53,7 @@ export function RecentActivity() {
   const today = dayKey()
   const last = useMemo(() => sortEntries(entries.filter((e) => e.agentId === CURRENT_BROKER_ID)).slice(0, SHOWN), [entries])
 
+  if (!isOffice && !CRM_OFFICE_TEASERS) return null
   if (!isOffice)
     return (
       <section className="crm-act is-locked" data-crm-activity="locked" aria-label="רישום פעילות">

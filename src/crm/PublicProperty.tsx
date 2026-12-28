@@ -10,6 +10,7 @@ import CommunityBrand from '../community/CommunityBrand'
 import { addressLine } from '../community/place'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import JoinBlock from '../community/JoinBlock'
+import { cleanStreet, hideNumbers } from '../config/cleanAddress'
 import { SHORT_LINK_BASE, waLink } from './sendProperty'
 import '../styles/public-property.css'
 
@@ -65,7 +66,7 @@ export default function PublicProperty() {
   }, [id])
   useEffect(load, [load])
 
-  const title = view.at === 'ready' ? view.property.title : view.at === 'none' ? 'הנכס לא נמצא' : 'נכס'
+  const title = view.at === 'ready' ? titleOf(view.property) : view.at === 'none' ? 'הנכס לא נמצא' : 'נכס'
   useEffect(() => {
     const prev = document.title
     document.title = `${title} | ${PLATFORM_NAME}`
@@ -121,10 +122,16 @@ export default function PublicProperty() {
   )
 }
 
+/** the title as a buyer reads it, on the page and on the browser's tab: no building's or flat's number (prompt 102) */
+const titleOf = (p: Answer['property']) => hideNumbers(p.title, p.street_name) || p.property_type || 'נכס'
+
 function Ready({ property: p, broker }: Answer) {
   const rent = p.deal_type === 'rent'
   // the street's name alone: a number that was typed into it is not for a client to see
-  const street = p.street_name.replace(/\d+[א-ת]?/g, '').replace(/\s+/g, ' ').trim()
+  const street = cleanStreet(p.street_name)
+  // the same for the broker's own words (prompt 102)
+  const title = titleOf(p)
+  const description = hideNumbers(p.description, p.street_name)
   const where = addressLine({ street, hood: p.neighborhood_name, city: p.city_name })
   // a picture that is not there any more leaves no broken frame
   const [bad, setBad] = useState<string[]>([])
@@ -143,12 +150,12 @@ function Ready({ property: p, broker }: Answer) {
   ].filter((f) => f.value)
   const extras = p.features.filter((x) => !(p.parking && /^חני(ה|ות)$/.test(x)))
   const phone = broker.phone.replace(/[^\d+]/g, '')
-  const hello = `היי ${broker.name}, ראיתי את הנכס "${p.title}" ואשמח לפרטים.\n${SHORT_LINK_BASE}${p.id}`
+  const hello = `היי ${broker.name}, ראיתי את הנכס "${title}" ואשמח לתאם סיור בנכס.\n${SHORT_LINK_BASE}${p.id}`
 
   return (
     <main className="pubp-main">
       <div className="pubp-photo">
-        {main ? <img src={main} alt={p.title} onError={() => setBad((b) => [...b, main])} /> : <img className="pubp-logo" src={asset('brand/nadlanup-light.png')} alt={PLATFORM_NAME} />}
+        {main ? <img src={main} alt={title} onError={() => setBad((b) => [...b, main])} /> : <img className="pubp-logo" src={asset('brand/nadlanup-light.png')} alt={PLATFORM_NAME} />}
         {/* the words on the picture: sale or rent, never the colour alone */}
         <em>{rent ? 'להשכרה' : 'למכירה'}</em>
       </div>
@@ -167,7 +174,7 @@ function Ready({ property: p, broker }: Answer) {
           {p.category === 'home' ? <Home aria-hidden /> : <Building2 aria-hidden />}
           {p.property_type || 'נכס'}
         </p>
-        <h1 data-public-title>{p.title}</h1>
+        <h1 data-public-title>{title}</h1>
         {p.price > 0 && (
           <p className="pubp-price" data-public-price>
             <span dir="rtl">{p.price.toLocaleString('he-IL')} ₪</span>
@@ -219,10 +226,10 @@ function Ready({ property: p, broker }: Answer) {
           </ul>
         </section>
       )}
-      {p.description && (
+      {description && (
         <section className="pubp-part">
           <h2>על הנכס</h2>
-          <p className="pubp-words">{p.description}</p>
+          <p className="pubp-words">{description}</p>
         </section>
       )}
 

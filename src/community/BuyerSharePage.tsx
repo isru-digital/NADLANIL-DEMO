@@ -7,6 +7,7 @@ import { dayNight, useDayNight } from '../config/dayNight'
 import { initials } from '../config/initials'
 import { Avatar } from '../components/ui'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
+import { cleanStreet } from '../config/cleanAddress'
 import { addressLine } from './place'
 import { headline, priceLine, sizeLine, waTo, type SharedProperty, type Sharer } from './shareText'
 import '../styles/public-property.css'
@@ -121,7 +122,7 @@ function Ready({ property: p, sharer }: Answer) {
   const [shown, setShown] = useState(0)
   const main = photos[Math.min(shown, photos.length - 1)]
   const facts = [
-    { icon: MapPin, name: 'מיקום', value: addressLine({ street: p.street, hood: p.neighborhood, city: p.city }), key: 'place' },
+    { icon: MapPin, name: 'מיקום', value: addressLine({ street: cleanStreet(p.street), hood: p.neighborhood, city: p.city }), key: 'place' },
     { icon: Ruler, name: 'גודל', value: sizeLine({ ...p, floor: '' }, ' · '), key: 'size' },
     { icon: Layers, name: 'קומה', value: p.floor, key: 'floor' },
     { icon: CarFront, name: 'חניה', value: p.parking ? parkingWords(p.parking) : '', key: 'parking' },
@@ -130,7 +131,7 @@ function Ready({ property: p, sharer }: Answer) {
   ].filter((f) => f.value)
   const extras = p.extras.filter((x) => !(p.parking && /^חני(ה|ות)$/.test(x)) && !(p.elevator && x === 'מעלית'))
   const price = priceLine(p)
-  const hello = `היי ${sharer.name}, ראיתי את הנכס ששלחת לי (${name}) ואשמח לפרטים.`
+  const hello = `היי ${sharer.name}, ראיתי את הנכס ששלחת לי (${name}) ואשמח לתאם סיור בנכס.`
 
   return (
     <main className="bsp-main">

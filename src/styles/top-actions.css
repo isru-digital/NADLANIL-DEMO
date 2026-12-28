@@ -388,11 +388,8 @@ html[data-mode='night'] .pfm-seg button[aria-pressed='true'] {
 .fsr-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  /* three rows and the top of a fourth, so it is clear the list goes on */
-  max-height: 150px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  /* every city in full: the list is never cut, the part under the field scrolls as one (prompt 102) */
+  gap: 8px;
 }
 .fsr-chip {
   display: inline-flex;
@@ -443,11 +440,24 @@ html[data-mode='night'] .fsr-chip[aria-pressed='true'] .num {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-/* what is found: the part of the screen that scrolls */
-.fsr-found {
+/* the cities and what is found, one under the other: the one part of the screen that scrolls */
+.fsr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   flex: 1 1 auto;
-  min-height: 96px;
+  min-height: 0;
+  /* room for the focus ring of a chip at the edge */
+  margin-inline: -6px;
+  padding: 3px 6px 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fsr-body > * {
+  flex: none;
+}
+.fsr-found {
   margin-inline: -8px;
   padding-inline: 8px;
 }

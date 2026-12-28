@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { COMMUNITY_SUB } from '../config/community'
-import { topicById } from '../config/topics'
+import { topicById, topicHidden } from '../config/topics'
 import type { TopicId } from '../config/topics'
 import type { CommunityItem } from '../data/demo'
 import '../styles/feed-paper.css'
@@ -15,9 +15,10 @@ type View = 'all' | TopicId
 const FIGURES: { id: TopicId; label: string }[] = [
   { id: 'coop', label: 'נכסים לשיתוף פעולה' },
   { id: 'seeking', label: 'מחפשים לקונה' },
-  { id: 'referrals', label: 'מתווך בעיר אחרת' },
+  { id: 'referrals', label: 'הפניות בין מתווכים' },
   { id: 'wins', label: 'עסקאות שנסגרו' },
 ]
+const SHOWN = FIGURES.filter((f) => !topicHidden(f.id))
 
 /** Counts up to a number once, quickly. With reduced motion the number is simply there. */
 function Count({ to }: { to: number }) {
@@ -67,7 +68,7 @@ export default function FeedMasthead({ items, view, onView }: { items: Community
       </p>
 
       <div className="mast-figures" role="group" aria-label="מה פתוח עכשיו, לפי נושא">
-        {FIGURES.map((f, i) => {
+        {SHOWN.map((f, i) => {
           const n = items.filter((it) => it.topicId === f.id).length
           const on = view === f.id
           return (

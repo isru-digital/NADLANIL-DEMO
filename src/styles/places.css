@@ -10,6 +10,8 @@ html[data-mode='night'] {
 
 .pl {
   display: grid;
+  /* the full width also where there is no map button to stretch it (prompt 102) */
+  width: 100%;
   gap: 10px;
   min-width: 0;
 }

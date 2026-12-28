@@ -7,7 +7,7 @@ import { ArrowLeft, BedDouble, Building2, CalendarClock, Check, Download, Forwar
 import { brokerById, formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { CURRENT_BROKER_ID, asset } from '../config'
-import { FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
+import { CRM_OFFICE_TEASERS, FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE } from '../config/community'
 import { useMember } from '../config/member'
 import { nameSlots } from '../config/navExtras'
 import { useStore } from '../store'
@@ -192,7 +192,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
               <b className="num">{counts[t.id]}</b>
             </button>
           ))
-        ) : (
+        ) : CRM_OFFICE_TEASERS ? (
           <span className="ct-locked-types">
             {office.map((t) => (
               <span key={t.id} className="ct-chip is-locked" data-type={t.id} aria-disabled="true">
@@ -201,7 +201,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
               </span>
             ))}
           </span>
-        )}
+        ) : null}
         {!refsOn && picked.length > 0 && (
           <button className="ct-clear" onClick={() => setPicked([])}>
             ניקוי הסינון
@@ -209,7 +209,7 @@ export default function ClientsTable({ onPublish }: { onPublish: (item: CrmItem)
         )}
       </div>
 
-      {!isOffice && !refsOn && (
+      {CRM_OFFICE_TEASERS && !isOffice && !refsOn && (
         <Link to={OFFICE_PAGE} className="ct-office" data-act="office-only">
           <Lock />
           <span>

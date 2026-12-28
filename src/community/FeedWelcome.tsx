@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { ChevronDown, ChevronLeft, ImagePlus, MapPin, PenLine, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
+import { topicHidden } from '../config/topics'
 import type { TopicId } from '../config/topics'
 import { brokerById } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
@@ -29,7 +30,7 @@ type Icon = (p: { className?: string }) => ReactElement
 const CHOICES: { id: Intent; icon: Icon; title: string; line: string }[] = [
   { id: 'property', icon: IconHome, title: 'נכס לשיתוף', line: 'הנכס נחשף למתווכים שיש להם קונים' },
   { id: 'buyer', icon: IconBuyer, title: 'מחפש לקונה', line: 'מי שיש לו נכס מתאים פונה אליך' },
-  { id: 'referral', icon: IconRefer, title: 'מתווך בעיר אחרת', line: 'מתווך מקומי מטפל, ואתה מקבל דמי הפניה' },
+  { id: 'referral', icon: IconRefer, title: 'הפניות בין מתווכים', line: 'מתווך מקומי מטפל, ואתה מקבל דמי הפניה' },
   { id: 'learn', icon: IconAsk, title: 'שאלה', line: 'שואלים, ומתווכים מכל הארץ עונים' },
 ]
 /** what the old line of the feed ("מה חדש אצלך?") also offered: kept, quieter, at the foot of the sheet */
@@ -38,6 +39,7 @@ const MORE: { id: Intent; icon: LucideIcon; label: string }[] = [
   { id: 'photo', icon: ImagePlus, label: 'תמונה' },
   { id: 'win', icon: Trophy, label: 'עסקה שנסגרה' },
 ]
+const ALSO = MORE.filter((m) => !(m.id === 'win' && topicHidden('wins')))
 
 /**
  * The rooms, by the names brokers use. `short` is for a computer whose feed column is too narrow for the full names
@@ -47,7 +49,7 @@ const MORE: { id: Intent; icon: LucideIcon; label: string }[] = [
 const ROOMS: { id: TopicId; label: string; short: string; extra?: boolean; offRow?: boolean }[] = [
   { id: 'coop', label: 'נכסים לשיתוף', short: 'נכסים' },
   { id: 'seeking', label: 'מחפש לקונה', short: 'קונים' },
-  { id: 'referrals', label: 'מתווך בעיר אחרת', short: 'עיר אחרת' },
+  { id: 'referrals', label: 'הפניות בין מתווכים', short: 'הפניות' },
   { id: 'knowledge', label: 'ידע ושאלות', short: 'שאלות' },
   // "פוסטים" is off the row (Itzik 22.11.2026): on a phone the row was crowded, and this is the room it can spare,
   // because the posts are in the feed of "הכול" anyway. The room itself was not removed: on a computer it is in the
@@ -55,7 +57,7 @@ const ROOMS: { id: TopicId; label: string; short: string; extra?: boolean; offRo
   { id: 'posts', label: 'פוסטים', short: 'פוסטים', extra: true, offRow: true },
   { id: 'wins', label: 'עסקאות שנסגרו', short: 'עסקאות', extra: true },
 ]
-const ROW = ROOMS.filter((r) => !r.offRow)
+const ROW = ROOMS.filter((r) => !r.offRow && !topicHidden(r.id))
 
 export default function FeedWelcome({ items, view, onView, onIntent, cityChip }: { items: CommunityItem[]; view: View; onView: (v: View) => void; onIntent?: (i: Intent) => void; cityChip?: { label: string; other: boolean; onOpen: () => void } }) {
   const me = brokerById(CURRENT_BROKER_ID)
@@ -271,7 +273,7 @@ export default function FeedWelcome({ items, view, onView, onIntent, cityChip }:
           ))}
           <div className="wl-also" role="group" aria-label="עוד אפשרויות">
             <span>אפשר גם:</span>
-            {MORE.map((m) => (
+            {ALSO.map((m) => (
               <button key={m.id} type="button" onClick={() => choose(m.id)} data-intent={m.id}>
                 <m.icon aria-hidden /> {m.label}
               </button>

@@ -32,7 +32,7 @@ import {
   RotateCw,
 } from 'lucide-react'
 import { CURRENT_BROKER_ID, asset } from '../config'
-import { topicById, topics } from '../config/topics'
+import { topicById, topicHidden, topics } from '../config/topics'
 import type { TopicId } from '../config/topics'
 import { atOf, brokerById, brokers, cities, fitsSearch, formatPriceShort, inFeed, inStories, roomsLabel, sortFeed, propPriceShort } from '../data/demo'
 import type { CommunityItem } from '../data/demo'
@@ -182,6 +182,9 @@ export default function Community() {
   const [cityFind, setCityFind] = useState('')
   const [noticesOpen, setNoticesOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  // a stable closer: the window takes the focus again when its closer changes, and that shut the phone's keyboard after
+  // every letter of a search (prompt 102)
+  const closeSearch = useCallback(() => setSearchOpen(false), [])
   // the search and the bell are icons of the app's top bar now (community/TopActions.tsx): they come here with
   // ?open=search or ?open=notices, from this screen or from any other
   const ask = params.get('open')
@@ -431,7 +434,7 @@ export default function Community() {
           <div className="fbx-label">נושאים</div>
           <nav className="comm-rail" aria-label="נושאי הקהילה">
             <RailButton active={view === 'all'} onClick={() => setView('all')} icon={<LayoutGrid />} label="כל הנושאים" count={scoped.length} />
-            {topics.map((t) => (
+            {topics.filter((t) => !topicHidden(t.id)).map((t) => (
               <RailButton
                 key={t.id}
                 active={view === t.id}
@@ -471,7 +474,7 @@ export default function Community() {
                 <h2>{topic.name}</h2>
                 <p>{topic.description}</p>
               </div>
-              {topic.compose ? (
+              {topic.compose && topicHidden(topic.id) ? null : topic.compose ? (
                 <button className="btn btn-gold btn-sm" onClick={() => openComposer(topic.id)}>
                   <Plus />
                   פוסט חדש
@@ -590,10 +593,12 @@ export default function Community() {
                   <HelpCircle style={{ color: '#93b6f9' }} />
                   שאלה
                 </button>
-                <button onClick={() => openComposer('wins')}>
-                  <Trophy style={{ color: '#e6cd92' }} />
-                  עסקה שנסגרה
-                </button>
+                {!topicHidden('wins') && (
+                  <button onClick={() => openComposer('wins')}>
+                    <Trophy style={{ color: '#e6cd92' }} />
+                    עסקה שנסגרה
+                  </button>
+                )}
                 <button onClick={() => setPick('property')} data-act="quick-property">
                   <Share2 style={{ color: '#c3b1f4' }} />
                   נכס לשיתוף
@@ -865,7 +870,7 @@ export default function Community() {
       {communitySlots.Top && (
         <FeedSearch
           open={searchOpen}
-          onClose={() => setSearchOpen(false)}
+          onClose={closeSearch}
           query={query}
           onQuery={setQuery}
           cities={allCities}
@@ -1350,7 +1355,7 @@ function ComposerModal({
   onPickProperty: () => void
 }) {
   const me = brokerById(CURRENT_BROKER_ID)
-  const composeTopics = topics.filter((t) => t.compose)
+  const composeTopics = topics.filter((t) => t.compose && !topicHidden(t.id))
   const [topicId, setTopicId] = useState<TopicId>('posts')
   const [body, setBody] = useState('')
   const [image, setImage] = useState<string | undefined>()

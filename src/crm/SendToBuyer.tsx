@@ -12,6 +12,7 @@ import { postToDraft } from './fromMyPost'
 import ClientPicker from './ClientPicker'
 import NewClient from './NewClient'
 import { AskPhone } from './AskPhone'
+import { cleanStreet } from '../config/cleanAddress'
 import { clientActions, useClients } from './clients'
 import type { Client } from './clients'
 import { descOf, fromCard, headline, linkFor, messageFor, placeLine, priceWords, waLink } from './sendProperty'
@@ -253,7 +254,7 @@ function fromPost(post: CommunityItem): SendProp {
     image: p.images?.[0] ?? post.image,
     group: d.category === 'business' ? 'business' : 'home',
     kind: d.ptype || undefined,
-    street: p.street?.replace(/\d+[א-ת]?/g, '').replace(/\s+/g, ' ').trim() || undefined,
+    street: cleanStreet(p.street) || undefined,
     floor: p.floor?.trim() || undefined,
     parking: d.parking || undefined,
     condition: d.condition || undefined,

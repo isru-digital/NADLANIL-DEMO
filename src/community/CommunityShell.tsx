@@ -1,12 +1,12 @@
 import { live, useLive } from './live'
 import '../styles/live.css'
 import type { ReactElement } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Check, Home, Lock, UserRound } from 'lucide-react'
 import { useMember } from '../config/member'
 import { useStore } from '../store'
 import { demo, guest } from '../auth/session'
-import { COMMUNITY_FEED, COMMUNITY_HOME, COMMUNITY_NAME, FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE, UPGRADE_LABEL } from '../config/community'
+import { COMMUNITY_FEED, COMMUNITY_NAME, FIT_LABEL, OFFICE_ONLY, OFFICE_PAGE, UPGRADE_LABEL } from '../config/community'
 import type { ShellNav } from '../config/navExtras'
 import { Logo } from '../components/ui'
 import Dashboard from '../pages/Dashboard'
@@ -70,14 +70,19 @@ export function useCommunityNav(all: ShellNav[]): ShellNav[] {
 export function ShellBrand({ place }: { place: 'side' | 'top' }) {
   const { isOffice } = useMember()
   const cls = place === 'side' ? 'sidebar-brand' : 'topbar-brand'
+  // prompt 102: inside the app the logo is the way to the feed. On the feed itself it goes up to the top of the page
+  const { pathname } = useLocation()
+  const up = () => {
+    if (pathname === COMMUNITY_FEED) window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
   if (isOffice)
     return (
-      <Link to="/" className={cls} aria-label="חזרה לדף הבית">
+      <Link to={COMMUNITY_FEED} onClick={up} className={cls} aria-label="לפיד הקהילה">
         <Logo size={place === 'side' ? 30 : 26} withName />
       </Link>
     )
   return (
-    <Link to={COMMUNITY_HOME} className={`${cls} is-community`} aria-label={`${COMMUNITY_NAME}, לדף הקהילה`}>
+    <Link to={COMMUNITY_FEED} onClick={up} className={`${cls} is-community`} aria-label={`${COMMUNITY_NAME}, לפיד הקהילה`}>
       <CommunityBrand size="sm" />
     </Link>
   )

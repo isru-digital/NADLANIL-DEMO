@@ -4,6 +4,7 @@ import { dealOf } from '../config/deal'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { cleanDesc, descProblem } from '../config/propDesc'
+import { cleanStreet, hideNumbers } from '../config/cleanAddress'
 import type { Client, Match } from './clients'
 import { serverId } from './serverCrm'
 
@@ -55,13 +56,14 @@ export function descOf(it: Pick<CrmItem, 'desc' | 'client' | 'street' | 'houseNo
   if (descProblem(it.desc ?? '', it.client) === 'name') return undefined
   const safe = (x: string) => x.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   let text = cleanDesc(it.desc)
-  const street = it.street?.replace(/\d+[א-ת]?/g, '').trim()
+  const street = cleanStreet(it.street)
   if (street && it.houseNo?.trim()) text = text.replace(new RegExp(`(${safe(street)})\\s+${safe(it.houseNo)}(?!\\.?\\d)`, 'g'), '$1')
   if (it.houseNo?.trim()) text = text.replace(new RegExp(`\\s*(בניין|בית)\\s+(מספר|מס'|מס׳)?\\s*${safe(it.houseNo)}(?!\\.?\\d)`, 'g'), '')
   if (it.aptNo?.trim()) text = text.replace(new RegExp(`\\s*דירה\\s+(מספר|מס'|מס׳)?\\s*${safe(it.aptNo)}(?!\\.?\\d)(?!\\s*חדר)`, 'g'), '')
   // a mark that was left hanging where a number was taken out: "הרצל,. קרובה" reads "הרצל. קרובה"
   if (text !== cleanDesc(it.desc)) text = text.replace(/[ \t]*,(?=[ \t]*[.,\n]|[ \t]*$)/g, '').replace(/[ \t]{2,}/g, ' ')
-  return text.trim() || undefined
+  // prompt 102: and a number that was typed with the street itself, or that the card has no field for
+  return hideNumbers(text, it.street).trim() || undefined
 }
 
 export const fromCard = (it: CrmItem): SendProp => {
@@ -80,7 +82,7 @@ export const fromCard = (it: CrmItem): SendProp => {
     group,
     kind,
     // the name of the street alone: a number written into it stays on the broker's own card
-    street: it.street?.replace(/\d+[א-ת]?/g, '').replace(/\s+/g, ' ').trim() || undefined,
+    street: cleanStreet(it.street) || undefined,
     floor: it.floor?.trim() || undefined,
     parking: it.parking || undefined,
     condition: it.condition?.trim() || undefined,
@@ -135,12 +137,14 @@ const price = (n: number) => n.toLocaleString('en-US')
 /** "דירת 4 חדרים למכירה", "משרד 120 מ"ר להשכרה". A match of another broker has its own title */
 export function headline(p: SendProp) {
   const deal = p.rent ? 'להשכרה' : 'למכירה'
-  if (!p.group || !p.kind) return `${p.title} ${deal}`
+  if (!p.group || !p.kind) return `${hideNumbers(p.title, p.street) || 'נכס'} ${deal}`
   return `${kindTitle(p.group, p.kind, { rooms: Number(p.rooms) || null, sqm: p.sqm ?? null })} ${deal}`
 }
 /** "רח' הרצל, שכונת נווה עוז, פתח תקווה": only what the card has */
 export function placeLine(p: SendProp) {
-  const street = p.street ? (NAMED_STREET.test(p.street + ' ') ? p.street : `רח' ${p.street}`) : ''
+  // the last gate before a buyer (prompt 102): whatever was handed in, no building's or flat's number passes here
+  const name = cleanStreet(p.street)
+  const street = name ? (NAMED_STREET.test(name + ' ') ? name : `רח' ${name}`) : ''
   const hood = p.hood ? (/^(שכונת|שכונה)\s/.test(p.hood) ? p.hood : `שכונת ${p.hood}`) : ''
   return [street, hood, p.city].filter(Boolean).join(', ')
 }
@@ -170,7 +174,9 @@ export type SendMode = 'client' | 'group'
 
 /**
  * The message as it is read in WhatsApp (*...* is bold there).
- *  - to a client: a greeting by the first name, or with no name when none was picked;
+ *  - to a client: a greeting by the first name, or with no name when none was picked. Prompt 102: this is the ONE text
+ *    a buyer gets, from the CRM, from "וואטסאפ" on a post and from "שיתוף לקונה" in the feed (community/shareText.ts).
+ *    The description is not a part of it: it waits on the page the link opens;
  *  - to a group: no name, and the broker's own name at the end, for whoever wants details.
  */
 export function messageFor(p: SendProp, o: { mode: SendMode; name?: string; me?: string; link?: string }) {
@@ -180,7 +186,7 @@ export function messageFor(p: SendProp, o: { mode: SendMode; name?: string; me?:
     ...head,
     '',
     ...detailLines(p),
-    ...(p.desc ? ['', p.desc] : []),
+    ...(o.mode === 'group' && p.desc ? ['', p.desc] : []),
     ...(o.link ? ['', `לפרטים ותמונות: ${o.link}`] : []),
     ...(o.mode === 'group' && o.me ? ['', `לפרטים ותיאום: ${o.me}`] : []),
   ].join('\n')

@@ -132,7 +132,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
     check(`${t}: חלון השליחה נפתח מנכס ב-CRM, עם "ללקוח" ו"לקבוצת וואטסאפ" בראשו, ו"ללקוח" מסומן`, !!s && s.modes.map((m) => m.text).join('|') === 'ללקוח|לקבוצת וואטסאפ' && s.modes[0].on && !s.modes[1].on && s.mode === 'client', s?.modes)
     check(`${t}: בלי לקוח: הפתיח הוא "היי 👋" ושורת ההתאמה, ואפשר לבחור לקוח או להקליד שם`, s.text.startsWith('היי 👋\nמצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:\n\n') && s.picker && s.nameField && !s.groupNote, s.text.slice(0, 90))
     check(`${t}: כל מה שהוזן לנכס מופיע, שורה לכל דבר, בסדר הנכון`, s.text.includes(BODY.join('\n')), s.text)
-    check(`${t}: בהודעה אין קישור ארוך: בלי "לפרטים ותמונות", בלי כתובת ובלי ?t=, והיא נגמרת במחיר ובתיאור הנכס`, s.url === null && !/https?:|\?t=|%D7|לפרטים ותמונות/.test(s.text) && s.text.endsWith('💰 *3,450,000 ₪*\n\nתיאור שנכתב בכרטיס'), s.text.slice(-80))
+    check(`${t}: בהודעה אין קישור ארוך: בלי "לפרטים ותמונות", בלי כתובת ובלי ?t=, והיא נגמרת במחיר`, s.url === null && !/https?:|\?t=|%D7|לפרטים ותמונות/.test(s.text) && s.text.endsWith('💰 *3,450,000 ₪*'), s.text.slice(-80))
     check(`${t}: אין תו שבור, לא בהודעה ולא בקישור לוואטסאפ, והאימוג'ים מקודדים כ-UTF-8`, !s.text.includes('\uFFFD') && !text(s.link).includes('\uFFFD') && s.link.includes('%F0%9F%91%8B') && s.link.includes('%F0%9F%8F%A0') && s.link.includes('%F0%9F%92%B0'), s.link.slice(0, 120))
     check(`${t}: התצוגה מראה את ההדגשות כמו בוואטסאפ, בלי כוכביות`, s.bold.join('|') === 'דירת 4 חדרים למכירה|3,450,000 ₪' && !s.shown.includes('*'), s.bold)
     check(`${t}: כרטיסיית הנכס בראש הבועה: כותרת, מחיר, פרטים קצרים ו-nadlanup.co.il`, /דירת 4 חדרים למכירה/.test(s.card) && /3,450,000/.test(s.card) && /4 חדרים/.test(s.card) && /nadlanup\.co\.il/.test(s.card), s.card)
@@ -166,7 +166,7 @@ for (const [dev, vp] of [['phone', { width: 390, height: 844, deviceScaleFactor:
       const bad = SECRET.filter((x) => v.replace(/3,450,000/, '').includes(x))
       const link = decodeURIComponent(linkOf(v))
       const badLink = ['יוסי', '054', 'הערה', 'h=17', '17', 'תיאור שנכתב'].filter((x) => link.replace(/p=3450000/, '').includes(x))
-      check(`${t}: פרטיות, ${where}: בלי שם וטלפון של בעל הנכס, בלי מספר בניין, בלי מספר דירה ובלי הערות, גם בקישור, ותיאור הנכס כן מופיע`, bad.join() === 'תיאור שנכתב' && badLink.length === 0, { bad, badLink })
+      check(`${t}: פרטיות, ${where}: בלי שם וטלפון של בעל הנכס, בלי מספר בניין, בלי מספר דירה ובלי הערות, גם בקישור, ותיאור הנכס מופיע רק בהודעה לקבוצה`, bad.join() === (where === 'לקבוצה' ? 'תיאור שנכתב' : '') && badLink.length === 0, { bad, badLink })
     }
     if (dev === 'phone' && mode === 'night') { await page.evaluate(() => document.querySelector('.sh-modes').scrollIntoView({ block: 'start' })); await wait(250); await page.screenshot({ path: `${out}/phone-night-group.png` }) }
 

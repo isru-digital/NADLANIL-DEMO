@@ -85,7 +85,8 @@ html[data-mode='night'] .btn.ci-buyer-share svg {
   line-height: 1.6;
   resize: vertical;
   overflow-wrap: anywhere;
-  unicode-bidi: plaintext;
+  /* every line from the right, also the price, which has no Hebrew letter in it (prompt 102) */
+  unicode-bidi: normal;
 }
 .bshare-field textarea:focus-visible {
   outline: 2px solid var(--gold);

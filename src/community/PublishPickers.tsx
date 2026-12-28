@@ -414,11 +414,11 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
       clientKey(kid),
     )
     onClose()
-    toast('ההפניה פורסמה במתווך בעיר אחרת ונשמרה ב-CRM')
+    toast('ההפניה פורסמה בהפניות בין מתווכים ונשמרה ב-CRM')
     navigate(`/app/community?topic=referrals&item=${id}`)
   }
   return (
-    <Modal open={open} onClose={onClose} title="מתווך בעיר אחרת" subtitle="מפרסמים הפניה, ומתווך מקומי לוקח את הלקוח. שם וטלפון לא מתפרסמים.">
+    <Modal open={open} onClose={onClose} title="הפניות בין מתווכים" subtitle="מפרסמים הפניה, ומתווך מקומי לוקח את הלקוח. שם וטלפון לא מתפרסמים.">
       <div className="modal-body pk rf" data-picker="referral">
         <div className="rf-seg" role="radiogroup" aria-label="מי הלקוח">
           <button type="button" role="radio" aria-checked={side === 'seller'} onClick={() => setSide('seller')} data-side="seller">

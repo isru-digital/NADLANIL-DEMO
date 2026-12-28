@@ -30,3 +30,9 @@ export const OFFICE_STORY = '/office'
 /** What a community member reads on the landing page builder and the digital folder. */
 // prompt 26 (Ofek): the office by its name, in place of "זמין לחברי המשרד"
 export const OFFICE_ONLY = `זמין במשרד ${PLATFORM_NAME}`
+/**
+ * Prompt 102: the three locked things of the paid office in the community's CRM (the strip "רישום פעילות", the locked
+ * kinds of clients, and the line that offers them) are off, so the clients and the properties are seen at once.
+ * true puts all three back. An office member's CRM does not look here.
+ */
+export const CRM_OFFICE_TEASERS: boolean = false

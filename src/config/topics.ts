@@ -51,8 +51,8 @@ export const topics: Topic[] = [
   },
   {
     id: 'referrals',
-    // one name everywhere (Itzik 17.11.2026): the room is "מתווך בעיר אחרת"
-    name: 'מתווך בעיר אחרת',
+    // one name everywhere: "הפניות בין מתווכים" (prompt 102; before it, "מתווך בעיר אחרת"). The id stays
+    name: 'הפניות בין מתווכים',
     short: 'הפניה',
     description: 'מעבירים קונה או מוכר למתווך שמכיר את העיר האחרת.',
     // prompt 32: no arrows on a referral; a pin in another place
@@ -112,6 +112,14 @@ export const topics: Topic[] = [
     cta: '',
   },
 ]
+
+/**
+ * Prompt 102: rooms that are off the screens for now: no chip, no line in the side list, and nothing offers to write in
+ * them. Their posts are kept, show in the feed as they are, and ?topic= still opens the room. Empty the list to bring
+ * them back.
+ */
+const HIDDEN_TOPICS: TopicId[] = ['wins']
+export const topicHidden = (id: TopicId) => HIDDEN_TOPICS.includes(id)
 
 export const topicById = (id: TopicId) => topics.find((t) => t.id === id) ?? topics[0]
 

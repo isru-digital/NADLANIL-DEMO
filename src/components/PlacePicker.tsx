@@ -306,7 +306,7 @@ export function PlacePicker({
   const free = (k: Kind, n: string) => !!all[k].length && !all[k].includes(n) && !value.manual.includes(n)
   const swap = (k: Kind, from: string, to: string) => set(k, (k === 'street' ? value.streets : value.hoods).map((x) => (x === from ? to : x)))
 
-  const mapCity = data.find((d) => d.map)
+  const mapCity = data.find((d) => d.map && mapNames(d.map).length > 0)
   // prompt 87: a street that was already there and is not in the list of the neighbourhood: said, never taken off.
   // prompt 87b: an official street that is tied to no neighbourhood is fine, and marked so
   const stateOf = (s: string): 'ok' | 'loose' | 'bad' | null => {

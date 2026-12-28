@@ -36,7 +36,7 @@ export type CityMap = {
     hoods: { n: string; r: [number, number][]; l: [number, number] }[]
   }
 }
-type IndexRow = { code: number; streets: number; hoods: number; map: boolean; mapped: number; official?: boolean }
+type IndexRow = { code: number; streets: number; hoods: number; map: boolean; mapped: number; tags?: number; official?: boolean }
 const index = INDEX as unknown as Record<string, IndexRow>
 
 /** every neighbourhood that can be picked on a city's map: the drawn ones, then the tags */
@@ -45,10 +45,11 @@ export const mapNames = (map: CityMap): string[] => [...map.hoods.map((h) => h.n
 export const hasPlaces = (city: string) => !!index[city]
 /** the city's official code, for the server (prompt 77); '' for a city that is not on the list */
 export const cityCode = (city: string) => (index[city] ? String(index[city].code) : '')
-export const hasMap = (city: string) => !!index[city]?.map
+/** a map with at least one neighbourhood on it. An outline alone (בת ים) is not a map to pick from (prompt 102) */
+export const hasMap = (city: string) => !!index[city]?.map && index[city].mapped + (index[city].tags ?? 0) > 0
 /** the cities that have a map, and those whose neighbourhoods are picked from the list only */
-export const mapCities = () => Object.keys(index).filter((c) => index[c].map)
-export const listOnlyCities = () => Object.keys(index).filter((c) => !index[c].map)
+export const mapCities = () => Object.keys(index).filter(hasMap)
+export const listOnlyCities = () => Object.keys(index).filter((c) => !hasMap(c))
 
 const cache = new Map<string, Promise<CityPlaces | null>>()
 const placesNow = new Map<string, CityPlaces>()

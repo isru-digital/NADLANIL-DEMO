@@ -252,7 +252,7 @@ export default function CommunityCard({
           שיתוף לקונה
         </button>
       )}
-      {item.property && <BuyerShare item={item} me={me.name} open={buyerShare} onClose={() => setBuyerShare(false)} />}
+      {item.property && <BuyerShare item={item} open={buyerShare} onClose={() => setBuyerShare(false)} />}
     </div>
   )
 

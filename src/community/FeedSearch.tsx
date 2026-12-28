@@ -65,6 +65,74 @@ export default function FeedSearch({
 
   const q = query.trim()
   const active = !!q || mine.length > 0
+  // the cities to see: the same choice "כל הערים" opened before. All of them, in full: nothing is cut (prompt 102)
+  const cityPart = (
+    <section key="cities" className="fsr-cities" aria-label="סינון לפי עיר">
+      <h3>
+        <MapPin aria-hidden /> ערים
+        {mine.length > 0 && (
+          <button type="button" className="fsr-clear" onClick={onClearCities} data-act="clear-cities">
+            ניקוי
+          </button>
+        )}
+      </h3>
+      <div className="fsr-chips" data-cities>
+        <button type="button" className="fsr-chip" aria-pressed={mine.length === 0} onClick={onClearCities} data-city="">
+          {everywhere}
+        </button>
+        {cities.map((c) => {
+          const on = mine.includes(c)
+          const locked = cityLocked(c)
+          const shut = !!limit?.full && !on
+          return (
+            <button key={c} type="button" className={`fsr-chip${locked ? ' is-locked' : ''}${shut ? ' is-full' : ''}`} role="checkbox" aria-checked={on} aria-pressed={on} aria-disabled={locked || shut || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => onCity(c)} data-city={c} data-locked={locked || undefined}>
+              {locked ? <Lock aria-hidden /> : on && <Check aria-hidden />}
+              {c}
+              <b className="num">{countIn(c)}</b>
+            </button>
+          )
+        })}
+      </div>
+      {limit && <CityLimitNote n={mine.length} nudge={limit.nudge} />}
+      {lockedCity && <CityLockNote city={lockedCity} onEdit={onProfile} />}
+    </section>
+  )
+  // what is found
+  const foundPart = (
+    <section key="found" className="fsr-found" aria-live="polite" data-found={active ? found.length : ''}>
+      {!active ? (
+        <p className="fsr-hint">כותבים עיר, שם של מתווך או נכס. אפשר גם לבחור ערים, ולראות רק מה שקשור אליהן.</p>
+      ) : found.length === 0 ? (
+        <p className="fsr-hint is-none">לא נמצאו פוסטים. אפשר לנסות מילה אחרת, או להסיר ערים.</p>
+      ) : (
+        <>
+          <h3>
+            <b className="num">{found.length}</b> {found.length === 1 ? 'פוסט נמצא' : 'פוסטים נמצאו'}
+          </h3>
+          <ul>
+            {found.slice(0, SHOWN).map((it) => {
+              const b = brokerById(it.authorId)
+              const t = topicById(it.topicId)
+              return (
+                <li key={it.id}>
+                  <button type="button" className="fsr-hit" onClick={() => onPick(it)} data-hit={it.id}>
+                    <Avatar src={b.avatar} name={b.name} size={40} />
+                    <span>
+                      <strong>{it.title ?? it.body}</strong>
+                      <small>
+                        {b.name} · {t.name} · {it.city}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {found.length > SHOWN && <p className="fsr-more">ועוד {found.length - SHOWN}. כולם מוצגים בפיד.</p>}
+        </>
+      )}
+    </section>
+  )
   return (
     <Modal open={open} onClose={onClose} title="חיפוש בקהילה">
       <div className="fsr" data-search-screen>
@@ -95,71 +163,11 @@ export default function FeedSearch({
           )}
         </form>
 
-        {/* the cities to see: the same choice "כל הערים" opened before */}
-        <section className="fsr-cities" aria-label="סינון לפי עיר">
-          <h3>
-            <MapPin aria-hidden /> ערים
-            {mine.length > 0 && (
-              <button type="button" className="fsr-clear" onClick={onClearCities} data-act="clear-cities">
-                ניקוי
-              </button>
-            )}
-          </h3>
-          <div className="fsr-chips" data-cities>
-            <button type="button" className="fsr-chip" aria-pressed={mine.length === 0} onClick={onClearCities} data-city="">
-              {everywhere}
-            </button>
-            {cities.map((c) => {
-              const on = mine.includes(c)
-              const locked = cityLocked(c)
-              const shut = !!limit?.full && !on
-              return (
-                <button key={c} type="button" className={`fsr-chip${locked ? ' is-locked' : ''}${shut ? ' is-full' : ''}`} role="checkbox" aria-checked={on} aria-pressed={on} aria-disabled={locked || shut || undefined} aria-label={locked ? `${c}, נעולה` : undefined} onClick={() => onCity(c)} data-city={c} data-locked={locked || undefined}>
-                  {locked ? <Lock aria-hidden /> : on && <Check aria-hidden />}
-                  {c}
-                  <b className="num">{countIn(c)}</b>
-                </button>
-              )
-            })}
-          </div>
-          {limit && <CityLimitNote n={mine.length} nudge={limit.nudge} />}
-          {lockedCity && <CityLockNote city={lockedCity} onEdit={onProfile} />}
-        </section>
-
-        {/* what is found */}
-        <section className="fsr-found" aria-live="polite" data-found={active ? found.length : ''}>
-          {!active ? (
-            <p className="fsr-hint">כותבים עיר, שם של מתווך או נכס. אפשר גם לבחור ערים, ולראות רק מה שקשור אליהן.</p>
-          ) : found.length === 0 ? (
-            <p className="fsr-hint is-none">לא נמצאו פוסטים. אפשר לנסות מילה אחרת, או להסיר ערים.</p>
-          ) : (
-            <>
-              <h3>
-                <b className="num">{found.length}</b> {found.length === 1 ? 'פוסט נמצא' : 'פוסטים נמצאו'}
-              </h3>
-              <ul>
-                {found.slice(0, SHOWN).map((it) => {
-                  const b = brokerById(it.authorId)
-                  const t = topicById(it.topicId)
-                  return (
-                    <li key={it.id}>
-                      <button type="button" className="fsr-hit" onClick={() => onPick(it)} data-hit={it.id}>
-                        <Avatar src={b.avatar} name={b.name} size={40} />
-                        <span>
-                          <strong>{it.title ?? it.body}</strong>
-                          <small>
-                            {b.name} · {t.name} · {it.city}
-                          </small>
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-              {found.length > SHOWN && <p className="fsr-more">ועוד {found.length - SHOWN}. כולם מוצגים בפיד.</p>}
-            </>
-          )}
-        </section>
+        {/* one part scrolls, between the field and the button. While words are typed, what they find stands first,
+            so it is seen above a phone's keyboard; the cities follow it */}
+        <div className="fsr-body" data-search-body>
+          {q ? [foundPart, cityPart] : [cityPart, foundPart]}
+        </div>
 
         <div className="fsr-foot">
           <button type="button" className="btn btn-gold btn-lg" onClick={onApply} data-act="apply-search">

@@ -507,11 +507,11 @@ parts.modal = async () => {
   const row = s.rows('community_property_shares')[0]
   const want = ['היי, יכול להיות שמצאתי לך נכס שיתאים לך:', 'דירה בחיפה, נווה שאנן & "הגבעה" (הרצל)', '4 חדרים | 98 מ"ר | קומה 3 מתוך 6', 'מעלית, חניה, מרפסת, ממ"ד', 'מחיר: 1,690,000 ₪', '', `לצפייה בפרטים ובתמונות: http://localhost:8787/s/${row?.token}`, '', 'אם זה יכול לעניין אותך, אשמח לשמוע ממך.', SENDER.name].join('\n')
   check('החלון נפתח בעברית מימין לשמאל, עם הכותרת "שיתוף לקונה"', st.title === 'שיתוף לקונה' && st.dir === 'rtl' && st.inside, st)
-  check('הנוסח המוכן: בדיוק השורות מהשדות המובנים, עם הקישור האישי ושם השולח', st.text === want, { got: st.text, want })
+  check('הנוסח המוכן: בדיוק השורות מהשדות המובנים, עם הקישור האישי', st.text === ['היי 👋', 'מצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:', '', '🏠 *דירת 4 חדרים למכירה*', `📍 רח' הרצל, שכונת נווה שאנן & "הגבעה", חיפה`, '📐 4 חדרים · 98 מ"ר · קומה 3 מתוך 6', '🚗 חניה אחת', '✅ מעלית · ממ"ד · מרפסת', '💰 *1,690,000 ₪*', '', `לפרטים ותמונות: http://localhost:8787/s/${row?.token}`].join('\n'), st.text)
   check('הנוסח בלי null, undefined, NaN או "0 חדרים"', !/null|undefined|NaN|(^|\s)0 חדרים/.test(st.text))
   check('הנוסח בלי שום פרט של המפרסם, של בעל הנכס, של עמלה או של מספר בניין ודירה', leaks(st.text).length === 0, leaks(st.text))
   check('הקישור בהודעה הוא הקישור האישי מהשרת (נוצרה שורה אחת למתווך ולפוסט)', s.rows('community_property_shares').length === 1 && row.sharer_member_id === SENDER.id && row.post_id === posts.secret)
-  check('"שליחה בוואטסאפ": wa.me תקין עם הנוסח המלא, נפתח בלשונית חדשה', st.wa === `https://wa.me/?text=${encodeURIComponent(st.text)}` && st.waTarget === '_blank', st.wa.slice(0, 80))
+  check('"שליחה בוואטסאפ": api.whatsapp.com תקין עם הנוסח המלא, נפתח בלשונית חדשה', st.wa.startsWith('https://api.whatsapp.com/send?text=') && new URL(st.wa).searchParams.get('text') === st.text && st.waTarget === '_blank', st.wa.slice(0, 80))
   check('שלוש פעולות ברורות, בגובה 44px ומעלה', st.buttons.map((b) => b.t).join('|') === 'שליחה בוואטסאפ|שיתוף עם תמונות (נייד)|העתקת הודעה וקישור' && st.buttons.every((b) => b.h >= 44), st.buttons)
   check('הערת הבדיקה והשורה בתחתית החלון', st.hint === 'לפני שליחה כדאי לבדוק את הנוסח ולוודא שאין פרטים פנימיים.' && st.foot === 'מומלץ לוודא עמידה בכללי השיתוף וזכויות התמונות.', { h: st.hint, f: st.foot })
   check('לנכס עם תמונות אין תזכורת "אין תמונות", ואין הערת הדגמה לחשבון מחובר', st.noPhotos === '' && st.demo === '')
@@ -554,7 +554,7 @@ parts.modal = async () => {
   await openShare(page, posts.bare)
   st = await shareState(page)
   const t2 = s.rows('community_property_shares').find((r) => r.post_id === posts.bare)?.token
-  check('נכס בלי תמונות ובלי מחיר מוצג: שורות ריקות מדולגות', st.text === ['היי, יכול להיות שמצאתי לך נכס שיתאים לך:', 'דירת גן בחיפה, אחוזה', '5 חדרים', '', `לצפייה בפרטים: http://localhost:8787/s/${t2}`, '', 'אם זה יכול לעניין אותך, אשמח לשמוע ממך.', SENDER.name].join('\n'), st.text)
+  check('נכס בלי תמונות ובלי מחיר מוצג: שורות ריקות מדולגות', st.text === ['היי 👋', 'מצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:', '', '🏠 *דירת גן 5 חדרים למכירה*', '📍 שכונת אחוזה, חיפה', '📐 5 חדרים', '', `לפרטים ותמונות: http://localhost:8787/s/${t2}`].join('\n'), st.text)
   check('תזכורת עדינה כשאין תמונות שמורות', st.noPhotos === 'לנכס זה אין כרגע תמונות שמורות - ההודעה והקישור יישלחו עם כל הפרטים.', st.noPhotos)
   await page.evaluate(() => delete window.__shared)
   await page.tap('[data-act="share-photos"]', 600)
@@ -566,7 +566,7 @@ parts.modal = async () => {
   // my own property
   await openShare(page, posts.mine)
   st = await shareState(page)
-  check('פוסט נכס שלי: נוסח מלא עם קישור אישי', st.text.includes('פנטהאוז בחיפה, כרמל צרפתי') && st.text.includes('5 חדרים | 160 מ"ר | קומה 8 מתוך 8') && st.text.includes('מחיר: 4,200,000 ₪') && /\/s\/[A-Za-z0-9_-]{22,}/.test(st.text), st.text)
+  check('פוסט נכס שלי: נוסח מלא עם קישור אישי', st.text.includes('🏠 *פנטהאוז 5 חדרים למכירה*\n📍 שכונת כרמל צרפתי, חיפה') && st.text.includes('📐 5 חדרים · 160 מ"ר · קומה 8 מתוך 8') && st.text.includes('💰 *4,200,000 ₪*') && /\/s\/[A-Za-z0-9_-]{22,}/.test(st.text), st.text)
   check('אין שגיאות בדפדפן', page.errors.length === 0, page.errors)
   await page.close()
 
@@ -596,7 +596,7 @@ parts.modal = async () => {
     await openShare(p4, posts.secret)
     const x = await shareState(p4)
     const mod = await p4.evaluate(() => ({ mode: document.documentElement.dataset.mode, fits: document.querySelector('.modal').getBoundingClientRect().bottom <= innerHeight + 1, w: Math.round(document.querySelector('.modal').getBoundingClientRect().width) }))
-    check(`${name}: החלון פתוח עם הנוסח ושלוש הפעולות, בלי גלילה אופקית ובלי שגיאות`, x.text.includes('לצפייה בפרטים ובתמונות') && x.buttons.length === 3 && x.inside && mod.mode === mode && mod.fits && (await p4.sideways()) <= 0 && p4.errors.length === 0, { mod, e: p4.errors })
+    check(`${name}: החלון פתוח עם הנוסח ושלוש הפעולות, בלי גלילה אופקית ובלי שגיאות`, x.text.startsWith('היי 👋\nמצאתי נכס') && x.text.includes('לפרטים ותמונות: ') && x.buttons.length === 3 && x.inside && mod.mode === mode && mod.fits && (await p4.sideways()) <= 0 && p4.errors.length === 0, { mod, e: p4.errors })
     await p4.close()
   }
 }
@@ -611,10 +611,10 @@ parts.demo = async () => {
   await page.waitForSelector('[data-buyer-share][data-state="ready"] [data-share-text]', { timeout: 10000 })
   const st = await shareState(page)
   check('מצב הדגמה: תצוגת הדגמה עם הערה שקישור חי נוצר רק בחשבון מחובר', st.demo.includes('קישור אישי חי נוצר רק בחשבון מחובר'), st.demo)
-  check('מצב הדגמה: נוסח מוכן בלי קישור, בלי null או undefined', st.text.startsWith('היי, יכול להיות שמצאתי לך נכס שיתאים לך:') && !/https?:|null|undefined|NaN/.test(st.text) && st.text.split('\n').length >= 4, st.text)
+  check('מצב הדגמה: נוסח מוכן בלי קישור, בלי null או undefined', st.text.startsWith('היי 👋\nמצאתי נכס שנראה לי מתאים בדיוק למה שחיפשת:\n\n🏠 *') && !/https?:|null|undefined|NaN/.test(st.text) && st.text.split('\n').length >= 4, st.text)
   check('מצב הדגמה: הרחוב בלי מספר בית', !/\(\D*\d+\D*\)/.test(st.text.split('\n')[1] ?? ''), st.text.split('\n')[1])
   check('מצב הדגמה: לא נשלחה בקשה ליצירת קישור, ולא נוצרה שורה', s.log.every((l) => !l.path.includes('buyer-share')) && s.rows('community_property_shares').length === 0, s.log.filter((l) => l.path.includes('buyer-share')))
-  check('מצב הדגמה: wa.me תקין עם הנוסח', st.wa === `https://wa.me/?text=${encodeURIComponent(st.text)}`)
+  check('מצב הדגמה: api.whatsapp.com תקין עם הנוסח', st.wa === `https://api.whatsapp.com/send?text=${encodeURIComponent(st.text)}`)
   check('מצב הדגמה: בלי גלילה אופקית ובלי שגיאות', (await page.sideways()) <= 0 && page.errors.length === 0, page.errors)
   await page.close()
 }
@@ -630,7 +630,7 @@ parts.shots = async () => {
     await page.screenshot({ path: `${out}/${file}.png` })
     const x = await shareState(page)
     const over = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"], .modal-scrim')].filter((e) => e.getClientRects().length && !e.querySelector('[data-buyer-share]') && !e.closest('.modal-scrim')?.querySelector('[data-buyer-share]')).length)
-    check(`צילום ${file}: החלון פתוח עם ההודעה המוכנה ושלושת הכפתורים, ושום חלון אחר לא מכסה אותו`, x.text.includes('לצפייה בפרטים ובתמונות') && x.buttons.length === 3 && over === 0, { b: x.buttons, over })
+    check(`צילום ${file}: החלון פתוח עם ההודעה המוכנה ושלושת הכפתורים, ושום חלון אחר לא מכסה אותו`, x.text.startsWith('היי 👋\nמצאתי נכס') && x.text.includes('לפרטים ותמונות: ') && x.buttons.length === 3 && over === 0, { b: x.buttons, over })
     // the rest of the window, under the fold of a phone
     await page.$eval('[data-buyer-share] .bshare-acts', (e) => e.scrollIntoView({ block: 'center' }))
     await wait(400)

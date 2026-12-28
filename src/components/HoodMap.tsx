@@ -71,8 +71,9 @@ export function HoodMap({
   const found = useMemo(() => findNames(names, query, 7), [names, query])
   const pts = map.pts ?? []
 
+  const none = names.length === 0
   useEffect(() => {
-    if (!open) return
+    if (!open || none) return
     setChosen(picked)
     setNear(null)
     setQuery('')
@@ -100,7 +101,6 @@ export function HoodMap({
     setNear(name)
     setQuery('')
   }
-  const none = names.length === 0
   // few boundaries in the open data and no tags either (בת ים): most of the city is picked from the list
   const sparse = !none && map.source !== 'official' && map.hoods.length < 10 && pts.length === 0
   // the hatch says "no boundary here": only where that is what the map shows. An official layer and a city of tags
@@ -115,7 +115,8 @@ export function HoodMap({
       : many
         ? 'לוחצים על כל שכונה שרוצים. לחיצה נוספת מבטלת.'
         : 'לוחצים על השכונה שבה נמצא הנכס.'
-  if (!open) return null
+  // prompt 102: no neighbourhood to pick here, so no map, no frame and no empty space
+  if (!open || none) return null
   return createPortal(
     <div className="hm" role="dialog" aria-modal="true" aria-label={`מפת השכונות של ${places.city}`} data-hood-map={places.city} data-map-mode={stage} data-map-source={map.source ?? 'osm'} data-map-count={names.length} data-map-drawn={map.hoods.length} data-map-tags={pts.length}>
       <header className="hm-top">

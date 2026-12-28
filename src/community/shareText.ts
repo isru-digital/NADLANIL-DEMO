@@ -1,4 +1,8 @@
 import type { CommunityItem } from '../data/demo'
+import { cleanStreet } from '../config/cleanAddress'
+import { kindOf } from '../config/propertyTypes'
+import { messageFor, waLink } from '../crm/sendProperty'
+import type { SendProp } from '../crm/sendProperty'
 
 /**
  * Prompt 90 (23.12.2026): "שיתוף לקונה". What a buyer may be told about a property of the community: the closed
@@ -39,15 +43,7 @@ const plainWord = (v: string | undefined, max: number) => {
   const s = word(v, max)
   return /\d/.test(s) ? '' : s
 }
-const streetName = (v: string | undefined) =>
-  word(
-    (v ?? '')
-      .replace(/\d+\s*[א-ת]?(?=[\s,]|$)/g, ' ')
-      .replace(/\d+/g, ' ')
-      .replace(/[,;]+/g, ' ')
-      .replace(/(^|\s)(דירה|דירת|בניין|בנין|כניסה|קומה|מספר|מס'?)(?=\s|$)/g, ' '),
-    80,
-  )
+const streetName = (v: string | undefined) => word(cleanStreet(v), 80)
 
 /**
  * The same closed list out of a card of the feed, for the presentation of the demo only (nobody is signed in, and
@@ -89,26 +85,40 @@ export function headline(p: SharedProperty) {
 }
 /** "4 חדרים | 98 מ"ר | קומה 3": only what there is */
 export const sizeLine = (p: SharedProperty, by = ' | ') => [p.rooms ? `${p.rooms} חדרים` : '', p.sqm ? `${num(p.sqm)} מ"ר` : '', p.floor ? `קומה ${p.floor}` : ''].filter(Boolean).join(by)
-/** the four marks a buyer asks about first, and only those the property has */
-export function mainExtras(p: SharedProperty) {
-  const has = (re: RegExp) => p.extras.some((x) => re.test(x))
-  return [p.elevator || has(/מעלית/) ? 'מעלית' : '', p.parking > 0 || has(/חני/) ? 'חניה' : '', has(/מרפסת/) ? 'מרפסת' : '', has(/ממ"?ד/) ? 'ממ"ד' : ''].filter(Boolean)
+/** the property of a post, as the one message to a buyer reads it (crm/sendProperty.ts) */
+function asSent(p: SharedProperty): SendProp {
+  const { group, kind } = kindOf({ group: p.group, kind: p.type, title: p.type })
+  // a post keeps "משופצת" among its marks: in the message the condition has a line of its own
+  const condition = p.extras.find((x) => /^משופ[צץ]/.test(x))
+  const extras = p.extras.filter((x) => x !== condition)
+  return {
+    id: '',
+    title: headline(p),
+    city: p.city,
+    hood: p.neighborhood,
+    rooms: p.rooms ? String(p.rooms) : '',
+    sqm: p.sqm ?? undefined,
+    price: p.price ?? 0,
+    rent: p.deal === 'rent',
+    group,
+    kind: p.type ? kind : undefined,
+    street: p.street,
+    floor: p.floor || undefined,
+    parking: p.parking || undefined,
+    condition,
+    renewal: p.renewal,
+    extras: p.elevator && !extras.includes('מעלית') ? ['מעלית', ...extras] : extras,
+  }
 }
 
 /**
- * The message a broker sends to a buyer, ready to be changed before it goes. A line with nothing to say is left out.
- * `link` is the broker's own link; with none (the demo) the line of the link is left out too.
+ * The message a broker sends to a buyer, ready to be changed before it goes. Prompt 102: the very same text the CRM
+ * writes (`messageFor`), so a buyer reads one style wherever the broker pressed. A line with nothing to say is left
+ * out; `link` is the broker's own link, and with none (the demo) its line is left out too.
  */
-export function buyerMessage(p: SharedProperty, o: { link?: string; name?: string }) {
-  const place = `${p.type || 'נכס'}${p.city ? ` ב${p.city}` : ''}${p.neighborhood ? `, ${p.neighborhood}` : ''}${p.street ? ` (${p.street})` : ''}`
-  const price = priceLine(p)
-  const top = ['היי, יכול להיות שמצאתי לך נכס שיתאים לך:', place, sizeLine(p), mainExtras(p).join(', '), price ? `מחיר: ${price}` : ''].filter(Boolean)
-  const link = o.link ? [`${p.photos.length ? 'לצפייה בפרטים ובתמונות' : 'לצפייה בפרטים'}: ${o.link}`] : []
-  const end = ['אם זה יכול לעניין אותך, אשמח לשמוע ממך.', (o.name ?? '').trim()].filter(Boolean)
-  return [top.join('\n'), ...link, end.join('\n')].join('\n\n')
-}
+export const buyerMessage = (p: SharedProperty, o: { link?: string }) => messageFor(asSent(p), { mode: 'client', link: o.link })
 
 /** WhatsApp with the message written and no number: the broker picks the buyer and presses send */
-export const waShare = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
+export const waShare = (text: string) => waLink('', text)
 /** WhatsApp on the chat with the broker who sent the link */
 export const waTo = (phone972: string, text: string) => `https://wa.me/${phone972}?text=${encodeURIComponent(text)}`

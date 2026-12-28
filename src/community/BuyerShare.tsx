@@ -61,7 +61,7 @@ async function photoFiles(urls: string[]) {
  * The message is built from the closed list the server gives (never from the post's own words), so a phone or a fee
  * that a broker wrote in a post cannot reach a buyer through it.
  */
-export default function BuyerShare({ item, me, open, onClose }: { item: CommunityItem; me: string; open: boolean; onClose: () => void }) {
+export default function BuyerShare({ item, open, onClose }: { item: CommunityItem; open: boolean; onClose: () => void }) {
   const [view, setView] = useState<View>({ at: 'loading' })
   const [text, setText] = useState('')
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
@@ -75,8 +75,8 @@ export default function BuyerShare({ item, me, open, onClose }: { item: Communit
     setCopied('no')
     files.current = []
     setReady(0)
-    const show = (property: SharedProperty, name: string, link?: string) => {
-      setText(buyerMessage(property, { link, name }))
+    const show = (property: SharedProperty, link?: string) => {
+      setText(buyerMessage(property, { link }))
       setView({ at: 'ready', property, link })
       // the pictures are read now, so that the press on "שיתוף" opens the phone's window at once
       void photoFiles(property.photos).then((list) => {
@@ -88,7 +88,7 @@ export default function BuyerShare({ item, me, open, onClose }: { item: Communit
     if (!live) {
       // the presentation of the demo: nobody is signed in, so no link is made
       const property = fromItem(item)
-      if (property) show(property, me)
+      if (property) show(property)
       else setView({ at: 'failed', why: 'אפשר לשתף לקונה רק פוסט של נכס.' })
       return () => {
         on = false
@@ -97,7 +97,11 @@ export default function BuyerShare({ item, me, open, onClose }: { item: Communit
     setView({ at: 'loading' })
     void call<ShareAnswer>(`/api/community/posts/${encodeURIComponent(postIdOf(item.id))}/buyer-share`, { method: 'POST' }).then((r) => {
       if (!on) return
-      if (r.ok && r.data.token && r.data.property) return show(r.data.property, r.data.sharer?.name ?? '', r.data.ogUrl)
+      if (r.ok && r.data.token && r.data.property) {
+        // the street as the broker reads it on the post, without its number: the server's own cut also takes the "5" of "ה-5 במאי"
+        const street = r.data.property.street && fromItem(item)?.street
+        return show({ ...r.data.property, street: street || r.data.property.street }, r.data.ogUrl)
+      }
       const why =
         r.status === 0
           ? 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.'
@@ -111,7 +115,7 @@ export default function BuyerShare({ item, me, open, onClose }: { item: Communit
     return () => {
       on = false
     }
-  }, [item, me])
+  }, [item])
 
   useEffect(() => {
     if (open) return load()
