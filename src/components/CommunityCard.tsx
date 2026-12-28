@@ -53,6 +53,7 @@ import BuyerShare from '../community/BuyerShare'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import { LiveChat } from '../community/LiveChat'
 import '../styles/live.css'
+import '../styles/yad2-badge.css'
 import BrokerProfile from './BrokerProfile'
 import { SendPostButton } from '../crm/SendToBuyer'
 
@@ -307,6 +308,12 @@ export default function CommunityCard({
             {/* in the line under the name (19.11.2026): hanging from the top of the post it covered the topic's name
                 on a phone. The older look still places it at the top of the post, through its own style. */}
             {item.fresh && !preview && <span className="fb-new">חדש</span>}
+            {/* prompt 107: a property that was brought from an ad on Yad2 says so at the top of its post */}
+            {item.fromYad2 && item.property && (
+              <span className="y2-badge" data-source-badge>
+                מיובא מיד 2
+              </span>
+            )}
             {/* the date stays the day it was published, also after "הקפצה למעלה": a post that was lifted says so, so
                 that nobody reads it as brand new (22.11.2026) */}
             <span data-posted>{preview ? item.time : postedWords(item)}</span>

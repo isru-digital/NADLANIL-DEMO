@@ -22,6 +22,7 @@ import '../styles/property.css'
 import '../styles/post-form.css'
 import '../styles/crm-15.css'
 import '../styles/crm-edit.css'
+import '../styles/yad2-badge.css'
 
 /** The price as it is said: an asking price, or a monthly rent. */
 export const priceText = (p: NonNullable<CommunityItem['property']>) => (dealOf(p) === 'rent' ? `${formatPrice(p.price)} לחודש` : formatPrice(p.price))
@@ -147,6 +148,11 @@ export default function PropertyPage() {
 
         {/* ----------------------------------------------------------- the details */}
         <section className="pp-info">
+          {item.fromYad2 && (
+            <span className="y2-badge" data-source-badge>
+              מיובא מיד 2
+            </span>
+          )}
           <h1>{item.title}</h1>
           <span className="pp-area">
             <MapPin /> <PlaceLine property={p} city={item.city} />

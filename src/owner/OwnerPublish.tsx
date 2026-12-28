@@ -14,6 +14,7 @@ import { hasRooms } from '../config/propertyTypes'
 import { cleanDesc } from '../config/propDesc'
 import { publicPlace } from '../community/place'
 import { dateHe, ownerActions, ownerLink, usePublishDates, viewersIn } from './ownerLink'
+import { readAdLink } from '../green/yad2'
 import '../styles/owner.css'
 
 /** The properties the demo starts with. Anything else in the CRM was put there by the broker. */
@@ -40,6 +41,7 @@ export const postOf = (item: CrmItem, authorId: string): CommunityItem => {
     likes: 0,
     comments: [],
     sourceId: item.id,
+    fromYad2: (!!item.sourceUrl && readAdLink(item.sourceUrl).ok) || undefined,
     city: item.city,
     title: item.title,
     body: isCommercial(item) ? commercialBody : `נכס חדש אצלי. פתוח לשיתוף פעולה עם מתווך שיש לו ${deal === 'rent' ? 'שוכר' : 'קונה'} מתאים.`,

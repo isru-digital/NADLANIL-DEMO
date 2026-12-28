@@ -220,6 +220,8 @@ function postView(row, me) {
     show_image: !!row.show_image,
     image_url: mine || row.show_image ? row.image_url : '',
     photos: row.show_image ? arr(row.property_photos).filter((p) => typeof p === 'string') : [],
+    // prompt 107: the property behind the post was brought from an ad on Yad2. A yes or a no only: the link stays private
+    imported: row.property_source === 'yad2',
     bumped_at: row.bumped_at,
     created_at: row.created_at,
     updated_at: row.updated_at,
@@ -238,7 +240,8 @@ const POST_SELECT = `SELECT p.*, ${AUTHOR},
   (SELECT COUNT(*) FROM community_likes l WHERE l.post_id = p.id) AS likes_count,
   (SELECT COUNT(*) FROM community_comments c JOIN members cm ON cm.id = c.member_id AND cm.status = 'approved' WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comments_count,
   EXISTS (SELECT 1 FROM community_likes l WHERE l.post_id = p.id AND l.member_id = ?) AS liked_by_me,
-  (SELECT o.photos_json FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_photos
+  (SELECT o.photos_json FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_photos,
+  (SELECT o.external_source FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_source
   FROM community_posts p ${JOIN_AUTHOR('p.member_id')}`
 const onePost = (env, id, me) => env.DB.prepare(`${POST_SELECT} WHERE p.id = ? AND p.deleted_at IS NULL`).bind(me, id).first()
 /** the bare row of a post that is still up, or null */

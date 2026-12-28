@@ -1,0 +1,36 @@
+/* Prompt 107: "מיובא מיד 2" wherever a property that was brought from Yad2 is shown: its post in the feed, its page
+   in the community and its public page. The same mark as on the broker's own card (yad2-import.css). */
+.y2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--g) / 0.4);
+  background: rgb(var(--g) / 0.1);
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.y2-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* the mark on a post of the feed, and on the pages of a property */
+.fb-meta .y2-badge,
+.pp-info .y2-badge,
+.pubp-head .y2-badge {
+  font-size: 12px;
+  padding: 2px 9px;
+}
+.pp-info .y2-badge,
+.pubp-head .y2-badge {
+  justify-self: start;
+  align-self: flex-start;
+  margin-block-end: 6px;
+}

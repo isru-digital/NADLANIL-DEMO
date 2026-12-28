@@ -1,0 +1,108 @@
+/* Prompt 107: "ייבוא מיד 2" inside the form that publishes a property from the community's feed. The marks, the
+   spinner and the colours are the CRM import's own (yad2-import.css); here is only how the block sits in the form. */
+.y2f,
+.ga-ad-done {
+  --y2-ok: #0f7a4d;
+  --y2-bad: #b42318;
+}
+html[data-mode='night'] .y2f,
+html[data-mode='night'] .ga-ad-done {
+  --y2-ok: #5ad6a0;
+  --y2-bad: #ff9c8f;
+}
+.y2f {
+  display: grid;
+  gap: 12px;
+}
+.y2f .field {
+  margin: 0;
+}
+.y2f-box {
+  min-block-size: 64px;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+.y2f-box[readonly] {
+  opacity: 0.7;
+}
+.y2f-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.y2f-acts .btn {
+  min-block-size: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  touch-action: manipulation;
+}
+.y2f-acts .btn svg {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+}
+.y2f-go {
+  flex: 1 1 180px;
+}
+.y2f-go[disabled] {
+  cursor: progress;
+  opacity: 0.85;
+}
+.y2f-err,
+.y2f-dup {
+  margin: 0;
+}
+.y2f-code {
+  font-size: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.y2f-wait {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+/* what was filled, above the fields */
+.y2f-done-badge {
+  justify-self: start;
+}
+.ga-ad-done .y2-badge {
+  align-self: flex-start;
+}
+.ga-ad-done .y2f-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ga-ad-done .y2f-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--g) / 0.3);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.ga-ad-done .y2f-chips svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+@media (max-width: 520px) {
+  .y2f-acts .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.ga-ad-done .y2-badge {
+  justify-self: start;
+}

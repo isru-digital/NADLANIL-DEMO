@@ -54,6 +54,8 @@ type ApiPost = {
   image_url: string
   /** the photos of the property the post is tied to, when its picture is shown (prompt 101) */
   photos?: string[]
+  /** prompt 107: the property behind the post came from an ad on Yad2 */
+  imported?: boolean
   bumped_at: number | null
   created_at: number
   updated_at: number
@@ -298,6 +300,8 @@ function itemOfPost(p: ApiPost, was?: CommunityItem): CommunityItem {
     hidePhotos: p.is_mine && !p.show_image ? true : undefined,
     at: p.created_at,
     bumpedAt: p.bumped_at ?? undefined,
+    // my own post whose card is still on its way to the server keeps the mark it went up with
+    fromYad2: p.imported || (p.is_mine && was?.fromYad2) || undefined,
     show: one.show === 'story' || one.show === 'both' ? one.show : 'feed',
   }
   if (p.is_mine) {

@@ -1,7 +1,7 @@
 import { searchDeal } from '../config/deal'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, ClipboardPaste, FileText, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ClipboardPaste, Home, ImagePlus, Info, MessageSquareText, RotateCcw, Save, Search, Send, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import { CURRENT_BROKER_ID } from '../config'
 import { brokerById, formatPriceShort, propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem } from '../data/demo'
@@ -10,10 +10,12 @@ import { Modal } from '../components/ui'
 import { greenUi } from './ui'
 import type { GreenAsk } from './ui'
 import { parseWhatsapp, placeFromText, sampleMessage, sampleRequest, titleOf } from './whatsapp'
-import { loadPlaces, streetVerdict } from '../config/places'
+import { clearMatch, loadPlaces, streetVerdict } from '../config/places'
 import type { Parsed } from './whatsapp'
-import { adNotes, adReport, parseYad2, sampleAd } from './yad2'
-import type { Yad2Ad } from './yad2'
+import Yad2Fill, { Yad2Open } from '../crm/Yad2Fill'
+import { PARTS, has, numOf } from '../crm/yad2Pull'
+import type { Brought, Form } from '../crm/yad2Pull'
+import { DESC_MAX } from '../config/propDesc'
 import { clientActions, clientById } from '../crm/clients'
 import { Confirm } from '../crm/Confirm'
 import { autoTitle, editMiss, editPatch, itemToDraft, ownerNameOf, photosOf, postFollows } from '../crm/editProperty'
@@ -41,30 +43,44 @@ import '../styles/crm-edit.css'
  * the community, and "מוואטסאפ למערכת". Everything stays in this browser; nothing is sent anywhere.
  */
 const toDraft = (p: Parsed): Draft => ({ ...emptyDraft, kind: p.kind, city: p.city || 'פתח תקווה', rooms: p.rooms ? String(p.rooms) : '', price: p.price ? String(p.price) : '', sqm: p.sqm ? String(p.sqm) : '', deal: p.deal, extras: p.extras })
-/** an ad pasted from Yad2, as the new property card. What the ad does not say keeps the card's empty value. */
-const fromAd = (ad: Yad2Ad, text: string): Draft => {
-  const business = ad.business
-  const extras = business ? ad.extras.filter((x) => commercialExtras.includes(x)) : ad.extras
+/**
+ * Prompt 107: what "ייבוא מיד 2" brought, onto the form. Only what the ad says is written; a field the ad says
+ * nothing about keeps what the broker already filled. A new city takes the old neighbourhood and street away with
+ * it, since they belonged to the other city. A building's number that came stuck to the street goes to its own
+ * field, which the community never sees unless the broker turns it on.
+ */
+const fillFromBrought = (was: Draft, f: Form): Draft => {
+  const business = f.category === 'business'
+  const extras = business ? f.extras.filter((x) => commercialExtras.includes(x)) : f.extras
+  const cut = f.street.trim().match(/^(.*\D)\s+(\d{1,4}[א-ת]?)$/)
+  const street = (cut ? cut[1] : f.street).trim()
+  const houseNo = f.houseNo.trim() || (cut ? cut[2] : '')
+  const city = f.city.trim()
+  const moved = !!city && city !== was.city
+  const rooms = numOf(f.rooms)
   return {
-    ...emptyDraft,
+    ...was,
     kind: 'property',
-    category: business ? 'business' : 'home',
-    // the kind the ad's own words name (a penthouse, a garden flat, a shop...), for the broker to check
-    ptype: closestKind(business ? 'business' : 'home', text),
-    city: ad.city || emptyDraft.city,
-    hood: ad.hood,
-    street: ad.street,
-    houseNo: ad.houseNo,
-    rooms: business ? '' : ad.rooms ? String(Math.min(ad.rooms, 6)) : '',
-    sqm: ad.sqm ? String(ad.sqm) : '',
-    deal: ad.deal,
-    price: ad.price ? String(ad.price) : '',
-    parking: ad.parking === null ? null : Math.min(ad.parking, 3),
-    renewal: ad.renewal,
-    extras,
-    notes: adNotes(ad),
+    category: f.category,
+    ptype: f.ptype || was.ptype,
+    deal: f.deal,
+    ...(city ? { city } : {}),
+    ...(moved ? { hood: '', street: '', houseNo: '', aptNo: '', placeManual: [] } : {}),
+    ...(f.hood.trim() ? { hood: f.hood.trim() } : {}),
+    ...(street ? { street, houseNo, aptNo: '' } : {}),
+    ...(business ? { rooms: '' } : rooms ? { rooms: String(Math.min(rooms, 6)) } : {}),
+    ...(numOf(f.sqm) ? { sqm: String(numOf(f.sqm)) } : {}),
+    ...(numOf(f.price) ? { price: String(numOf(f.price)) } : {}),
+    ...(f.parking !== null ? { parking: f.parking } : {}),
+    ...(f.renewal ? { renewal: true } : {}),
+    ...(extras.length ? { extras } : {}),
+    ...(f.desc.trim() ? { desc: f.desc.trim().slice(0, DESC_MAX) } : {}),
+    showHouseNo: false,
   }
 }
+/** what an imported ad says and the form has no field for: it rides with the draft, and is written on the card when it is saved */
+type AdSource = { sourceUrl?: string; floor?: string; floors?: number }
+type AdDone = { found: string[]; missing: string[]; rent: boolean; hadPhone: boolean; floor: string }
 /** prompt 81: "למלא ממודעה שפרסמתי ב-NadlanUP" is off the form. true brings the line back; its screen is still here */
 const FROM_MY_POST: boolean = false
 
@@ -92,7 +108,7 @@ const toCard = (p: Parsed, text: string): Draft => {
 
 /** The new card is kept as a draft in this browser while it is filled, so nothing is lost if the window closes. */
 const DRAFT_KEY = 'nadlanup-crm-draft-v1'
-type Saved = { card: Draft; client: string; photos: string[]; at: number }
+type Saved = { card: Draft; client: string; photos: string[]; at: number; ad?: AdSource | null }
 const readDraft = (): Saved | null => {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as Saved | null
@@ -167,9 +183,10 @@ export default function GreenActions() {
   // prompt 87: the message's street is not inside the neighbourhood picked
   const [waStreet, setWaStreet] = useState(false)
   // ---- an ad pasted from Yad2: the text, and what was filled from it
-  const [adText, setAdText] = useState('')
   const [adOpen, setAdOpen] = useState(false)
-  const [adDone, setAdDone] = useState<(ReturnType<typeof adReport> & { rent: boolean; hadPhone: boolean; hadLink: boolean }) | null>(null)
+  const [adDone, setAdDone] = useState<AdDone | null>(null)
+  // prompt 107: where the property was brought from (private), and the floor the form has no field for
+  const [adSrc, setAdSrc] = useState<AdSource | null>(null)
   // ---- prompt 64: a property I already put up in the community, as the new card
   const [mineOpen, setMineOpen] = useState(false)
   const [fromPost, setFromPost] = useState<(FromPost & { id: string }) | null>(null)
@@ -197,9 +214,9 @@ export default function GreenActions() {
     setCardMiss({})
     setPaste('')
     setPasting(false)
-    setAdText('')
     setAdOpen(false)
     setAdDone(null)
+    setAdSrc(old ? null : (d?.ad ?? null))
     setMineOpen(false)
     setFromPost(null)
     setWa('')
@@ -213,10 +230,10 @@ export default function GreenActions() {
     const t = window.setTimeout(() => {
       if (isEmpty(card, client, photos)) return
       const at = Date.now()
-      if (writeDraft({ card, client, photos, at })) setSavedAt(at)
+      if (writeDraft({ card, client, photos, at, ad: adSrc })) setSavedAt(at)
     }, 450)
     return () => window.clearTimeout(t)
-  }, [ask, card, client, photos])
+  }, [ask, card, client, photos, adSrc])
   // a title the form wrote by itself keeps following the details; one the broker wrote stays
   const follows = !!editing && title === editing.title && editing.title === autoTitle(itemToDraft(editing))
   const titleNow = follows ? autoTitle(card) : title
@@ -248,6 +265,7 @@ export default function GreenActions() {
     setRestored(false)
     setSavedAt(null)
     setAdDone(null)
+    setAdSrc(null)
     setFromPost(null)
     setCardMiss({})
   }
@@ -257,16 +275,35 @@ export default function GreenActions() {
     setPhotos(got.photos)
     setFromPost({ ...got, id: post.id })
     setAdDone(null)
+    setAdSrc(null)
     setCardMiss({})
     setMineOpen(false)
   }
-  const fillFromAd = () => {
-    const ad = parseYad2(adText)
-    setCard(fromAd(ad, adText))
-    setAdDone({ ...adReport(ad), rent: ad.deal === 'rent', hadPhone: ad.hadPhone, hadLink: ad.hadLink })
+  /** prompt 107: "ייבוא מיד 2" brought an ad. The form is filled, the source is kept, and the broker is told what was found */
+  const fillFromAd = (got: Brought, sourceUrl: string | undefined) => {
+    const f = got.form
+    const next = fillFromBrought(card, f)
+    setCard(next)
+    // the names of the neighbourhood and the street, the way the city's own lists write them
+    const city = next.city
+    void loadPlaces(city).then((lists) => {
+      if (!lists) return
+      setCard((d) => (d.city !== city ? d : { ...d, hood: clearMatch(lists.hoods, d.hood) ?? d.hood, street: clearMatch(lists.streets, d.street) ?? d.street }))
+    })
+    const floor = f.floor.trim()
+    const floors = Number(f.floors) || undefined
+    setAdSrc({ sourceUrl, floor: floor || undefined, floors })
+    setAdDone({
+      found: PARTS.filter(([k]) => has(f, k)).map(([, label]) => label),
+      missing: PARTS.filter(([k]) => !has(f, k)).map(([, label]) => label),
+      rent: f.deal === 'rent',
+      hadPhone: got.phones.length > 0,
+      floor: floor ? `קומה ${floor}${floors ? ` מתוך ${floors}` : ''}` : '',
+    })
     setFromPost(null)
+    setCardMiss({})
     setAdOpen(false)
-    setAdText('')
+    window.requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-ad-done]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }
 
   const saveCard = () => {
@@ -277,7 +314,9 @@ export default function GreenActions() {
       showMiss(miss)
       return
     }
-    const made = cardToItem(card, client, photos)
+    const plain = cardToItem(card, client, photos)
+    // prompt 107: a property that was brought from Yad2 keeps its source (private) and the floor of the ad, as the CRM's import does
+    const made = adSrc && plain.kind === 'property' ? { ...plain, floor: adSrc.floor ?? plain.floor, floors: adSrc.floors ?? plain.floors, sourceUrl: adSrc.sourceUrl ?? plain.sourceUrl } : plain
     // prompt 64: a card filled from my post keeps the post's title, and the post is now the card's own
     const item = fromPost?.title && card.kind === 'property' ? { ...made, title: fromPost.title } : made
     addCrm(item)
@@ -403,33 +442,7 @@ export default function GreenActions() {
             )}
           </div>
           {adOpen ? (
-            <div className="ga-paste ga-ad" data-panel="yad2">
-              <ol className="ga-ad-steps">
-                <li>פותחים את המודעה שלכם ביד2, מסמנים את כל הטקסט ומעתיקים</li>
-                <li>מדביקים כאן, ואנחנו ממלאים את הטופס</li>
-                <li>בודקים, מוסיפים את התמונות שלכם ושומרים</li>
-              </ol>
-              <label className="field">
-                <span className="field-label">הטקסט של המודעה</span>
-                <textarea className="textarea" rows={6} value={adText} onChange={(e) => setAdText(e.target.value)} placeholder="מדביקים כאן את הטקסט שהעתקתם מהמודעה" data-f="ad-text" />
-              </label>
-              <p className="ga-ad-safe">
-                <ShieldCheck /> אנחנו לא נכנסים לאתר יד2 ולא לוקחים ממנו כלום. קוראים רק את הטקסט שהדבקתם. קישורים ומספרי טלפון שבטקסט לא נשמרים.
-              </p>
-              <div className="ga-paste-row">
-                <button type="button" className="tl-alt" onClick={() => setAdText(sampleAd)} data-act="ad-sample">
-                  <Sparkles /> מודעה לדוגמה
-                </button>
-                <span className="ga-paste-acts">
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdOpen(false)} data-act="ad-cancel">
-                    ביטול
-                  </button>
-                  <button type="button" className="btn btn-gold btn-sm" disabled={!adText.trim()} onClick={fillFromAd} data-act="ad-fill">
-                    למלא את הטופס
-                  </button>
-                </span>
-              </div>
-            </div>
+            <Yad2Fill onFill={fillFromAd} onBack={() => setAdOpen(false)} />
           ) : mineOpen ? (
             <MyPostPicker posts={myPostsForCard(items, crm)} onPick={fillFromPost} onBack={() => setMineOpen(false)} />
           ) : pasting ? (
@@ -465,9 +478,8 @@ export default function GreenActions() {
             </div>
           ) : (
             <div className="ga-fill-from">
-              <button type="button" className="ga-from-wa" onClick={() => setAdOpen(true)} data-act="from-yad2">
-                <FileText /> העתקת קישור מודעה מיד 2
-              </button>
+              {/* prompt 107: the CRM's own "ייבוא מיד 2", in place of the old paste of an ad's words */}
+              <Yad2Open onOpen={() => setAdOpen(true)} />
               <button type="button" className="ga-from-wa" onClick={() => setPasting(true)}>
                 <ClipboardPaste /> למלא מהודעת וואטסאפ
               </button>
@@ -488,22 +500,26 @@ export default function GreenActions() {
             </div>
           )}
           {adDone && (
-            <div className={`ga-ad-done${adDone.found.length ? '' : ' is-empty'}`} role="status" data-ad-done>
-              {adDone.found.length ? (
-                <>
-                  <b>
-                    <Check /> מילאנו מהמודעה: {adDone.found.join(', ')}
-                  </b>
-                  {adDone.missing.length > 0 && <span>לא מצאנו: {adDone.missing.join(', ')}. אפשר להשלים למטה.</span>}
-                  <span>בדקו את הפרטים, במיוחד את התוספות: ביד2 מופיעים לפעמים גם דברים שאין בנכס.</span>
-                  {adDone.rent && <span>זו מודעת השכרה: המחיר הוא לחודש.</span>}
-                  {(adDone.hadPhone || adDone.hadLink) && <span>{adDone.hadPhone && adDone.hadLink ? 'מספרי הטלפון והקישור' : adDone.hadPhone ? 'מספרי הטלפון' : 'הקישור'} שבטקסט לא נשמרו.</span>}
-                </>
-              ) : (
-                <b>
-                  <Info /> לא מצאנו בטקסט פרטים של נכס. נסו להעתיק שוב את כל הטקסט של המודעה, או מלאו בעצמכם.
-                </b>
+            <div className="ga-ad-done" role="status" data-ad-done data-filled={adDone.found.length}>
+              {adSrc?.sourceUrl && (
+                <span className="y2-badge" data-source-badge>
+                  מיובא מיד 2
+                </span>
               )}
+              <b>
+                <Check /> מולאו {adDone.found.length} מתוך {adDone.found.length + adDone.missing.length} פרטים מהמודעה
+              </b>
+              <ul className="y2f-chips" data-filled-list aria-label="מה מולא">
+                {adDone.found.map((x) => (
+                  <li key={x}>
+                    <Check aria-hidden /> {x}
+                  </li>
+                ))}
+              </ul>
+              {adDone.missing.length > 0 ? <span data-missing-line>לא נמצאו במודעה: {adDone.missing.join(', ')}. אפשר לעבור על הטופס ולהשלים לפני הפרסום.</span> : <span>עוברים על הפרטים, מוסיפים תמונות ועמלת שת"פ, ומפרסמים.</span>}
+              {adDone.floor && <span data-ad-floor>{adDone.floor}: נשמר בכרטיס הנכס.</span>}
+              {adDone.rent && <span>זו מודעת השכרה: המחיר הוא לחודש.</span>}
+              {adDone.hadPhone && <span>מספר הטלפון שבטקסט לא נשמר.</span>}
             </div>
           )}
           </>
@@ -516,7 +532,7 @@ export default function GreenActions() {
               }}
               showProblem={!!cardMiss.desc}
             />}
-          {card.kind === 'property' && (adDone || fromPost || card.notes || editing) && (
+          {card.kind === 'property' && (fromPost || card.notes || editing) && (
             <label className="field">
               <span className="field-label">{editing ? 'הערות (נשארות אצלכם, לא מתפרסמות)' : fromPost ? 'הערה פנימית (נשארת אצלכם, לא מתפרסמת)' : 'עוד מהמודעה (נשאר אצלכם בכרטיס)'}</span>
               <textarea className="textarea" rows={4} value={card.notes} onChange={(e) => setCard((c) => ({ ...c, notes: e.target.value }))} placeholder={editing ? 'למשל: מפתח אצל השכנים' : 'קומה, גודל, כניסה ותיאור'} data-f="ad-notes" />
@@ -524,7 +540,7 @@ export default function GreenActions() {
           )}
           {card.kind === 'property' && adDone && (
             <p className="ga-ad-photos" data-note="own-photos">
-              <ImagePlus /> מוסיפים כאן את התמונות שלכם. את התמונות מהמודעה ביד2 אנחנו לא לוקחים.
+              <ImagePlus /> מוסיפים כאן את התמונות שלכם. את התמונות מהמודעה ביד 2 אנחנו לא לוקחים.
             </p>
           )}
           {card.kind === 'property' && <PhotoPicker photos={photos} onChange={setPhotos} swap={!!editing} onBusy={setUploading} />}

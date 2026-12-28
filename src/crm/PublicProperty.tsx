@@ -13,6 +13,7 @@ import JoinBlock from '../community/JoinBlock'
 import { cleanStreet, hideNumbers } from '../config/cleanAddress'
 import { SHORT_LINK_BASE, waLink } from './sendProperty'
 import '../styles/public-property.css'
+import '../styles/yad2-badge.css'
 
 /** GET /api/public/property/:id: the closed list the server gives. Nothing of the owner and no building or flat number is in it. */
 type PublicProp = {
@@ -33,6 +34,8 @@ type PublicProp = {
   condition: string
   description: string
   urban_renewal: boolean
+  /** prompt 107: brought from an ad on Yad2 (the link itself never leaves the server) */
+  imported?: boolean
   features: string[]
   photos: string[]
 }
@@ -174,6 +177,11 @@ function Ready({ property: p, broker }: Answer) {
           {p.category === 'home' ? <Home aria-hidden /> : <Building2 aria-hidden />}
           {p.property_type || 'נכס'}
         </p>
+        {p.imported && (
+          <span className="y2-badge" data-source-badge>
+            מיובא מיד 2
+          </span>
+        )}
         <h1 data-public-title>{title}</h1>
         {p.price > 0 && (
           <p className="pubp-price" data-public-price>

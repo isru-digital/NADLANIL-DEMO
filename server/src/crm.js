@@ -207,7 +207,8 @@ function view(spec, row) {
 /** The closed list of the public page. Adding a field here is a decision about privacy: never one of the private ones. */
 const PUBLIC_FIELDS = ['id', 'title', 'deal_type', 'category', 'property_type', 'city_name', 'neighborhood_name', 'street_name', 'floor', 'total_floors', 'rooms', 'sqm', 'price', 'parking', 'condition', 'description']
 /** what the public page asks the database for, by name (prompt 92): a private column is never even read for it */
-const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'photos_json', 'member_id'].join(', ')
+// prompt 107: "מיובא מיד 2" on the public page too. Only the yes or no is asked for: the link itself is never read here
+const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'photos_json', 'member_id', "(external_source = 'yad2') AS imported"].join(', ')
 function publicView(row) {
   const out = {}
   for (const f of PUBLIC_FIELDS) out[f] = row[f]
@@ -216,6 +217,7 @@ function publicView(row) {
   out.title = hideNumbers(row.title, row.street_name)
   out.description = hideNumbers(row.description, row.street_name)
   out.urban_renewal = !!row.urban_renewal
+  out.imported = !!row.imported
   out.features = arr(row.features_json)
   out.photos = arr(row.photos_json)
   return out

@@ -6,12 +6,11 @@ import type { CrmItem } from '../data/demo'
 import { Modal } from '../components/ui'
 import { useStore } from '../store'
 import { call } from '../auth/session'
-import { AD_MAX, parseYad2, pricePerSqm, readAdLink, splitPaste } from '../green/yad2'
+import { AD_MAX, pricePerSqm, readAdLink, splitPaste } from '../green/yad2'
 import type { AdLink } from '../green/yad2'
-import { allExtras, extraWords, knownCities } from '../green/whatsapp'
+import { allExtras, knownCities } from '../green/whatsapp'
 import { cardToItem, emptyDraft } from '../green/PropertyFields'
 import { greenUi } from '../green/ui'
-import { closestKind } from '../config/propertyTypes'
 import { clearMatch, hasPlaces, loadHoodStreets, loadPlaces, streetVerdict, streetsLocked } from '../config/places'
 import type { CityPlaces } from '../config/places'
 import { adopt, onServer } from './serverCrm'
@@ -19,6 +18,8 @@ import type { Row } from './serverCrm'
 import { propertyBody } from './serverRows'
 import { useAddPhotos } from './addPhotos'
 import { BUSY_WORDS } from '../green/photoUpload'
+import { EMPTY, PARTS, askAd, bring, broughtOf, details, diagOf, digits, has, numOf } from './yad2Pull'
+import type { Brought, Form, Key } from './yad2Pull'
 import '../styles/yad2-import.css'
 
 /**
@@ -32,80 +33,17 @@ import '../styles/yad2-import.css'
  *   - A signed-in broker's property is saved on the server (and only there is "already yours?" asked, about that
  *     broker's own properties); a visitor's and the presentation's stay in this browser, as the rest of their CRM.
  *
- * How the details are brought is one step of its own (`bring`): today it reads pasted text. A link fetched by an
- * approved provider, or a browser extension, would give the same `Brought` and everything after it stays as it is.
+ * How the details are brought lives in yad2Pull.ts (prompt 107), shared with the same block of the form that
+ * publishes a property from the community's feed.
  */
 
-type Form = {
-  deal: 'sale' | 'rent'
-  category: 'home' | 'business'
-  ptype: string
-  city: string
-  hood: string
-  street: string
-  houseNo: string
-  rooms: string
-  floor: string
-  floors: string
-  sqm: string
-  price: string
-  parking: number | null
-  renewal: boolean
-  extras: string[]
-  desc: string
-}
-/** what a source of details gives: the form, and the phone numbers that were kept out of it */
-type Brought = { form: Form; phones: string[] }
 type Dup = { cardId: string; rowId: string | null; title: string; price: number; created: number | null }
-type Key = 'city' | 'hood' | 'street' | 'rooms' | 'floor' | 'sqm' | 'price' | 'extras' | 'desc'
-
-const EMPTY: Form = { deal: 'sale', category: 'home', ptype: 'דירה', city: '', hood: '', street: '', houseNo: '', rooms: '', floor: '', floors: '', sqm: '', price: '', parking: null, renewal: false, extras: [], desc: '' }
-const PARTS: [Key, string][] = [
-  ['city', 'עיר'],
-  ['hood', 'שכונה'],
-  ['street', 'רחוב'],
-  ['rooms', 'חדרים'],
-  ['floor', 'קומה'],
-  ['sqm', 'מ"ר'],
-  ['price', 'מחיר'],
-  ['extras', 'תוספות'],
-  ['desc', 'תיאור'],
-]
 const EXAMPLE = `דירה למכירה
 הדקל 14, כפר גנים, פתח תקווה
 ₪2,650,000 · 4 חדרים · קומה 3 מתוך 8 · 105 מ"ר`
 
-const digits = (s: string) => s.replace(/[^\d.]/g, '')
-const numOf = (s: string) => Number(digits(s)) || 0
 const money = (n: number) => `₪${Math.round(n).toLocaleString('en-US')}`
 const day = (t: number) => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' })
-
-/** today's one source: the text the broker pasted */
-function bring(text: string): Brought {
-  const ad = parseYad2(text)
-  const group = ad.business ? 'business' : 'home'
-  return {
-    form: {
-      deal: ad.deal,
-      category: group,
-      ptype: closestKind(group, text),
-      city: ad.city,
-      hood: ad.hood,
-      street: ad.street,
-      houseNo: ad.houseNo,
-      rooms: ad.rooms ? String(ad.rooms) : '',
-      floor: ad.floor,
-      floors: ad.floors ? String(ad.floors) : '',
-      sqm: ad.sqm ? String(ad.sqm) : '',
-      price: ad.price ? String(ad.price) : '',
-      parking: ad.parking === null ? null : Math.min(ad.parking, 3),
-      renewal: ad.renewal,
-      extras: ad.extras,
-      desc: ad.about,
-    },
-    phones: ad.phones,
-  }
-}
 
 /** "דירת 4 חדרים למכירה · נווה שאנן, חיפה" */
 function headline(f: Form) {
@@ -115,41 +53,7 @@ function headline(f: Form) {
   return `${what} ${f.deal === 'rent' ? 'להשכרה' : 'למכירה'}${where ? ` · ${where}` : ''}`
 }
 
-const has = (f: Form, k: Key) => (k === 'extras' ? f.extras.length > 0 : k === 'rooms' || k === 'sqm' || k === 'price' ? numOf(f[k]) > 0 : !!f[k].trim())
-/** how many details of a property were read, the description aside: free words alone are not an ad */
-const details = (b: Brought) => PARTS.filter(([k]) => k !== 'desc' && has(b.form, k)).length
 type GoodLink = Extract<AdLink, { ok: true }>
-
-/** Prompt 98: what the server brings from the ad behind a link: facts of the property only (never the advertiser, never a picture) */
-type FetchedAd = { deal_type: 'sale' | 'rent'; category: 'home' | 'business'; property_type: string; city_name: string; neighborhood_name: string; street_name: string; rooms: number | null; sqm: number | null; price: number | null; floor: string; total_floors: number | null; parking: number | null; features: string[]; description: string }
-type FetchReply = { ok?: boolean; reason?: string; error?: string; diag?: string; source_url?: string; ad?: FetchedAd; text?: string; duplicate?: Row | null }
-/** the second source of details: the ad the server read. What the CRM has no switch for is kept as a line of the description. */
-function fromAd(a: FetchedAd): Brought {
-  const group = a.category === 'business' ? 'business' : 'home'
-  const features = Array.isArray(a.features) ? a.features.filter((f) => typeof f === 'string') : []
-  const other = features.filter((f) => !extraWords.some(([re]) => re.test(f)))
-  return {
-    form: {
-      deal: a.deal_type === 'rent' ? 'rent' : 'sale',
-      category: group,
-      ptype: closestKind(group, a.property_type),
-      city: clearMatch(knownCities, a.city_name ?? '') ?? (a.city_name ?? ''),
-      hood: a.neighborhood_name ?? '',
-      street: a.street_name ?? '',
-      houseNo: '',
-      rooms: a.rooms ? String(a.rooms) : '',
-      floor: a.floor ?? '',
-      floors: a.total_floors ? String(a.total_floors) : '',
-      sqm: a.sqm ? String(a.sqm) : '',
-      price: a.price ? String(a.price) : '',
-      parking: a.parking === null || a.parking === undefined ? null : Math.min(a.parking, 3),
-      renewal: false,
-      extras: extraWords.filter(([re, label]) => label !== 'חניה' && features.some((f) => re.test(f))).map(([, label]) => label),
-      desc: [a.description ?? '', other.length ? `עוד בנכס: ${other.join(', ')}` : ''].filter(Boolean).join('\n').slice(0, 2000),
-    },
-    phones: [],
-  }
-}
 
 /** the same bounds the server holds: said here first, so the broker is told beside the field */
 function wrong(f: Form): Partial<Record<Key | 'floors', string>> {
@@ -367,7 +271,7 @@ export default function Yad2Import() {
     setPullNote('')
     setPullCode('')
     setStep('fetch')
-    const r = await call<FetchReply>('/api/crm/properties/yad2-fetch', { method: 'POST', body: { url: l.url, ...(force ? { force: true } : {}) }, signal: ctl.signal })
+    const r = await askAd(l.url, force, ctl.signal)
     // a newer paste, a cancel or a closed window came first: this answer changes nothing
     if (seq !== pullSeq.current) return
     pullCtl.current = null
@@ -378,13 +282,11 @@ export default function Yad2Import() {
       // a short link that led to the full ad: the full link is the source
       const end = d.source_url ? readAdLink(d.source_url) : null
       if (end?.ok) setLink(end.url)
-      const got = d.ad ? fromAd(d.ad) : typeof d.text === 'string' ? bring(d.text) : null
-      // the words of a whole page are not a description: only its details are taken
-      if (got && !d.ad) got.form.desc = ''
-      if (got && details(got) > 0) return toPreview(got)
+      const got = broughtOf(d)
+      if (got) return toPreview(got)
     }
     setPullNote(d.reason === 'rate' && typeof d.error === 'string' ? d.error : '')
-    setPullCode(typeof d.diag === 'string' && /^BD-[A-Z0-9-]{1,20}$/.test(d.diag) ? d.diag : '')
+    setPullCode(diagOf(d))
     setStep('link')
   }
 

@@ -709,6 +709,8 @@ export type CommunityItem = {
   referral?: { side: 'buyer' | 'seller'; toCity: string; terms: string; deal?: 'sale' | 'rent'; hood?: string; budget?: number }
   /** CRM item this message was created from */
   sourceId?: string
+  /** prompt 107: the property behind the post was brought from an ad on Yad2 (a yes only: the link itself is private) */
+  fromYad2?: boolean
   fresh?: boolean
   /**
    * When it was published, in milliseconds (22.11.2026, with the order of the feed). The demo's posts tell their age
