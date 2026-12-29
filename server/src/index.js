@@ -2,7 +2,7 @@ import { sendMail } from './mail.js'
 import { approvalMail, approveConfirmPage, donePage, leadMail, loginMail, rejectFormPage, rejectMail, welcomeMail } from './templates.js'
 import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
-import { earlySignup, earlySignupsAdmin, inviteFriend, referralInfo, unsubscribe } from './waitlist.js'
+import { earlySignup, earlySignupsAdmin, inviteFriend, referralInfo, referralProgress, unsubscribe } from './waitlist.js'
 import { community } from './community.js'
 import { publicShare, sharePage } from './shares.js'
 import { staleSweep } from './listing.js'
@@ -639,6 +639,9 @@ export default {
       if (path === '/api/early-signup/invite' && request.method === 'POST') return withCors(await inviteFriend(env, request, { allowed, newId }))
       const rf = path.match(/^\/api\/early-signup\/referral\/([^/]+)$/)
       if (rf && request.method === 'GET') return withCors(await referralInfo(env, request, rf[1], { allowed }))
+      // prompt 109: the page of the film: the count and the link alone, with no name
+      const rp = path.match(/^\/api\/early-signup\/progress\/([^/]+)$/)
+      if (rp && request.method === 'GET') return withCors(await referralProgress(env, request, rp[1], { allowed }))
       if (path === '/api/login' && request.method === 'POST') return withCors(await login(env, request))
       if (path === '/api/staff-login' && request.method === 'POST') return withCors(await staffLogin(env, request))
       if (path === '/api/session' && request.method === 'POST') return withCors(await openSession(env, request))

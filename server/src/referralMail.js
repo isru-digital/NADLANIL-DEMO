@@ -13,9 +13,17 @@ import { COMMUNITY, DEEP, DIM, FONT, GREEN, INK, esc, frame, h1, p } from './tem
 export const REFERRAL_BADGE_LABEL = 'מתווך מוביל'
 /** how many friends bring the benefit */
 export const REFERRAL_GOAL = 3
-/** what the Play button of the welcome e-mail opens, and the picture under it */
-export const WELCOME_VIDEO_URL = 'https://nadlanup.co.il/video/nadlanup-invite.mp4'
-export const WELCOME_VIDEO_THUMB = 'https://nadlanup.co.il/video/nadlanup-invite-poster.jpg'
+/**
+ * Prompt 109: the video card of the welcome e-mail opens OUR page, /kehila/welcome, where the film plays and the
+ * button of the invitation waits under it (a film that opens elsewhere takes the broker away from the invitation).
+ * The picture of the card is a short moving one (GIF, no sound, the Play mark is drawn in it): Gmail plays no video.
+ */
+export const WELCOME_VIDEO_URL = 'https://nadlanup.co.il/kehila/welcome'
+export const WELCOME_VIDEO_GIF = 'https://nadlanup.co.il/mail/kehila-welcome.gif'
+/** the old name of the picture of the card, kept for whoever reads it */
+export const WELCOME_VIDEO_THUMB = WELCOME_VIDEO_GIF
+/** the page of the film for one broker: their own code goes along, so the page shows their own button and count */
+export const welcomeVideoUrl = (code) => (/^[a-f0-9]{10}$/.test(String(code ?? '')) ? `${WELCOME_VIDEO_URL}?ref=${code}` : WELCOME_VIDEO_URL)
 /**
  * Every address in these e-mails is on the live site, whatever server wrote them: a link that leads to a test
  * address is a link a broker cannot use.
@@ -43,19 +51,14 @@ const band = (small, big) =>
      <div style="font-family:${FONT};font-size:30px;line-height:1.2;font-weight:700;color:#ffffff;padding-top:6px;">${big}</div>
    </td></tr></table>`
 
-/** The video: the picture in a frame like a phone's, and a round Play button made of a border triangle. All of it is one link. */
-const videoCard = () =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;" data-video-card><tr><td align="center" style="background:${DEEP};background-image:linear-gradient(160deg,#06251b,${GREEN});border-radius:20px;padding:24px 14px 18px;">
-     <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;"><tr>
-       <td width="224" height="398" align="center" valign="middle" background="${esc(WELCOME_VIDEO_THUMB)}" bgcolor="#0b2a1f" style="width:224px;height:398px;background-color:#0b2a1f;background-image:url('${esc(WELCOME_VIDEO_THUMB)}');background-size:cover;background-position:center;border:5px solid #ffffff;border-radius:28px;">
-         <a href="${esc(WELCOME_VIDEO_URL)}" dir="ltr" title="לצפייה בסרטון" style="display:block;padding:161px 0;text-decoration:none;text-align:center;">
-           <span style="display:inline-block;width:76px;height:76px;border-radius:50%;background:#ffffff;border:3px solid ${GREEN};">
-             <span style="display:inline-block;width:0;height:0;margin:24px 0 0 8px;border-style:solid;border-width:14px 0 14px 24px;border-color:transparent transparent transparent ${GREEN};"></span>
-           </span>
-         </a>
-       </td>
-     </tr></table>
-     <div dir="rtl" style="padding-top:14px;font-family:${FONT};font-size:16px;font-weight:700;text-align:center;"><a href="${esc(WELCOME_VIDEO_URL)}" style="color:#ffffff;text-decoration:underline;">לצפייה בסרטון הקהילה</a></div>
+/**
+ * The video: a short moving picture in a frame like a phone's, with the Play mark drawn in the picture itself (an
+ * e-mail cannot lay one thing over another). All of it is one link, to the page of the film with the broker's code.
+ */
+const videoCard = (href) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;" data-video-card><tr><td align="center" style="background:${DEEP};background-image:linear-gradient(160deg,#06251b,${GREEN});border-radius:20px;padding:24px 14px 18px;">
+     <a href="${esc(href)}" title="לצפייה בסרטון" style="display:inline-block;text-decoration:none;"><img src="${esc(WELCOME_VIDEO_GIF)}" width="224" height="398" alt="צפייה בסרטון הקהילה" style="display:block;width:224px;max-width:100%;height:auto;border:5px solid #ffffff;border-radius:28px;background-color:#0b2a1f;font-family:${FONT};font-size:16px;font-weight:700;color:#ffffff;" /></a>
+     <div dir="rtl" style="padding-top:14px;font-family:${FONT};font-size:16px;font-weight:700;text-align:center;"><a href="${esc(href)}" style="color:#ffffff;text-decoration:underline;">לצפייה בסרטון הקהילה</a></div>
    </td></tr></table>`
 
 /** three steps: the ones that are done are full */
@@ -111,30 +114,35 @@ const head = (unsubscribe) => [
   ['List-Unsubscribe-Post', 'List-Unsubscribe=One-Click'],
 ]
 
-/** 1. Right after the sign-up: the video, the benefit of three friends, the button and the broker's own link. */
+/**
+ * 1. Right after the sign-up. Prompt 109: the invitation comes first (the benefit of three friends, the count, the
+ * button and the broker's own link), and the video card after it.
+ */
 export function earlyWelcomeMail({ row }) {
   const l = linksOf(row)
   const name = firstName(row.full_name)
   const subject = `${name}, נרשמת לקהילת ${COMMUNITY}`
+  const watch = welcomeVideoUrl(row.referral_code)
   const html = mail(
     `${band('ההרשמה המוקדמת נקלטה', `${esc(name)}, נתראה ביום הפתיחה`)}
-     ${p('נאמת את הרישיון, ונעדכן אותך ברגע שהקהילה נפתחת. בינתיים, דקה אחת על מה שמחכה בפנים:')}
-     ${videoCard()}
+     ${p('נאמת את הרישיון, ונעדכן אותך ברגע שהקהילה נפתחת.')}
      ${benefitBox(`מזמינים ${REFERRAL_GOAL} חברים, ונכנסים עם יתרון`)}
      ${steps(0)}
      ${cta(l.ref)}
      ${linkBox(l.ref)}
-     ${p('השליחה היא מהוואטסאפ שלך, למי שרוצים. אנחנו לא שולחים שום דבר לחברים.', 'font-size:14px;margin:14px 0 0;')}`,
+     ${p('השליחה היא מהוואטסאפ שלך, למי שרוצים. אנחנו לא שולחים שום דבר לחברים.', 'font-size:14px;margin:14px 0 26px;')}
+     ${p('ודקה אחת על מה שמחכה בפנים:')}
+     ${videoCard(watch)}`,
     { preheader: `מזמינים ${REFERRAL_GOAL} חברים ומקבלים עדיפות חשיפה בחודש הראשון`, foot: `קיבלת את המייל הזה כי נרשמת להרשמה המוקדמת. ${out(l.unsubscribe)}` },
   )
   const text = [
     `${name}, ההרשמה המוקדמת נקלטה. נתראה ביום הפתיחה.`,
     '',
-    `סרטון הקהילה: ${WELCOME_VIDEO_URL}`,
-    '',
     `מזמינים ${REFERRAL_GOAL} חברים ומקבלים: ${BENEFIT}.`,
     `הזמנת חבר בוואטסאפ: ${whatsappShare(l.ref)}`,
     `הקישור האישי שלך: ${l.ref}`,
+    '',
+    `סרטון הקהילה: ${watch}`,
     '',
     `להסרה מעדכונים: ${l.unsubscribe}`,
   ].join('\n')

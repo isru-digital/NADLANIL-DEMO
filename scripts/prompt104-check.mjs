@@ -236,7 +236,7 @@ parts.server = async () => {
   const w = welcome[0]?.html ?? ''
   check('מייל וולקאם: נשמר מייל אחד למתווך שנרשם, ולא נשלח דבר החוצה', welcome.length === 1 && s.rows('mail_log').at(-1).status === 'test' && s.rows('mail_log').at(-1).kind === 'early_welcome', s.rows('mail_log'))
   check('מייל וולקאם: עברית RTL, טבלאות ו-inline CSS', /<html lang="he" dir="rtl">/.test(w) && /<table role="presentation"/.test(w) && !/<style/i.test(w) && !/class="/.test(w))
-  check('מייל וולקאם: כרטיס סרטון עם תמונה וכפתור Play שמוביל לסרטון', /data-video-card/.test(w) && w.includes(`href="${WELCOME_VIDEO_URL}"`) && w.includes(WELCOME_VIDEO_THUMB) && /border-color:transparent transparent transparent/.test(w))
+  check('מייל וולקאם: כרטיס סרטון עם תמונה וכפתור Play שמוביל לסרטון', /data-video-card/.test(w) && w.includes(`href="${WELCOME_VIDEO_URL}?ref=`) && w.includes(`src="${WELCOME_VIDEO_THUMB}"`) && /\.gif$/.test(WELCOME_VIDEO_THUMB) && /<img\b[^>]*alt="צפייה בסרטון הקהילה"/.test(w))
   check('מייל וולקאם: כפתור "הזמנת חבר בוואטסאפ" פותח https://api.whatsapp.com/send?text=... עם הקישור האישי, והקישור האישי מופיע במייל', /<a href="https:\/\/api\.whatsapp\.com\/send\?text=[^"]+" target="_blank" rel="noopener noreferrer"[^>]*>הזמנת חבר בוואטסאפ<\/a>/.test(w) && decodeURIComponent(w.match(/href="https:\/\/api\.whatsapp\.com\/send\?text=([^"]+)"/)?.[1] ?? '').endsWith(`\n${SITE}/kehila/early?ref=${a.referral_code}`) && !w.includes('early?invite=') && w.includes(`${SITE}/kehila/early?ref=${a.referral_code}`))
   check('מייל וולקאם: קישור "להסרה מעדכונים" עם הטוקן', w.includes(`href="${LIVE}/api/early-signup/unsubscribe?token=${a.unsubscribe_token}"`) && w.includes('להסרה מעדכונים'))
   check('מייל וולקאם: הסבר על הטבת 3 החברים, עם שם הסמל', w.includes(REFERRAL_BADGE_LABEL) && /עדיפות חשיפה לנכסים שלך בקהילה/.test(w) && /מזמינים 3 חברים/.test(w) && w.includes('למי שרוצים') && !/שבחרת|שתבחר/.test(w))
@@ -390,7 +390,7 @@ parts.mail = async () => {
       check(`מייל ${name}, ${tag}: RTL, בלי גלילה הצידה ובלי svg`, d.dir === 'rtl' && d.wide <= 0 && d.svg === 0, d)
       const brand = await page.$eval('img[alt^="מתווכים לעסקאות"]', (e) => ({ w: e.naturalWidth, shown: e.getBoundingClientRect().width, first: e === document.querySelector('img') }))
       check(`מייל ${name}, ${tag}: בראש המייל הסמל של "מתווכים לעסקאות", בלי localhost ובלי "קולגות"`, brand.w > 0 && brand.shown > 150 && brand.first && !OFF_SITE.test(d.text) && !BAD.test(d.text), [brand, d.text.match(OFF_SITE)])
-      if (name === 'welcome') check(`מייל welcome, ${tag}: כרטיס הסרטון, ההטבה, הכפתור והקישור האישי נראים`, (await page.$eval('[data-video-card] td[background]', (e) => e.getBoundingClientRect().height)) > 300 && ['לצפייה בסרטון הקהילה', 'מזמינים 3 חברים', 'הזמנת חבר בוואטסאפ', 'הקישור האישי שלך', 'https://nadlanup.co.il/kehila/early?ref=', 'להסרה מעדכונים', '0 מתוך 3'].every((x) => d.text.includes(x)), d.text)
+      if (name === 'welcome') check(`מייל welcome, ${tag}: כרטיס הסרטון, ההטבה, הכפתור והקישור האישי נראים`, (await page.$eval('[data-video-card] img[alt="צפייה בסרטון הקהילה"]', (e) => e.getBoundingClientRect().width)) >= 200 && ['לצפייה בסרטון הקהילה', 'מזמינים 3 חברים', 'הזמנת חבר בוואטסאפ', 'הקישור האישי שלך', 'https://nadlanup.co.il/kehila/early?ref=', 'להסרה מעדכונים', '0 מתוך 3'].every((x) => d.text.includes(x)), d.text)
       else {
         const lines = await page.evaluate(() => {
           const el = [...document.querySelectorAll('div, td')].filter((x) => x.innerText?.trim() === 'הגעת ל-3 חברים!').at(-1)

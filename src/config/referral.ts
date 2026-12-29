@@ -15,6 +15,13 @@ export const referralLink = (code: string) => `${EARLY}?ref=${code}`
 export const inviteText = (link: string, friend = '') =>
   `היי${friend ? ` ${friend}` : ''} 👋\nנרשמתי מראש לקהילת "מתווכים לעסקאות", קהילת שיתופי הפעולה של מתווכי ישראל 🤝\nשיתופי פעולה מסודרים בין מתווכים, עם עמלה מוגדרת מראש. חינם למתווכים, ונפתחת בקרוב 🚀\nשווה להירשם עכשיו ולהיות בפנים מהיום הראשון 👇\n${link}`
 
+/**
+ * Prompt 109: what the button of /kehila/welcome sends: word for word the message of the button in the e-mails
+ * (`shareText` in server/src/referralMail.js, prompt 106). The link stands alone on the last line.
+ */
+export const mailInviteText = (link: string) =>
+  ['היי 👋', 'נרשמתי מראש לקהילת "מתווכים לעסקאות", קהילת שיתופי הפעולה של מתווכי ישראל 🤝', 'שיתופי פעולה מסודרים בין מתווכים, עם עמלה מוגדרת מראש. חינם למתווכים, ונפתחת בקרוב 🚀', 'שווה להירשם עכשיו ולהיות בפנים מהיום הראשון. ההרשמה לוקחת דקה, כאן:', link].join('\n')
+
 /** api.whatsapp.com/send, never wa.me: to one phone (05XXXXXXXX) when there is one, else the broker picks in WhatsApp */
 export const whatsappUrl = (text: string, mobile = '') => `https://api.whatsapp.com/send?${mobile ? `phone=972${mobile.slice(1)}&` : ''}text=${encodeURIComponent(text)}`
 

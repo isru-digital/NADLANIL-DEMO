@@ -85,6 +85,14 @@ function kehilaShareHtml(): Plugin {
     [swaps[3][0], 'name="description" content="הרשמה מוקדמת לקהילת מתווכים לעסקאות מבית NadlanUP: קהילת שיתופי הפעולה של מתווכי ישראל."'],
     [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila/early"'],
   ]
+  // prompt 109: the page of the film that the welcome e-mail opens: a file of its own, so the link answers 200
+  const welcome: [string, string][] = [
+    [swaps[0][0], '<title>ברוכים הבאים | מתווכים לעסקאות</title>'],
+    [swaps[1][0], 'property="og:title" content="ברוכים הבאים לקהילת מתווכים לעסקאות"'],
+    [swaps[2][0], 'property="og:description" content="סרטון הקהילה: קהילת שיתופי הפעולה של מתווכי ישראל."'],
+    [swaps[3][0], 'name="description" content="ברוכים הבאים לקהילת מתווכים לעסקאות מבית NadlanUP: סרטון הקהילה."'],
+    [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila/welcome"'],
+  ]
   const write = (dir: string[], list: [string, string][]) => {
     let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     for (const [from, to] of list) {
@@ -101,6 +109,7 @@ function kehilaShareHtml(): Plugin {
     closeBundle: () => {
       write(['kehila'], swaps)
       write(['kehila', 'early'], early)
+      write(['kehila', 'welcome'], welcome)
     },
   }
 }

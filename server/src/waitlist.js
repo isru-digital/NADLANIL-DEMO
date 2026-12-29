@@ -82,6 +82,18 @@ const referralView = (env, row) => ({
   link: `${PUBLIC_SITE}/kehila/early?ref=${row.referral_code}`,
 })
 
+/**
+ * GET /api/early-signup/progress/:code (public, prompt 109): what the page of the film, /kehila/welcome, shows under
+ * it: how many friends, out of how many, and the link. Never a name, an address or a phone: that page is opened from
+ * an e-mail, and an e-mail gets forwarded.
+ */
+export async function referralProgress(env, request, code, tools) {
+  if (!(await tools.allowed(env, `refinfo:${ipOf(request)}`, 120, HOUR))) return json({ error: 'יותר מדי בקשות. נסו שוב בעוד שעה.' }, 429)
+  const row = await byCode(env, String(code).toLowerCase())
+  if (!row) return json({ error: 'הקישור לא נמצא.' }, 404)
+  return json({ referral_count: Math.max(0, Math.min(REFERRAL_GOAL, row.referral_count ?? 0)), goal: REFERRAL_GOAL, link: `${PUBLIC_SITE}/kehila/early?ref=${row.referral_code}` })
+}
+
 /** the same person: never counted as their own colleague */
 const samePerson = (a, s) => a.email === s.email || a.phone === s.phone || a.license_no === s.license_no
 

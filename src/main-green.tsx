@@ -50,6 +50,8 @@ import ChatsRoom from './community/ChatsRoom'
 import { PublishHistory } from './crm/PublishHistory'
 import SignUp from './auth/SignUp'
 import EarlySignup, { EARLY_PATH } from './community/EarlySignup'
+import Welcome from './community/Welcome'
+import { WELCOME_PATH } from './config/welcomeVideo'
 import Privacy from './pages/Privacy'
 import Admin from './auth/Admin'
 import { AppGuard, DemoStart, Enter, Login } from './auth/Access'
@@ -246,6 +248,7 @@ start(NADLANUP_TEASER_MODE ? <Teaser /> : <HomeGreen />, {
       <Route path="/join/community" element={<SignUp />} />
       {/* the early sign-up of the community, the landing page of the Facebook campaign (prompt 78) */}
       <Route path={EARLY_PATH} element={<EarlySignup />} />
+      <Route path={WELCOME_PATH} element={<Welcome />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/kehila/login" element={<Login />} />
       <Route path="/kehila/enter" element={<Enter />} />
