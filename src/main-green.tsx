@@ -1,4 +1,5 @@
 // must stay first: it removes what an earlier session left in the browser before any store reads it
+import { ListingBlock, ListingTag, OffFeedNote } from './crm/Listing'
 import './config/cleanStart'
 // must come before every store: it decides whose area this browser shows (a signed-in broker's own, or the demo's)
 import './auth/profile'
@@ -123,8 +124,17 @@ registerCrm({
   AutoBar: AutoPublishNote,
   CardExtra: (p) => (
     <>
-      <OwnerLinkButton {...p} />
-      <SendCardButton item={p.item} />
+      {/* round 2: a frozen or sold property is not shared: one line says why, in place of the buttons */}
+      {p.item.listing ? (
+        <OffFeedNote />
+      ) : (
+        <>
+          <OwnerLinkButton {...p} />
+          <SendCardButton item={p.item} />
+        </>
+      )}
+      {/* prompt 108: the reminder that is waiting, and the status of the property */}
+      <ListingBlock item={p.item} inFeed={!!p.publishedTo} />
     </>
   ),
 })
@@ -140,6 +150,13 @@ registerCrm({ Frame: CardFrame, Tools: CardTools, Bump: CardBump })
 registerCrm({ Panels: PropertyPanels, PriceButton })
 // prompt 99: "מיובא מיד 2" at the top of a property's card
 registerCrm({ Mark: SourceMark })
+// prompt 108: "מוקפא" or "נמכר" at the top of a property's card
+registerCrm({ Mark: (p) => (
+  <>
+    <SourceMark {...p} />
+    <ListingTag item={p.item} />
+  </>
+) })
 // prompt 61: "רישום פעילות" in the CRM, on the zone's one store of records, and the last records with the way to the report
 // prompt 81: with "היסטוריית פרסומים" above it: what is in the community, since when, and what is not
 registerCrm({

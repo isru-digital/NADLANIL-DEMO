@@ -20,6 +20,7 @@ export const SHARE_DAYS = 30
 const POST_ID = /^[a-f0-9]{16}$/
 export const TOKEN = /^[A-Za-z0-9_-]{22,64}$/
 const GONE = 'הנכס הזה כבר לא זמין או שהקישור פג תוקף.'
+const OFF_FEED = 'הנכס לא מוצג בפיד. כדי לשתף אותו, יש להחזיר אותו לאקטואלי.'
 const BUSY = 'יותר מדי פעולות בזמן קצר. נסו שוב בעוד כמה דקות.'
 
 const arr = (text) => {
@@ -143,6 +144,11 @@ export async function createShare(env, request, id, me, tools) {
   const post = POST_ID.test(id) ? await livePost(env, id) : null
   if (!post) return json({ error: 'הפוסט לא נמצא.' }, 404)
   if (!isPropertyPost(post)) return json({ error: 'אפשר לשתף לקונה רק פוסט של נכס.' }, 400)
+  // prompt 108, round 2: a frozen or sold property gets no new link. Another broker does not even learn it is there.
+  if (post.property_id) {
+    const own = await env.DB.prepare('SELECT listing_status FROM properties WHERE id = ? AND member_id = ?').bind(post.property_id, post.member_id).first()
+    if (own && own.listing_status !== 'active') return post.member_id === me ? json({ error: OFF_FEED, code: 'not_listed' }, 409) : json({ error: 'הפוסט לא נמצא.' }, 404)
+  }
   const sharer = await env.DB.prepare(SHARER).bind(me).first()
   if (!sharer) return json({ error: 'האזור הזה פתוח למתווכים מחוברים בלבד.' }, 403)
   const now = Date.now()
@@ -164,6 +170,15 @@ async function readShare(env, token, count) {
   if (share.expires_at <= Date.now()) return { status: 410 }
   const post = await livePost(env, share.post_id)
   if (!post || !isPropertyPost(post)) return { status: 410 }
+  // prompt 108: the property behind the post is frozen or sold: the link gives nothing of it
+  if (post.property_id) {
+    const own = await env.DB.prepare('SELECT listing_status FROM properties WHERE id = ? AND member_id = ?').bind(post.property_id, post.member_id).first()
+    if (own && own.listing_status !== 'active') {
+      // the buyer still learns who sent the link, to ask about other properties. Nothing of the property itself.
+      const from = await env.DB.prepare(SHARER).bind(share.sharer_member_id).first()
+      return { status: 410, unavailable: true, sharer: from ? sharerOf(from) : null }
+    }
+  }
   const sharer = await env.DB.prepare(SHARER).bind(share.sharer_member_id).first()
   if (!sharer) return { status: 410 }
   if (count) await env.DB.prepare('UPDATE community_property_shares SET views = views + 1 WHERE token = ?').bind(token).run()
@@ -173,6 +188,7 @@ async function readShare(env, token, count) {
 /** GET /api/public/buyer-share/:token: the page a buyer opens. No sign-in, reading only. */
 export async function publicShare(env, token) {
   const r = await readShare(env, token, true)
+  if (r.unavailable) return json({ error: 'הנכס כבר לא זמין.', code: 'unavailable', ...(r.sharer ? { broker: r.sharer } : {}) }, 410)
   if (r.status !== 200) return json({ error: GONE }, r.status)
   return json({ ok: true, property: r.property, sharer: r.sharer })
 }

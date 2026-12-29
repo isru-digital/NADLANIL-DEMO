@@ -1,3 +1,4 @@
+import { useListingNotices } from '../crm/Listing'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Bell, Clock, KeyRound, LogOut, Moon, Search, ShieldCheck, Sun, Undo2, UserRoundPen } from 'lucide-react'
@@ -39,7 +40,7 @@ export default function TopActions() {
   const me = brokerById(CURRENT_BROKER_ID)
   const name = me.name
   const picture = me.avatar
-  const unread = notices.filter((n) => !n.read).length
+  const unread = notices.filter((n) => !n.read).length + useListingNotices().unread
 
   // the feed opens what was asked for (pages/Community.tsx reads ?open=), keeping the room it is in
   const open = (what: 'search' | 'notices') => {

@@ -8,6 +8,11 @@ compatibility_date = "2026-10-01"
 # creating a second server there
 account_id = "b809465d38bf6222b25b1611fcf66172"
 
+# prompt 108: the daily run of the properties that went quiet (src/listing.js). 07:00 UTC: 09:00 in Israel in winter,
+# 10:00 in summer
+[triggers]
+crons = ["0 7 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "nadlanup-db"

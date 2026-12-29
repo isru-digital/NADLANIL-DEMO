@@ -153,11 +153,17 @@ CREATE TABLE IF NOT EXISTS properties (
   -- migrations/0008: where the property came from (an ad on Yad2 the broker pasted). Private, the broker's own CRM only
   source_url          TEXT,                       -- private: https://www.yad2.co.il/...
   external_source     TEXT,                       -- private: 'yad2'
-  external_id         TEXT                        -- private: the ad's id on that site
+  external_id         TEXT,                       -- private: the ad's id on that site
+  -- migrations/0010: is it still for sale, and when it was last looked after (the stage of the CRM stays in `status`)
+  listing_status      TEXT NOT NULL DEFAULT 'active', -- 'active' | 'frozen' | 'sold'
+  last_active_at      INTEGER,                    -- the last lift, new price, edit or "הנכס עדיין אקטואלי"
+  stale_reminder_sent_at INTEGER,                 -- the reminder after 30 quiet days. NULL: none is waiting
+  auto_removed_at     INTEGER                     -- when the daily run froze it, 14 days after the reminder
 );
 CREATE INDEX IF NOT EXISTS properties_member ON properties (member_id, updated_at);
 CREATE INDEX IF NOT EXISTS properties_external ON properties (member_id, external_source, external_id);
 CREATE INDEX IF NOT EXISTS properties_shared ON properties (shared_in_community, city_name);
+CREATE INDEX IF NOT EXISTS properties_listing ON properties (listing_status, last_active_at);
 
 CREATE TABLE IF NOT EXISTS clients (
   id                  TEXT PRIMARY KEY,

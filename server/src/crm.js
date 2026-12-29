@@ -17,7 +17,8 @@ import { readYad2Link } from './yad2link.js'
 import { bringAd, mayFetch } from './yad2fetch.js'
 import { dropUnused } from './media.js'
 import { cleanStreet, hideNumbers } from './cleanAddress.js'
-import { postAfter, priceLifts } from './community.js'
+import { activeLifts, postAfter, postsOfProperty, priceLifts } from './community.js'
+import { LISTING, listingView } from './listing.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -198,6 +199,8 @@ function view(spec, row) {
   if (spec === PROPERTY) {
     out.external_source = row.external_source ?? null
     out.external_id = row.external_id ?? null
+    // prompt 108: is it still for sale (not the stage of the CRM, which is `status`)
+    Object.assign(out, listingView(row))
   }
   out.created_at = row.created_at
   out.updated_at = row.updated_at
@@ -208,7 +211,7 @@ function view(spec, row) {
 const PUBLIC_FIELDS = ['id', 'title', 'deal_type', 'category', 'property_type', 'city_name', 'neighborhood_name', 'street_name', 'floor', 'total_floors', 'rooms', 'sqm', 'price', 'parking', 'condition', 'description']
 /** what the public page asks the database for, by name (prompt 92): a private column is never even read for it */
 // prompt 107: "מיובא מיד 2" on the public page too. Only the yes or no is asked for: the link itself is never read here
-const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'photos_json', 'member_id', "(external_source = 'yad2') AS imported"].join(', ')
+const PUBLIC_COLUMNS = [...PUBLIC_FIELDS, 'urban_renewal', 'features_json', 'photos_json', 'member_id', 'listing_status', "(external_source = 'yad2') AS imported"].join(', ')
 function publicView(row) {
   const out = {}
   for (const f of PUBLIC_FIELDS) out[f] = row[f]
@@ -264,6 +267,8 @@ async function table(env, request, name, id, memberId, later) {
     const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${name} WHERE member_id = ?`).bind(memberId).first()).n
     if (n >= t.max) return json({ error: t.full }, 400)
     const now = Date.now()
+    // prompt 108: a new property starts its 30 days now
+    if (name === 'properties') row.last_active_at = now
     const columns = ['id', 'member_id', ...Object.keys(row), 'created_at', 'updated_at']
     // the same ad twice (a double press, two tabs): the row goes in only when this broker has no row of that ad, in
     // one statement, so two requests that arrive together cannot both pass. `allowDuplicate` is the broker's own yes.
@@ -303,8 +308,15 @@ async function table(env, request, name, id, memberId, later) {
     const row = name === 'properties' ? withSource(read.row) : read.row
     if (method === 'PATCH' && !Object.keys(row).length) return json({ error: 'אין מה לעדכן.' }, 400)
     const before = 'photos_json' in row ? await photosBefore(env, id, memberId) : []
+    const at = Date.now()
+    // prompt 108: an edit that changed something is activity: the 30 days start again and a waiting reminder is
+    // dropped. A save that changed nothing (the browser sending the same card again) is not activity.
+    if (name === 'properties') {
+      const was = await env.DB.prepare('SELECT * FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+      if (was && Object.keys(row).some((c) => String(row[c] ?? '') !== String(was[c] ?? ''))) Object.assign(row, { last_active_at: at, stale_reminder_sent_at: null })
+    }
     const sets = [...Object.keys(row), 'updated_at']
-    const done = await env.DB.prepare(`UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ?`).bind(...Object.values(row), Date.now(), id, memberId).run()
+    const done = await env.DB.prepare(`UPDATE ${name} SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ?`).bind(...Object.values(row), at, id, memberId).run()
     if (done.meta.changes !== 1) return json({ error: t.gone }, 404)
     const saved = await env.DB.prepare(`SELECT * FROM ${name} WHERE id = ? AND member_id = ?`).bind(id, memberId).first()
     const now = arr(row.photos_json)
@@ -373,8 +385,10 @@ async function fetchAd(env, request, memberId) {
 async function reprice(env, request, id, memberId) {
   const gone = () => json({ error: TABLES.properties.gone }, 404)
   if (!TABLES.properties.id.test(id)) return gone()
-  const row = await env.DB.prepare('SELECT price FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+  const row = await env.DB.prepare('SELECT price, listing_status FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
   if (!row) return gone()
+  // prompt 108, round 2: a frozen or sold property keeps its new price, and nothing of it is lifted or counted again
+  const off = row.listing_status === 'frozen' || row.listing_status === 'sold'
   const body = await bodyOf(request)
   if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
   const price = body.price
@@ -382,10 +396,12 @@ async function reprice(env, request, id, memberId) {
   const same = () => json({ error: 'זה כבר המחיר של הנכס.', code: 'same_price' }, 409)
   if (row.price === price) return same()
   const now = Date.now()
-  const lifts = await priceLifts(env, id, memberId, price, now)
+  const lifts = off ? [] : await priceLifts(env, id, memberId, price, now)
   const [done] = await env.DB.batch([
     // two taps at once: only the first one finds a price that is not the new one
-    env.DB.prepare('UPDATE properties SET price = ?, updated_at = ? WHERE id = ? AND member_id = ? AND price <> ?').bind(price, now, id, memberId, price),
+    off
+      ? env.DB.prepare('UPDATE properties SET price = ?, updated_at = ? WHERE id = ? AND member_id = ? AND price <> ?').bind(price, now, id, memberId, price)
+      : env.DB.prepare('UPDATE properties SET price = ?, updated_at = ?, last_active_at = ?, stale_reminder_sent_at = NULL WHERE id = ? AND member_id = ? AND price <> ?').bind(price, now, now, id, memberId, price),
     ...lifts.map((l) => l.write),
   ])
   if (done.meta.changes !== 1) return same()
@@ -395,12 +411,45 @@ async function reprice(env, request, id, memberId) {
   return json({ ok: true, property: view(PROPERTY, saved), posts })
 }
 
+/**
+ * Prompt 108. POST /api/crm/properties/:id/listing { status: 'active' | 'frozen' | 'sold' }.
+ * Only the property's own broker: another broker's property is refused out loud (403), and one that is not there is 404.
+ *   'active'  the property is (back) in the feed, its 30 days start again, a waiting reminder is dropped, and its
+ *             posts that are up go to the top. This is also "הנכס עדיין אקטואלי", so it is not held by the 24 hours.
+ *   'frozen', 'sold'  the property leaves the feed. Its posts, comments, photos and details all stay as they are.
+ */
+async function setListing(env, request, id, memberId) {
+  const gone = () => json({ error: TABLES.properties.gone }, 404)
+  if (!TABLES.properties.id.test(id)) return gone()
+  const row = await env.DB.prepare('SELECT member_id FROM properties WHERE id = ?').bind(id).first()
+  if (!row) return gone()
+  if (row.member_id !== memberId) return json({ error: 'רק מי שהנכס שלו יכול לשנות את הסטטוס.' }, 403)
+  const body = await bodyOf(request)
+  if (!body || !LISTING.includes(body.status)) return json({ error: 'סטטוס לא מוכר.', fields: { status: 'ערך לא מוכר' } }, 400)
+  const now = Date.now()
+  if (body.status === 'active') {
+    const lifts = await activeLifts(env, id, memberId, now)
+    await env.DB.batch([
+      env.DB.prepare("UPDATE properties SET listing_status = 'active', last_active_at = ?, stale_reminder_sent_at = NULL, auto_removed_at = NULL, updated_at = ? WHERE id = ? AND member_id = ?").bind(now, now, id, memberId),
+      ...lifts.map((l) => l.write),
+    ])
+  } else {
+    // a property the broker froze or sold by hand is not one the daily run took down
+    await env.DB.prepare('UPDATE properties SET listing_status = ?, stale_reminder_sent_at = NULL, auto_removed_at = NULL, updated_at = ? WHERE id = ? AND member_id = ?').bind(body.status, now, id, memberId).run()
+  }
+  const saved = await env.DB.prepare('SELECT * FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+  if (!saved) return gone()
+  return json({ ok: true, property: view(PROPERTY, saved), posts: await postsOfProperty(env, id, memberId) })
+}
+
 /** /api/crm/...: for a signed-in, approved broker only. `member` comes from the session, never from the request. */
 export async function crm(env, request, path, member, tools = {}) {
   if (path === '/api/crm/properties/yad2-fetch') return request.method === 'POST' ? fetchAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   if (path === '/api/crm/yad2/check') return request.method === 'POST' ? checkAd(env, request, member.id) : json({ error: 'לא נמצא.' }, 404)
   const priced = path.match(/^\/api\/crm\/properties\/([^/]+)\/price$/)
   if (priced) return request.method === 'POST' ? reprice(env, request, priced[1], member.id) : json({ error: 'לא נמצא.' }, 404)
+  const listed = path.match(/^\/api\/crm\/properties\/([^/]+)\/listing$/)
+  if (listed) return request.method === 'POST' ? setListing(env, request, listed[1], member.id) : json({ error: 'לא נמצא.' }, 404)
   const m = path.match(/^\/api\/crm\/(properties|clients)(?:\/([^/]+))?$/)
   if (!m) return json({ error: 'לא נמצא.' }, 404)
   return table(env, request, m[1], m[2] ?? null, member.id, tools.later)
@@ -414,5 +463,8 @@ export async function publicProperty(env, id) {
   // a broker who is no longer approved has no public pages
   const broker = await env.DB.prepare("SELECT name, phone, work, office_name FROM members WHERE id = ? AND status = 'approved'").bind(row.member_id).first()
   if (!broker) return json({ error: 'הנכס לא נמצא.' }, 404)
+  // prompt 108: frozen or sold: the page says so and gives nothing of the property, not a price and not a photo
+  // round 2: the buyer still sees whose property it was, to ask about others. The phone as the open page gives it.
+  if (row.listing_status !== 'active') return json({ error: 'הנכס כבר לא זמין.', code: 'unavailable', broker: { name: broker.name, phone: broker.phone } }, 410)
   return json({ ok: true, property: publicView(row), broker: { name: broker.name, phone: broker.phone, office_name: broker.work === 'office' ? broker.office_name : '' } })
 }

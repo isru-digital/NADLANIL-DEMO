@@ -25,7 +25,7 @@ const DESK = { width: 1440, height: 900 }
 const STATE = 'brokers-demo-state-v5'
 const OFF = ['המשרד שלי', 'בונה דף נחיתה', 'פולדר דיגיטלי', 'הסוכן שלנו']
 const EARLY = 'https://nadlanup.co.il/kehila/early'
-const JOIN = 'הצטרף לקהילת המתווכים הצומחת בישראל ותתחיל להתאים נכסים לקונים כדי לייצר יותר עסקאות בצורה חכמה יותר. הפלטפורמה חינמית למתווכים.'
+const JOIN = 'מתווכים? הקהילה של מתווכים לעסקאות עוזרת להתאים נכסים לקונים ולסגור יותר עסקאות. ההצטרפות חינמית.'
 
 // the broker's own card with a description, its post, a post of mine with no card, and another broker's post
 const DESC = 'דירה מוארת עם נוף פתוח.\nברחוב הרצל 17, בניין 17 דירה 9. קרובה לים.'

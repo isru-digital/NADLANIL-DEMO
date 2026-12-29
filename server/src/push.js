@@ -17,6 +17,9 @@ const enc = new TextEncoder()
 const HOUR = 3600_000
 export const MAX_DEVICES = 10
 export const KINDS = ['chat', 'match', 'comment']
+// prompt 108: a notice about a property of mine that went quiet has no switch of its own: it goes to every device
+// the broker turned notices on in
+const ALWAYS = ['listing']
 const MEMBER_ID = /^[a-f0-9]{16}$/
 
 // ---------------------------------------------------------------- bytes
@@ -291,14 +294,14 @@ export function firstName(row) {
 /**
  * One notice to every device of one broker that asked for this kind. Never throws: a notice that fails is a line in
  * the log (the kind and the answer's number only, never a key, a token or an address) and nothing else.
- * @param {'chat' | 'match' | 'comment'} kind
+ * @param {'chat' | 'match' | 'comment' | 'listing'} kind
  * @param {{ title: string, body: string, url?: string, tag?: string }} notice
  * @returns {Promise<{ sent: number, gone: number, failed: number, skipped?: string }>}
  */
 export async function sendPush(env, memberId, kind, notice) {
   const out = { sent: 0, gone: 0, failed: 0 }
   try {
-    if (!KINDS.includes(kind) || !MEMBER_ID.test(String(memberId))) return { ...out, skipped: 'bad-call' }
+    if ((!KINDS.includes(kind) && !ALWAYS.includes(kind)) || !MEMBER_ID.test(String(memberId))) return { ...out, skipped: 'bad-call' }
     const st = await pushState(env)
     if (!st.configured) {
       console.log('push: no VAPID key on this server, nothing was sent')
@@ -306,7 +309,7 @@ export async function sendPush(env, memberId, kind, notice) {
     }
     // keys that are set but do not work: nothing is sent and no row is touched (the line about them is already in the log)
     if (!st.ok) return { ...out, skipped: 'bad-key' }
-    const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE member_id = ? AND notify_${kind} = 1 ORDER BY updated_at DESC LIMIT ?`).bind(memberId, MAX_DEVICES).all()
+    const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subscriptions WHERE member_id = ?${ALWAYS.includes(kind) ? '' : ` AND notify_${kind} = 1`} ORDER BY updated_at DESC LIMIT ?`).bind(memberId, MAX_DEVICES).all()
     if (!results?.length) return out
     const text = JSON.stringify({ title: String(notice.title).slice(0, 80), body: String(notice.body).slice(0, 140), url: innerPath(notice.url), tag: String(notice.tag ?? kind).slice(0, 60) })
     for (const row of results) {

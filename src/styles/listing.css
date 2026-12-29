@@ -1,0 +1,421 @@
+/* Prompt 108: the status of a property ("אקטואלי", "מוקפא", "נמכר"), the reminder after 30 quiet days and the line
+   "יירד מהפיד בעוד X ימים". Quiet colours of their own, in day and in night: grey for frozen, orange-gold for sold,
+   a soft yellow for the warning. Never colour alone: every state has its word and its icon. */
+:root {
+  --ls-frozen: #55606b;
+  --ls-frozen-bg: rgba(85, 96, 107, 0.12);
+  --ls-frozen-line: rgba(85, 96, 107, 0.3);
+  --ls-sold: #a35a00;
+  --ls-sold-bg: rgba(214, 137, 16, 0.14);
+  --ls-sold-line: rgba(214, 137, 16, 0.42);
+  --ls-warn: #6b4f00;
+  --ls-warn-bg: #fff5cf;
+  --ls-warn-line: #edd98a;
+}
+html[data-mode='night'] {
+  --ls-frozen: #c3ccd4;
+  --ls-frozen-bg: rgba(195, 204, 212, 0.12);
+  --ls-frozen-line: rgba(195, 204, 212, 0.26);
+  --ls-sold: #f5b860;
+  --ls-sold-bg: rgba(245, 184, 96, 0.13);
+  --ls-sold-line: rgba(245, 184, 96, 0.38);
+  --ls-warn: #f3d97c;
+  --ls-warn-bg: rgba(243, 217, 124, 0.1);
+  --ls-warn-line: rgba(243, 217, 124, 0.3);
+}
+
+/* ---- the tag */
+.ls-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ls-frozen-line);
+  background: var(--ls-frozen-bg);
+  color: var(--ls-frozen);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ls-tag.is-sold {
+  border-color: var(--ls-sold-line);
+  background: var(--ls-sold-bg);
+  color: var(--ls-sold);
+}
+.ls-tag svg {
+  inline-size: 13px;
+  block-size: 13px;
+  flex: none;
+}
+
+/* ---- the warning line */
+.ls-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ls-warn-line);
+  background: var(--ls-warn-bg);
+  color: var(--ls-warn);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.ls-warn svg {
+  inline-size: 15px;
+  block-size: 15px;
+  flex: none;
+}
+
+/* ---- the block on a card of the CRM and in the property's window */
+.ls {
+  display: grid;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.ls-stale,
+.ls-down {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--ls-warn-line);
+  background: var(--ls-warn-bg);
+}
+.ls-stale .ls-warn {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ls-down {
+  border-color: var(--ls-frozen-line);
+  background: var(--ls-frozen-bg);
+}
+.ls-why,
+.ls-down p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.ls-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  inline-size: 100%;
+}
+.ls-acts .btn,
+.ls-down .btn {
+  min-block-size: 44px;
+  padding-inline: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  touch-action: manipulation;
+}
+.ls-acts .btn svg,
+.ls-down .btn svg {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+.ls-acts .ls-still {
+  flex: 1 1 100%;
+}
+.ls-acts .btn-ghost {
+  flex: 1 1 0;
+}
+.ls-acts .btn[disabled],
+.ls-down .btn[disabled] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* ---- the three states, one of them on */
+.ls-pick {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.ls-pick-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.ls-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.ls-opt {
+  min-block-size: 40px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.ls-opt:hover:not(.is-on):not([disabled]) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.ls-opt:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ls-opt[disabled] {
+  cursor: progress;
+}
+.ls-opt.is-on {
+  font-weight: 800;
+}
+.ls-opt.is-active.is-on {
+  border-color: rgb(var(--g) / 0.5);
+  background: rgb(var(--g) / 0.14);
+  color: var(--gold-deep);
+}
+.ls-opt.is-frozen.is-on {
+  border-color: var(--ls-frozen-line);
+  background: var(--ls-frozen-bg);
+  color: var(--ls-frozen);
+}
+.ls-opt.is-sold.is-on {
+  border-color: var(--ls-sold-line);
+  background: var(--ls-sold-bg);
+  color: var(--ls-sold);
+}
+@media (pointer: coarse) {
+  .ls-opt {
+    min-block-size: 44px;
+  }
+}
+
+/* on the card of the board the block sits under the card's own buttons */
+.kan-card .ls {
+  margin-block-start: 10px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+/* a card of a property that is not in the feed is a little quieter, and says why */
+.kan-card[data-listing='frozen'] .kan-photo,
+.kan-card[data-listing='sold'] .kan-photo,
+.kan-card[data-listing='frozen'] .cr-frame,
+.kan-card[data-listing='sold'] .cr-frame {
+  filter: saturate(0.55);
+}
+.kan-off {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px dashed var(--ls-frozen-line);
+  color: var(--ls-frozen);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+/* the filter of the board */
+.crm-listing {
+  margin-block-start: 8px;
+}
+/* in the property's window */
+.pd .ls {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+/* ---- on my post in the feed */
+.ls-post {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 2px 16px 10px;
+}
+.ls-post-still {
+  min-block-size: 44px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid rgb(var(--g) / 0.45);
+  background: rgb(var(--g) / 0.1);
+  color: var(--gold-deep);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.18s ease;
+}
+.ls-post-still:hover:not([disabled]) {
+  background: rgb(var(--g) / 0.18);
+}
+.ls-post-still:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ls-post-still[disabled] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* ---- under the bell */
+.ls-notices {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ls-notices li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.ls-notices li.is-unread {
+  border-color: var(--ls-warn-line);
+  background: var(--ls-warn-bg);
+}
+.ls-n-ico {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ls-warn-bg);
+  border: 1px solid var(--ls-warn-line);
+  color: var(--ls-warn);
+}
+.ls-n-ico.is-removed {
+  background: var(--ls-frozen-bg);
+  border-color: var(--ls-frozen-line);
+  color: var(--ls-frozen);
+}
+.ls-n-ico svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.ls-n-main {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-inline-size: 0;
+}
+.ls-n-main strong {
+  font-size: 15px;
+  color: var(--text);
+}
+.ls-n-main p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the public page of a property that is no longer offered */
+.pubp-empty .ls-more {
+  margin-block-start: 6px;
+  min-block-size: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-opt,
+  .ls-post-still {
+    transition: none;
+  }
+}
+
+/* in the narrow column beside the feed the notice has no icon, so its words and buttons get the whole width */
+.side-card .ls-notices li,
+.fbx-side .ls-notices li,
+aside .ls-notices li {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px;
+}
+aside .ls-notices .ls-n-ico {
+  display: none;
+}
+aside .ls-notices {
+  margin-block-start: 10px;
+}
+
+/* round 2: in place of the sharing buttons of a frozen or sold property */
+.ls-off-note {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pd-foot .ls-off-note,
+.pd-acts .ls-off-note {
+  flex: 1 1 100%;
+}
+.fb .ls-off-note {
+  margin: 8px 16px 0;
+}
+
+/* round 2: the page a buyer gets. The broker behind the link, and one way to write to them */
+.pubp-empty .ls-broker {
+  display: grid;
+  gap: 2px;
+  margin-block-start: 14px;
+}
+.pubp-empty .ls-broker strong {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+.pubp-empty .ls-ask {
+  margin-block-start: 18px;
+  min-height: 52px;
+  padding-inline: 22px;
+}
+
+/* round 2: on a phone the cards sit one under the other, so a card with a reminder (or one without its sharing
+   buttons) must not stretch every other card to its height. Boards with none of these keep their equal cards. */
+@media (max-width: 767px) {
+  .kan-flat:has([data-stale], [data-removed], [data-off-note]) {
+    grid-auto-rows: auto;
+  }
+}
+
+/* round 3: one top line for the two pages a buyer opens. The logo at the start, and at the other end what the page
+   keeps there (the small day and night button of /p/s/:token) */
+.pubp-top[data-buyer-top] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}

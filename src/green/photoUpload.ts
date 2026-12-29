@@ -84,7 +84,8 @@ const UPLOADED = /\/api\/media\/(u\/[^/?#]+\/[^/?#]+)$/
  * was closed). One that a property or a post still shows is left alone; when those change, the server cleans up by itself.
  */
 export function useDropPhotos() {
-  const { crm, items } = useStore()
+  // every post of mine, also one that is not shown now (prompt 108): its photos are still in use
+  const { crm, allItems: items } = useStore()
   return (photos: (string | undefined)[]) => {
     if (!onServer) return
     const used = new Set([...crm.flatMap((c) => [c.image, ...(c.images ?? [])]), ...items.flatMap((p) => [p.image, ...(p.property?.images ?? [])])])

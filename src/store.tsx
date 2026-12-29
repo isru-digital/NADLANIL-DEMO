@@ -159,6 +159,8 @@ const load = (): State => {
 }
 
 type Store = State & {
+  /** prompt 108: every post, also mine of a property that is frozen or sold (`items` leaves those out) */
+  allItems: CommunityItem[]
   /** set my reaction on a post; the same reaction again (or null) removes it */
   react: (itemId: string, reaction: string | null) => void
   addItem: (item: CommunityItem, sourceId?: string) => void
@@ -422,9 +424,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => (live ? Object.fromEntries(state.items.filter((it) => it.authorId === CURRENT_BROKER_ID && it.sourceId).map((it) => [it.sourceId!, it.topicId])) : state.publishedIds),
     [state.items, state.publishedIds],
   )
+  // prompt 108: a post of mine whose property is frozen or sold is kept (so it comes back as it was) and is not shown:
+  // not in the feed, not in a search, not in a match and not in a count. `allItems` is the whole list, for the few
+  // places that must know of every post of mine (the CRM, the photos that are in use).
+  const shown = useMemo(() => {
+    const off = new Set(state.crm.filter((c) => c.kind === 'property' && c.listing).map((c) => c.id))
+    const hidden = (it: CommunityItem) => it.authorId === CURRENT_BROKER_ID && (!!it.listing || (!!it.sourceId && off.has(it.sourceId)))
+    return state.items.some(hidden) ? state.items.filter((it) => !hidden(it)) : state.items
+  }, [state.items, state.crm])
   const value = useMemo(
-    () => ({ ...state, publishedIds, ...actions, toast, toastMessage, toastAction, closeToast, matchAlert, showMatch: setMatchAlert }),
-    [state, publishedIds, actions, toast, toastMessage, toastAction, closeToast, matchAlert],
+    () => ({ ...state, items: shown, allItems: state.items, publishedIds, ...actions, toast, toastMessage, toastAction, closeToast, matchAlert, showMatch: setMatchAlert }),
+    [state, shown, publishedIds, actions, toast, toastMessage, toastAction, closeToast, matchAlert],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

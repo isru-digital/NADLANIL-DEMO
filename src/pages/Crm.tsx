@@ -1,3 +1,4 @@
+import { cardOfRow } from '../crm/serverCrm'
 import { asMember } from '../auth/session'
 import { addressLine, fullAddress } from '../community/place'
 import { dealOf } from '../config/deal'
@@ -164,11 +165,13 @@ export default function Crm() {
 
   // ?p= : the board opened from the owner's card, on the owner's property (prompt 35), or after an import from Yad2
   // (prompt 100). A search or a filter that is on would hide that property, so they are cleared.
-  const aimed = params.get('p')
+  // prompt 108: ?listing= is the same, from a notice on the phone, by the property's id on the server
+  const aimed = params.get('p') ?? (params.get('listing') ? cardOfRow('property', params.get('listing')!) : null)
   useEffect(() => {
     if (!aimed) return
     setCat('all')
     setRenewalOnly(false)
+    setListing('all')
     setQ('')
     const t = window.setTimeout(() => [...document.querySelectorAll<HTMLElement>('[data-card]')].find((e) => e.dataset.card === aimed)?.scrollIntoView({ block: 'center' }), 250)
     return () => window.clearTimeout(t)
@@ -181,6 +184,8 @@ export default function Crm() {
   const [cat, setCat] = useState('all')
   // properties marked for urban renewal, on their own
   const [renewalOnly, setRenewalOnly] = useState(false)
+  // prompt 108: the board by the status of the property: all of them, or one of the three
+  const [listing, setListing] = useState<'all' | 'active' | 'frozen' | 'sold'>('all')
   // the board's search (26.11.2026): by title, city, neighbourhood and street, as the broker types, together with
   // the category and the urban renewal filter. A client's card on the old board is also found by the client's name.
   const [q, setQ] = useState('')
@@ -189,7 +194,8 @@ export default function Crm() {
   const ofKind = searching ? ofKindAll.filter((c) => found(q, [c.title, c.city, c.neighborhood, c.street, c.area, ...(c.placeManual ?? []), c.kind === 'client' ? c.client : undefined])) : ofKindAll
   const ofCat = cats && catOf && cat !== 'all' ? ofKind.filter((c) => c.kind !== 'property' || catOf(c) === cat) : ofKind
   const waiting = useServerWait(ofKindAll.length)
-  const items = renewalOnly ? ofCat.filter((c) => c.kind === 'property' && c.renewal) : ofCat
+  const ofRenew = renewalOnly ? ofCat.filter((c) => c.kind === 'property' && c.renewal) : ofCat
+  const items = listing === 'all' ? ofRenew : ofRenew.filter((c) => c.kind === 'property' && (c.listing ?? 'active') === listing)
 
   const onDrop = (status: CrmStatus) => (e: DragEvent) => {
     e.preventDefault()
@@ -236,6 +242,7 @@ export default function Crm() {
         <article
           className={`kan-card${dragId === it.id ? ' is-dragging' : ''}${aimed === it.id ? ' is-aimed' : ''}${opens ? ' is-open-able' : ''}`}
           data-card={it.id}
+          data-listing={isProperty ? (it.listing ?? 'active') : undefined}
           onClick={opens ? onCard : undefined}
           draggable={!flat}
           onDragStart={(e) => {
@@ -344,7 +351,7 @@ export default function Crm() {
             <div className="kan-price">
               <span>{isProperty ? (dealOf(it) === 'rent' ? 'השכרה' : 'מחיר') : 'תקציב עד'}</span>
               <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>
-              {opens && crmSlots.PriceButton && <crmSlots.PriceButton item={it} onOpen={() => setView({ id: it.id, show: 'price' })} />}
+              {opens && !it.listing && crmSlots.PriceButton && <crmSlots.PriceButton item={it} onOpen={() => setView({ id: it.id, show: 'price' })} />}
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
             {isProperty && <CoopBadge pct={it.coopPct} at="line" deal={dealOf(it)} />}
@@ -358,7 +365,12 @@ export default function Crm() {
             )}
             <p className="kan-note">{it.note}</p>
             <div className="kan-actions" onClick={(e) => e.stopPropagation()}>
-              {publishedTo ? (
+              {publishedTo && it.listing ? (
+                // prompt 108: the post is kept, and is not shown while the property is frozen or sold
+                <span className="kan-off" data-off-feed>
+                  לא מוצג בפיד
+                </span>
+              ) : publishedTo ? (
                 <>
                   <Link to={`/app/community?topic=${publishedTo}`} className="tag tag-green kan-published">
                     <Check />
@@ -500,6 +512,25 @@ export default function Crm() {
         </div>
       )}
 
+      {kind === 'property' && !!crmSlots.flatProperties && (
+        <div className="ct-types crm-listing" role="group" aria-label="סינון לפי סטטוס הנכס" data-listing-filter>
+          <span className="ct-types-label">סטטוס</span>
+          {(
+            [
+              ['all', 'הכול'],
+              ['active', 'אקטואלי'],
+              ['frozen', 'מוקפא'],
+              ['sold', 'נמכר / הושכר'],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} className={`ct-chip${listing === id ? ' is-on' : ''}`} aria-pressed={listing === id} data-listing-pick={id} onClick={() => setListing(id)}>
+              {label}
+              <b className="num">{id === 'all' ? ofRenew.length : ofRenew.filter((x) => x.kind === 'property' && (x.listing ?? 'active') === id).length}</b>
+            </button>
+          ))}
+        </div>
+      )}
+
       {searching && items.length === 0 && (
         <div className="crm-none" role="status" data-empty="board">
           <span className="crm-none-ico" aria-hidden>
@@ -518,7 +549,7 @@ export default function Crm() {
         <LayoutGroup>
           <div className="kan-flat" data-flat>
             {items.map((it) => cardOf(it))}
-            {items.length === 0 && !searching && !waiting && <div className="kan-empty">אין נכסים להצגה.</div>}
+            {items.length === 0 && !searching && !waiting && <div className="kan-empty">{listing === 'all' ? 'אין נכסים להצגה.' : 'אין נכסים בסטטוס הזה.'}</div>}
           </div>
         </LayoutGroup>
       ) : (

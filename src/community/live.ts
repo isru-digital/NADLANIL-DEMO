@@ -9,6 +9,7 @@ import { topicById, topics } from '../config/topics'
 import { agoWords, brokers, waitWords } from '../data/demo'
 import type { Comment, CommunityItem, CrmItem, PropertyInfo, SearchSpec } from '../data/demo'
 import { cardOfRow, serverId, settle } from '../crm/serverCrm'
+import { listingOfRow } from '../crm/serverRows'
 
 /**
  * Prompt 83 (22.12.2026): the community of a real, approved broker lives on the server (/api/community/*, see
@@ -56,6 +57,9 @@ type ApiPost = {
   photos?: string[]
   /** prompt 107: the property behind the post came from an ad on Yad2 */
   imported?: boolean
+  /** prompt 108, my own post only: the property behind it is frozen or sold, and the day it goes down by itself */
+  listing_status?: string
+  stale_remove_at?: number | null
   bumped_at: number | null
   created_at: number
   updated_at: number
@@ -309,6 +313,9 @@ function itemOfPost(p: ApiPost, was?: CommunityItem): CommunityItem {
     item.nextBumpAt = p.next_bump_at
     // the card of my CRM this post came from, or the buyer it was published for (kept in this browser)
     item.sourceId = p.property_id ? cardOfRow('property', p.property_id) : sources()[p.id]
+    // prompt 108: frozen or sold, the post stays mine and is not shown in the feed (store.tsx)
+    item.listing = p.listing_status === 'frozen' || p.listing_status === 'sold' ? p.listing_status : undefined
+    item.staleRemoveAt = !item.listing && typeof p.stale_remove_at === 'number' ? p.stale_remove_at : undefined
   }
   if (is === 'property') {
     const property: PropertyInfo = {
@@ -622,6 +629,22 @@ export async function liftPost(id: string): Promise<boolean> {
       side?.say(`אפשר להקפיץ שוב ${waitWords(next - Date.now())}`)
     } else side?.say(`ההקפצה לא בוצעה. ${why(r)}`)
     return false
+  })
+}
+
+/**
+ * Prompt 108: the status of a property of mine ("אקטואלי", "מוקפא", "נמכר"), and "הנכס עדיין אקטואלי". The server
+ * changes the property and says what its posts look like now; the screen follows it. Gives back what went wrong, or ''.
+ */
+export async function listCard(cardId: string, status: 'active' | 'frozen' | 'sold'): Promise<string> {
+  return queue(async () => {
+    const row = serverId('property', cardId)
+    if (!row) return 'הנכס עדיין נשמר בשרת. אפשר לנסות שוב בעוד רגע.'
+    const r = await call<{ property: Record<string, unknown>; posts: ApiPost[] }>(`/api/crm/properties/${row}/listing`, { method: 'POST', body: { status } })
+    if (!r.ok || !r.data.property) return r.status === 403 || r.status === 404 ? (r.data.error ?? why(r)) : why(r)
+    settle<CrmItem>('property', cardId, {}, listingOfRow(r.data.property))
+    for (const p of r.data.posts ?? []) putPost(localOf.get(p.id) ?? p.id, p, (was) => ({ ...ownPhoto(was), sourceId: was.sourceId }))
+    return ''
   })
 }
 

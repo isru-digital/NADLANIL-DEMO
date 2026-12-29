@@ -1,32 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { Building2, CarFront, Check, HardHat, Home, ImageOff, Layers, LoaderCircle, Lock, MapPin, Moon, Phone, RotateCw, Ruler, SearchX, Sun, WifiOff } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { COMMUNITY_HOME } from '../config/community'
+import '../styles/listing.css'
+import { Building2, CarFront, Check, HardHat, Home, ImageOff, Layers, LoaderCircle, Lock, MapPin, Phone, RotateCw, Ruler, SearchX, WifiOff } from 'lucide-react'
 import { call } from '../auth/session'
 import { PLATFORM_NAME } from '../config'
-import { dayNight, useDayNight } from '../config/dayNight'
 import { initials } from '../config/initials'
 import { Avatar } from '../components/ui'
 import { WhatsAppIcon } from '../templates/LandingTemplate'
 import { cleanStreet } from '../config/cleanAddress'
 import { addressLine } from './place'
+import { UNAVAILABLE_HELLO, Unavailable } from '../crm/Unavailable'
+import { BuyerTop } from '../crm/BuyerTop'
 import { headline, priceLine, sizeLine, waTo, type SharedProperty, type Sharer } from './shareText'
 import '../styles/public-property.css'
 import '../styles/buyer-share.css'
 
-/** light or dark, one tap: in the page's top line, where it covers nothing (prompt 91) */
-function ModeButton() {
-  const { mode } = useDayNight()
-  const night = mode === 'night'
-  return (
-    <button type="button" className="bsp-mode" onClick={() => dayNight.set(night ? 'day' : 'night')} aria-label={night ? 'מעבר לתצוגה בהירה' : 'מעבר לתצוגה כהה'} aria-pressed={night} data-act="mode">
-      {night ? <Moon aria-hidden /> : <Sun aria-hidden />}
-      <span>{night ? 'כהה' : 'בהיר'}</span>
-    </button>
-  )
-}
-
 type Answer = { property: SharedProperty; sharer: Sharer }
-type View = { at: 'loading' } | { at: 'gone' } | { at: 'failed'; why: string } | ({ at: 'ready' } & Answer)
+type View = { at: 'loading' } | { at: 'gone' } | { at: 'off'; broker?: { name?: string; phone?: string } } | { at: 'failed'; why: string } | ({ at: 'ready' } & Answer)
 
 const parkingWords = (n: number) => (n === 1 ? 'חניה אחת' : n === 2 ? '2 חניות' : '3 חניות או יותר')
 
@@ -47,6 +38,8 @@ export default function BuyerSharePage() {
     void call<Answer>(`/api/public/buyer-share/${encodeURIComponent(token)}`, { token: '' }).then((r) => {
       if (!on) return
       if (r.ok && r.data.property && r.data.sharer) setView({ at: 'ready', property: r.data.property, sharer: r.data.sharer })
+      // prompt 108: the property is frozen or sold (the server says which 410 this is)
+      else if (r.status === 410 && (r.data as { code?: string }).code === 'unavailable') setView({ at: 'off', broker: (r.data as { broker?: { name?: string; phone?: string } }).broker })
       else if (r.status === 404 || r.status === 410) setView({ at: 'gone' })
       else setView({ at: 'failed', why: r.status === 0 ? 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.' : 'השרת לא הצליח לענות. נסו שוב בעוד רגע.' })
     })
@@ -56,7 +49,7 @@ export default function BuyerSharePage() {
   }, [token])
   useEffect(load, [load])
 
-  const title = view.at === 'ready' ? headline(view.property) : view.at === 'gone' ? 'הנכס כבר לא זמין' : 'נכס'
+  const title = view.at === 'ready' ? headline(view.property) : view.at === 'gone' || view.at === 'off' ? 'הנכס כבר לא זמין' : 'נכס'
   useEffect(() => {
     const prev = document.title
     document.title = `${title} | ${PLATFORM_NAME}`
@@ -67,12 +60,7 @@ export default function BuyerSharePage() {
 
   return (
     <div className="pubp bsp" data-page="buyer-share" data-state={view.at}>
-      <header className="bsp-top">
-        <span className="bsp-brand" dir="ltr">
-          {PLATFORM_NAME}
-        </span>
-        <ModeButton />
-      </header>
+      <BuyerTop />
       {view.at === 'loading' && (
         <main className="bsp-main is-narrow" role="status">
           <p className="pubp-wait">
@@ -80,6 +68,11 @@ export default function BuyerSharePage() {
             טוענים את הנכס...
           </p>
           <div className="pubp-bone" aria-hidden />
+        </main>
+      )}
+      {view.at === 'off' && (
+        <main className="bsp-main is-narrow">
+          <Unavailable broker={view.broker?.name} href={view.broker?.phone ? waTo(view.broker.phone, UNAVAILABLE_HELLO) : ''} />
         </main>
       )}
       {view.at === 'gone' && (

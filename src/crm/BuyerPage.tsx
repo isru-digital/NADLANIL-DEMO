@@ -94,7 +94,7 @@ export default function BuyerPage() {
           <Lock />
           <span>הכתובת המדויקת נמסרת בתיאום עם המתווך.</span>
         </p>
-        <JoinBlock />
+        <JoinBlock neutral />
         <p className="own-foot">עמוד הדגמה. הנתונים בדמו מומצאים.</p>
       </main>
     </div>

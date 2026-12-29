@@ -1,3 +1,4 @@
+import { ListingNotices, useListingNotices } from '../crm/Listing'
 import { dealOf, searchDeal } from '../config/deal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -199,7 +200,9 @@ export default function Community() {
   const [composer, setComposer] = useState<{ topicId: TopicId; photo?: boolean; story?: boolean } | null>(null)
   // the story that is open, by its id: which broker it belongs to is found from it
   const [story, setStory] = useState<string | null>(null)
-  const unread = notices.filter((n) => !n.read).length
+  // prompt 108: the reminders about my own properties are read from their cards, and count with the rest
+  const listingNotices = useListingNotices()
+  const unread = notices.filter((n) => !n.read).length + listingNotices.unread
 
   // prompt 28 (Ofek): the feed opens on "הערים שלי". "עיר אחרת" looks at one other city for a while, in the address
   // (?city=), so the broker's own list is never touched and a fresh visit is back on it
@@ -819,6 +822,8 @@ export default function Community() {
               <h2>התראות</h2>
               {unread > 0 && <span className="tag tag-gold num">{unread} חדשות</span>}
             </div>
+            {/* prompt 108: the reminders about my own properties come first, with their buttons */}
+            <ListingNotices />
             <NoticeList notices={notices.slice(0, 3)} onPick={(n) => focus(n.topicId, n.itemId)} />
           </section>
 
@@ -1043,11 +1048,13 @@ export default function Community() {
         onClose={() => {
           setNoticesOpen(false)
           markNoticesRead()
+          listingNotices.markSeen()
         }}
         title="התראות"
         subtitle="תגובות לפוסטים שלך והתאמות לבקשות ולנכסים שפרסמת."
       >
         <div className="modal-body">
+          <ListingNotices />
           <NoticeList
             large
             notices={notices}

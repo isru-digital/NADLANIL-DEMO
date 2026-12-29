@@ -120,6 +120,15 @@ export default function InviteFab() {
     return () => document.body.classList.remove('has-ifab-low')
   }, [low])
 
+  // prompt 108, round 2: on the feed and on the CRM the page ends with room of the button's height, so the last
+  // post and the last card scroll clear of it and none of their buttons stays under it
+  const padded = here && inApp && /\/app\/(community|crm)(\/|$)/.test(pathname)
+  useEffect(() => {
+    if (!padded) return
+    document.body.classList.add('has-ifab-pad')
+    return () => document.body.classList.remove('has-ifab-pad')
+  }, [padded])
+
   if (!here) return null
   const hidden = open || seen.taken
   return (

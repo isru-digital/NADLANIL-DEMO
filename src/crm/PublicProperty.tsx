@@ -1,3 +1,4 @@
+import '../styles/listing.css'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Building2, CarFront, Check, HardHat, Home, Layers, LoaderCircle, Lock, MapPin, Phone, RotateCw, Ruler, SearchX, Sparkles, WifiOff } from 'lucide-react'
@@ -12,6 +13,14 @@ import { WhatsAppIcon } from '../templates/LandingTemplate'
 import JoinBlock from '../community/JoinBlock'
 import { cleanStreet, hideNumbers } from '../config/cleanAddress'
 import { SHORT_LINK_BASE, waLink } from './sendProperty'
+import { UNAVAILABLE_HELLO, Unavailable } from './Unavailable'
+import { BuyerTop } from './BuyerTop'
+
+/** the broker's phone as the open page uses it: digits only, and nothing when there are too few to be a phone */
+const offPhone = (v?: string) => {
+  const d = (v ?? '').replace(/[^\d+]/g, '')
+  return d.replace(/\D/g, '').length >= 9 ? d : ''
+}
 import '../styles/public-property.css'
 import '../styles/yad2-badge.css'
 
@@ -40,7 +49,7 @@ type PublicProp = {
   photos: string[]
 }
 type Answer = { property: PublicProp; broker: { name: string; phone: string; office_name: string } }
-type View = { at: 'loading' } | { at: 'none' } | { at: 'failed'; why: string } | ({ at: 'ready' } & Answer)
+type View = { at: 'loading' } | { at: 'none' } | { at: 'off'; broker?: { name?: string; phone?: string } } | { at: 'failed'; why: string } | ({ at: 'ready' } & Answer)
 
 const parkingWords = (n: number) => (n === 1 ? 'חניה אחת' : n === 2 ? '2 חניות' : '3 חניות או יותר')
 
@@ -60,6 +69,8 @@ export default function PublicProperty() {
     void call<Answer>(`/api/public/property/${encodeURIComponent(id)}`, { token: '' }).then((r) => {
       if (!on) return
       if (r.ok && r.data.property) setView({ at: 'ready', property: r.data.property, broker: r.data.broker })
+      // prompt 108: the property is frozen or sold: the server gives nothing of it
+      else if (r.status === 410) setView({ at: 'off', broker: (r.data as { broker?: { name?: string; phone?: string } }).broker })
       else if (r.status === 404) setView({ at: 'none' })
       else setView({ at: 'failed', why: r.status === 0 ? 'אין חיבור לשרת. בדקו את החיבור לאינטרנט ונסו שוב.' : 'השרת לא הצליח לענות. נסו שוב בעוד רגע.' })
     })
@@ -69,7 +80,7 @@ export default function PublicProperty() {
   }, [id])
   useEffect(load, [load])
 
-  const title = view.at === 'ready' ? titleOf(view.property) : view.at === 'none' ? 'הנכס לא נמצא' : 'נכס'
+  const title = view.at === 'ready' ? titleOf(view.property) : view.at === 'none' ? 'הנכס לא נמצא' : view.at === 'off' ? 'הנכס כבר לא זמין' : 'נכס'
   useEffect(() => {
     const prev = document.title
     document.title = `${title} | ${PLATFORM_NAME}`
@@ -80,11 +91,7 @@ export default function PublicProperty() {
 
   return (
     <div className="pubp" data-page="public-property" data-state={view.at}>
-      <header className="pubp-top">
-        <Link to={COMMUNITY_HOME} className="pubp-brand" aria-label={`${COMMUNITY_NAME}, דף הקהילה`}>
-          <CommunityBrand size="sm" />
-        </Link>
-      </header>
+      <BuyerTop />
       {view.at === 'loading' && (
         <main className="pubp-main" role="status">
           <p className="pubp-wait">
@@ -92,6 +99,11 @@ export default function PublicProperty() {
             טוענים את הנכס...
           </p>
           <div className="pubp-bone" aria-hidden />
+        </main>
+      )}
+      {view.at === 'off' && (
+        <main className="pubp-main">
+          <Unavailable broker={view.broker?.name} href={offPhone(view.broker?.phone) ? waLink(offPhone(view.broker?.phone), UNAVAILABLE_HELLO) : ''} />
         </main>
       )}
       {view.at === 'none' && (
@@ -253,7 +265,7 @@ function Ready({ property: p, broker }: Answer) {
         <Lock aria-hidden />
         הכתובת המדויקת נמסרת בתיאום עם המתווך.
       </p>
-      <JoinBlock />
+      <JoinBlock neutral />
     </main>
   )
 }

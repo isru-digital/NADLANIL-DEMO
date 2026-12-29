@@ -17,6 +17,7 @@ import { readBrokerCities } from './cities.js'
 import { createShare } from './shares.js'
 import { sendChatPush, sendCommentPush } from './push.js'
 import { dropUnused } from './media.js'
+import { REMOVE_AFTER, touchWrite } from './listing.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -230,6 +231,9 @@ function postView(row, me) {
     liked_by_me: !!row.liked_by_me,
   }
   if (mine) {
+    // prompt 108: my own post of a property that is frozen or sold still comes to me (and to nobody else), marked
+    out.listing_status = row.property_id ? (row.property_listing ?? 'active') : 'active'
+    out.stale_remove_at = row.property_id && row.property_listing === 'active' && row.property_stale ? row.property_stale + REMOVE_AFTER : null
     out.bump_history = arr(row.bump_history_json)
     out.next_bump_at = (row.bumped_at ?? row.created_at) + BUMP_GAP
   }
@@ -241,7 +245,9 @@ const POST_SELECT = `SELECT p.*, ${AUTHOR},
   (SELECT COUNT(*) FROM community_comments c JOIN members cm ON cm.id = c.member_id AND cm.status = 'approved' WHERE c.post_id = p.id AND c.deleted_at IS NULL) AS comments_count,
   EXISTS (SELECT 1 FROM community_likes l WHERE l.post_id = p.id AND l.member_id = ?) AS liked_by_me,
   (SELECT o.photos_json FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_photos,
-  (SELECT o.external_source FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_source
+  (SELECT o.external_source FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_source,
+  (SELECT o.listing_status FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_listing,
+  (SELECT o.stale_reminder_sent_at FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id) AS property_stale
   FROM community_posts p ${JOIN_AUTHOR('p.member_id')}`
 const onePost = (env, id, me) => env.DB.prepare(`${POST_SELECT} WHERE p.id = ? AND p.deleted_at IS NULL`).bind(me, id).first()
 /** the bare row of a post that is still up, or null */
@@ -257,6 +263,17 @@ const BUSY = 'יותר מדי פעולות בזמן קצר. נסו שוב בעו
  * the street that was sent ends with the building's number, the number is taken off: it never goes into a post.
  * @returns {Promise<Response | null>} the refusal, or null when all is well
  */
+/**
+ * Prompt 108, round 2: a post of a frozen or sold property is not there for another broker, on no route: not to read
+ * its comments, not to like it and not to write under it. Its own writer still reaches it.
+ */
+async function seenPost(env, id, me) {
+  const post = await livePost(env, id)
+  if (!post || !post.property_id || post.member_id === me) return post
+  const own = await env.DB.prepare('SELECT listing_status FROM properties WHERE id = ? AND member_id = ?').bind(post.property_id, post.member_id).first()
+  return own && own.listing_status !== 'active' ? null : post
+}
+
 async function checkProperty(env, row, me) {
   if (!row.property_id) return null
   const p = await env.DB.prepare('SELECT member_id, building_no FROM properties WHERE id = ?').bind(row.property_id).first()
@@ -269,8 +286,10 @@ async function checkProperty(env, row, me) {
 // ---------------------------------------------------------------- posts
 async function listPosts(env, url, me) {
   const q = url.searchParams
-  const where = ['p.deleted_at IS NULL']
-  const binds = []
+  // prompt 108: a post of a property that is frozen or sold is not in the feed. It is not deleted: its writer still
+  // gets it (marked), and back to 'active' it is here again with its comments
+  const where = ['p.deleted_at IS NULL', "(p.property_id IS NULL OR p.member_id = ? OR NOT EXISTS (SELECT 1 FROM properties o WHERE o.id = p.property_id AND o.member_id = p.member_id AND o.listing_status <> 'active'))"]
+  const binds = [me]
   if (q.get('topic')) {
     if (!/^[a-z][a-z0-9_-]{0,39}$/.test(q.get('topic'))) return json({ error: BAD, fields: { topic: 'נושא לא מוכר' } }, 400)
     where.push('p.topic = ?')
@@ -316,6 +335,8 @@ async function createPost(env, request, me, tools) {
   const id = newId()
   const columns = ['id', 'member_id', ...Object.keys(row), 'created_at', 'updated_at']
   await env.DB.prepare(`INSERT INTO community_posts (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).bind(id, me, ...Object.values(row), now, now).run()
+  // a property that was just published starts its 30 days now
+  if (row.property_id) await touchWrite(env, row.property_id, me, now).run()
   return json({ ok: true, post: postView(await onePost(env, id, me), me) }, 201)
 }
 
@@ -334,7 +355,10 @@ async function editPost(env, request, id, me, later) {
   if (refused) return refused
   if (next.street !== ('street' in row ? row.street : post.street)) row.street = next.street
   const sets = [...Object.keys(row), 'updated_at']
-  await env.DB.prepare(`UPDATE community_posts SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ? AND deleted_at IS NULL`).bind(...Object.values(row), Date.now(), id, me).run()
+  const now = Date.now()
+  await env.DB.prepare(`UPDATE community_posts SET ${sets.map((c) => `${c} = ?`).join(', ')} WHERE id = ? AND member_id = ? AND deleted_at IS NULL`).bind(...Object.values(row), now, id, me).run()
+  // prompt 108: an edit that changed something is activity on the property behind the post
+  if (next.property_id && Object.keys(row).some((c) => String(row[c] ?? '') !== String(post[c] ?? ''))) await touchWrite(env, next.property_id, me, now).run()
   if ('image_url' in row && row.image_url !== post.image_url) dropUnused(env, me, [post.image_url], later)
   return json({ ok: true, post: postView(await onePost(env, id, me), me) })
 }
@@ -344,6 +368,11 @@ async function bumpPost(env, request, id, me) {
   const post = await livePost(env, id)
   if (!post) return json({ error: GONE }, 404)
   if (post.member_id !== me) return json({ error: NOT_YOURS }, 403)
+  // prompt 108, round 2: a frozen or sold property is not in the feed, so nothing lifts it
+  if (post.property_id) {
+    const own = await env.DB.prepare('SELECT listing_status FROM properties WHERE id = ? AND member_id = ?').bind(post.property_id, me).first()
+    if (own && own.listing_status !== 'active') return json({ error: 'הנכס לא מוצג בפיד. כדי להקפיץ אותו, יש להחזיר אותו לאקטואלי.', code: 'not_listed' }, 409)
+  }
   const body = await optionalBody(request)
   if (!body) return json({ error: BAD }, 400)
   const fields = {}
@@ -364,6 +393,8 @@ async function bumpPost(env, request, id, me) {
     .bind(now, JSON.stringify(history), newPrice ? price.value : post.price, now, id, me, post.bumped_at ?? post.created_at)
     .run()
   if (done.meta.changes !== 1) return json({ error: 'אפשר להקפיץ פוסט פעם ב-24 שעות.', code: 'too_soon', next_bump_at: now + BUMP_GAP }, 429)
+  // prompt 108: a lift is activity on the property behind the post
+  if (post.property_id) await touchWrite(env, post.property_id, me, now).run()
   return json({ ok: true, post: postView(await onePost(env, id, me), me), next_bump_at: now + BUMP_GAP })
 }
 
@@ -390,6 +421,23 @@ export async function priceLifts(env, propertyId, me, price, now) {
       }
     })
 }
+/**
+ * Prompt 108: "הנכס עדיין אקטואלי", and a property that comes back to 'active'. Its posts that are up go to the top
+ * of the feed. Like a new price, it is not held by the 24 hours of a lift by hand. One write for each post.
+ */
+export async function activeLifts(env, propertyId, me, now) {
+  const posts = (await env.DB.prepare('SELECT id, bump_history_json FROM community_posts WHERE property_id = ? AND member_id = ? AND deleted_at IS NULL').bind(propertyId, me).all()).results
+  return posts.map((p) => ({
+    id: p.id,
+    write: env.DB.prepare('UPDATE community_posts SET bumped_at = ?, bump_history_json = ?, updated_at = ? WHERE id = ? AND member_id = ? AND deleted_at IS NULL')
+      .bind(now, JSON.stringify([...arr(p.bump_history_json), { at: now, status: BUMP_STATUS[0] }].slice(-HISTORY_MAX)), now, p.id, me),
+  }))
+}
+/** the posts of a property of mine that are up, as they go back to me */
+export async function postsOfProperty(env, propertyId, me) {
+  const rows = (await env.DB.prepare(`${POST_SELECT} WHERE p.property_id = ? AND p.member_id = ? AND p.deleted_at IS NULL`).bind(me, propertyId, me).all()).results
+  return rows.map((r) => postView(r, me))
+}
 /** a post of mine as it goes back to me, or null when it is no longer up */
 export async function postAfter(env, id, me) {
   const row = await onePost(env, id, me)
@@ -409,7 +457,7 @@ async function deletePost(env, id, s, later) {
 
 // ---------------------------------------------------------------- likes and comments
 async function toggleLike(env, id, me, tools) {
-  if (!(await livePost(env, id))) return json({ error: GONE }, 404)
+  if (!(await seenPost(env, id, me))) return json({ error: GONE }, 404)
   if (!(await tools.allowed(env, `c-like:${me}`, 300, HOUR))) return json({ error: BUSY }, 429)
   const put = await env.DB.prepare('INSERT OR IGNORE INTO community_likes (post_id, member_id, created_at) VALUES (?, ?, ?)').bind(id, me, Date.now()).run()
   const liked = put.meta.changes === 1
@@ -422,13 +470,13 @@ const commentView = (row, me) => ({ id: row.id, post_id: row.post_id, author: au
 const COMMENT_SELECT = `SELECT c.*, ${AUTHOR} FROM community_comments c ${JOIN_AUTHOR('c.member_id')}`
 
 async function listComments(env, id, me) {
-  if (!(await livePost(env, id))) return json({ error: GONE }, 404)
+  if (!(await seenPost(env, id, me))) return json({ error: GONE }, 404)
   const rows = (await env.DB.prepare(`${COMMENT_SELECT} WHERE c.post_id = ? AND c.deleted_at IS NULL ORDER BY c.created_at, c.rowid LIMIT 500`).bind(id).all()).results
   return json({ ok: true, comments: rows.map((r) => commentView(r, me)) })
 }
 
 async function addComment(env, request, id, me, tools) {
-  const post = await livePost(env, id)
+  const post = await seenPost(env, id, me)
   if (!post) return json({ error: GONE }, 404)
   const body = await bodyOf(request)
   if (!body) return json({ error: BAD }, 400)

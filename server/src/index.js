@@ -5,6 +5,7 @@ import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin, inviteFriend, referralInfo, unsubscribe } from './waitlist.js'
 import { community } from './community.js'
 import { publicShare, sharePage } from './shares.js'
+import { staleSweep } from './listing.js'
 import { dropDevice, pushApi } from './push.js'
 import { media, mediaPhoto } from './media.js'
 import { readBrokerCities } from './cities.js'
@@ -574,6 +575,13 @@ async function admin(env, request, origin, path, s) {
 
 // ---------------------------------------------------------------- the door
 export default {
+  // prompt 108: once a day (wrangler.toml, 07:00 UTC): reminders for properties that went quiet, and the ones nobody
+  // answered for go down from the feed. Safe to run twice.
+  async scheduled(event, env, ctx) {
+    const run = staleSweep(env).catch((e) => console.log(`listing: daily run failed err=${e?.name ?? 'Error'}`))
+    if (ctx?.waitUntil) ctx.waitUntil(run)
+    else await run
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname.replace(/\/+$/, '') || '/'

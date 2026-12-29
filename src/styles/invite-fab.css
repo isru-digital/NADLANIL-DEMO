@@ -417,3 +417,14 @@ html[data-mode='night'] .isheet-mark {
     content: none;
   }
 }
+
+/* prompt 108, round 2: room at the end of the feed and of the CRM, as tall as the floating button and its gap, so
+   the last post's "שיתוף לקונה" and the last card's buttons can be scrolled above it */
+@media (max-width: 767px) {
+  body.has-ifab-pad #root::after {
+    content: '';
+    display: block;
+    height: 76px;
+    flex: none;
+  }
+}

@@ -56,6 +56,8 @@ import '../styles/live.css'
 import '../styles/yad2-badge.css'
 import BrokerProfile from './BrokerProfile'
 import { SendPostButton } from '../crm/SendToBuyer'
+import { OffFeedNote, PostStale, soldWord, useListing } from '../crm/Listing'
+import { BadgeCheck, Snowflake } from 'lucide-react'
 
 /**
  * One community post, Facebook-style. The same component renders the feed and the
@@ -71,7 +73,7 @@ export default function CommunityCard({
   /** shown when this post fits something of mine (a saved search or a property) */
   match?: string
 }) {
-  const { liked, react, interested, toggleInterested, toast, addComment, readComments, removeComment, removeItem } = useStore()
+  const { liked, react, interested, toggleInterested, toast, addComment, readComments, removeComment, removeItem, crm } = useStore()
   // prompt 83, a real broker: the comments are read from the server when they are opened, and the chat is the real one
   const [cState, setCState] = useState<'' | 'loading' | 'ready'>('')
   const [cError, setCError] = useState('')
@@ -170,9 +172,21 @@ export default function CommunityCard({
       toast('לא הצלחנו להעתיק את הקישור')
     }
   }
+  // prompt 108: the status of my own property, from the menu of its post (the card of my CRM it came from)
+  const myCard = !preview && item.authorId === CURRENT_BROKER_ID && item.property && item.sourceId ? crm.find((c) => c.id === item.sourceId && c.kind === 'property') : undefined
+  const listing = useListing(myCard)
+  // round 2: my post of a frozen or sold property is not shared with a buyer
+  const offFeed = !!(item.listing ?? myCard?.listing)
+  const listingItems = myCard
+    ? [
+        { Icon: Snowflake, label: 'להקפיא את הנכס', run: () => void listing.set('frozen') },
+        { Icon: BadgeCheck, label: `סימון כ${soldWord(myCard)}`, run: () => void listing.set('sold') },
+      ]
+    : []
   const menuItems: { Icon: typeof Bookmark; label: string; run: () => void; danger?: boolean }[] = live
     ? [
         ...(item.property ? [{ Icon: Link2, label: 'העתקת קישור', run: () => void copyLink() }] : []),
+        ...listingItems,
         ...(mine
           ? [
               {
@@ -190,6 +204,7 @@ export default function CommunityCard({
         { Icon: Bookmark, label: 'שמירת הפוסט', run: () => toast('הפוסט נשמר אצלך') },
         { Icon: Link2, label: 'העתקת קישור', run: () => toast('הקישור הועתק') },
         { Icon: Flag, label: 'דיווח למנהלי הקהילה', run: () => toast('הדיווח התקבל, תודה') },
+        ...listingItems,
       ]
 
   const mineReaction = myReaction ? reactionById(myReaction) : null
@@ -247,7 +262,7 @@ export default function CommunityCard({
         </button>
       )}
       {/* prompt 90: on every property post, mine or another broker's. Nothing is sent from here: it opens a window */}
-      {item.property && (
+      {item.property && !offFeed && (
         <button type="button" className="btn btn-sm btn-ghost ci-buyer-share" onClick={() => setBuyerShare(true)} aria-haspopup="dialog" data-act="buyer-share">
           <WhatsAppIcon />
           שיתוף לקונה
@@ -380,6 +395,10 @@ export default function CommunityCard({
           </div>
         )}
       </header>
+
+      {/* prompt 108: my own property that went quiet: when it goes down, and the one press that keeps it up */}
+      {mine && !preview && item.property && <PostStale sourceId={item.sourceId} until={item.staleRemoveAt} />}
+      {mine && !preview && item.property && offFeed && <OffFeedNote />}
 
       {match && (
         <div className="ci-match" role="status">
@@ -613,7 +632,7 @@ export default function CommunityCard({
           {/* ---------------------------------------------------- action bar */}
           {/* prompt 79: from the right: "וואטסאפ" (only on a property of mine), "תגובה", and "אהבתי" at the far left */}
           <div className="fb-actions">
-            {item.property && mine && <SendPostButton post={item} />}
+            {item.property && mine && !offFeed && <SendPostButton post={item} />}
             <button className="fb-action" onClick={openComments}>
               <MessageCircle />
               תגובה

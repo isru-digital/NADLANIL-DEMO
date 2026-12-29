@@ -5,7 +5,7 @@ import '../styles/crm-edit.css'
  * Prompt 54: the small window that asks before something is lost. The safe answer is the big filled button; the other
  * one is quiet. A press outside, the X and Escape are all the safe answer.
  */
-export function Confirm({ open, title, text, note, safe, go, danger = false, onSafe, onGo, kind }: { open: boolean; title: string; text?: string; note?: string; safe: string; go: string; danger?: boolean; onSafe: () => void; onGo: () => void; kind: 'delete' | 'leave' }) {
+export function Confirm({ open, title, text, note, safe, go, danger = false, onSafe, onGo, kind }: { open: boolean; title: string; text?: string; note?: string; safe: string; go: string; danger?: boolean; onSafe: () => void; onGo: () => void; kind: 'delete' | 'leave' | 'listing-back' }) {
   return (
     <Modal open={open} onClose={onSafe} title={title} subtitle={text}>
       <div className="modal-body cf" data-confirm={kind}>

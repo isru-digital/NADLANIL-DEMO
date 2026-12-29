@@ -57,6 +57,16 @@ export function propertyBody(it: CrmItem): Body {
   }
 }
 
+/** prompt 108: is the property still for sale, as the server says it (never sent back: it has a request of its own) */
+export function listingOfRow(r: Record<string, unknown>): Pick<CrmItem, 'listing' | 'staleRemoveAt' | 'autoRemovedAt'> {
+  const listing = r.listing_status === 'frozen' || r.listing_status === 'sold' ? r.listing_status : undefined
+  return {
+    listing,
+    staleRemoveAt: !listing && typeof r.stale_remove_at === 'number' ? r.stale_remove_at : undefined,
+    autoRemovedAt: listing === 'frozen' && typeof r.auto_removed_at === 'number' ? r.auto_removed_at : undefined,
+  }
+}
+
 export function propertyFrom(r: Row, id: string, was?: CrmItem): CrmItem {
   const city = s(r.city_name)
   const hood = s(r.neighborhood_name)
@@ -101,6 +111,7 @@ export function propertyFrom(r: Row, id: string, was?: CrmItem): CrmItem {
     updated: days === 0 ? 'עודכן היום' : days === 1 ? 'עודכן אתמול' : `עודכן לפני ${days} ימים`,
     image: images[0],
     images: images.length ? images : undefined,
+    ...listingOfRow(r),
   }
 }
 

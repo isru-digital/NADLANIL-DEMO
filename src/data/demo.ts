@@ -83,6 +83,12 @@ export type CrmItem = {
   /** prompt 92: PRIVATE. The ad on Yad2 this property was pasted from: the broker's own CRM only, never a post, a
       public page or a link for a buyer */
   sourceUrl?: string
+  /** prompt 108: is it still for sale. Absent: yes ("אקטואלי"). Frozen or sold, its post is not in the feed */
+  listing?: 'frozen' | 'sold'
+  /** prompt 108: a reminder is waiting (30 quiet days): the moment the property goes down from the feed by itself */
+  staleRemoveAt?: number
+  /** prompt 108: it was frozen by the daily run, and when */
+  autoRemovedAt?: number
   /** prompt 92: PRIVATE. The seller's phone the broker chose to keep from the pasted ad: the broker's own CRM only */
   sellerPhone?: string
   /** prompt 35: the client (seller or landlord) this property was opened with; only the broker's own CRM reads it */
@@ -711,6 +717,10 @@ export type CommunityItem = {
   sourceId?: string
   /** prompt 107: the property behind the post was brought from an ad on Yad2 (a yes only: the link itself is private) */
   fromYad2?: boolean
+  /** prompt 108: my own post of a property that is frozen or sold: kept, and not shown in the feed */
+  listing?: 'frozen' | 'sold'
+  /** prompt 108: my own post: the moment it goes down from the feed if nothing is done */
+  staleRemoveAt?: number
   fresh?: boolean
   /**
    * When it was published, in milliseconds (22.11.2026, with the order of the feed). The demo's posts tell their age

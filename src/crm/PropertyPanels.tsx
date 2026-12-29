@@ -23,6 +23,7 @@ import SendToBuyer from './SendToBuyer'
 import { fromCard } from './sendProperty'
 import type { SendProp } from './sendProperty'
 import { SourceMark } from './Yad2Import'
+import { ListingBlock, ListingTag, OffFeedNote } from './Listing'
 import { readAdLink } from '../green/yad2'
 import '../styles/property-panel.css'
 
@@ -154,7 +155,11 @@ function Details({ item, onPrice, onEdit, onPublish, onSend }: { item: CrmItem; 
             {place}
           </p>
           <div className="pd-marks">
-            {topic ? (
+            {topic && item.listing ? (
+              <span className="pd-status" data-status="off-feed">
+                לא מוצג בפיד
+              </span>
+            ) : topic ? (
               <span className="pd-status is-on" data-status="published">
                 <Check aria-hidden />
                 {post ? `פורסם בקהילה, בפיד ${agoWords(feedAt(post))}` : 'פורסם בקהילה'}
@@ -166,8 +171,11 @@ function Details({ item, onPrice, onEdit, onPublish, onSend }: { item: CrmItem; 
             )}
             {post?.property?.showPrice === false && <span className="pd-status">המחיר מוסתר בפוסט</span>}
             <SourceMark item={item} />
+            <ListingTag item={item} />
           </div>
         </div>
+        {/* prompt 108: the status of the property, and the reminder when one is waiting */}
+        <ListingBlock item={item} inFeed={!!topic} />
 
         <div className="pd-price">
           <div>
@@ -176,7 +184,7 @@ function Details({ item, onPrice, onEdit, onPublish, onSend }: { item: CrmItem; 
               {item.price > 0 ? propPriceShort(item) : 'לא נקבע מחיר'}
             </strong>
           </div>
-          <PriceButton item={item} onOpen={onPrice} />
+          {!item.listing && <PriceButton item={item} onOpen={onPrice} />}
         </div>
 
         {facts.length > 0 && (
@@ -247,7 +255,7 @@ function Details({ item, onPrice, onEdit, onPublish, onSend }: { item: CrmItem; 
           <Camera aria-hidden />
           <span role="status">{busy ? BUSY_WORDS : photos.length ? 'הוספת תמונות' : 'תמונות'}</span>
         </label>
-        {topic ? (
+        {item.listing ? null : topic ? (
           <Link className="pd-act" to={`/app/community?topic=${topic}${post ? `&item=${post.id}` : ''}`} data-act="pd-view">
             <Handshake aria-hidden />
             צפייה בקהילה
@@ -258,10 +266,14 @@ function Details({ item, onPrice, onEdit, onPublish, onSend }: { item: CrmItem; 
             פרסום בקהילה
           </button>
         )}
-        <button type="button" className="pd-act is-main" onClick={onSend} data-act="pd-send">
-          <WhatsAppIcon />
-          שיתוף לקונה
-        </button>
+        {!item.listing && (
+          <button type="button" className="pd-act is-main" onClick={onSend} data-act="pd-send">
+            <WhatsAppIcon />
+            שיתוף לקונה
+          </button>
+        )}
+        {/* round 2: a frozen or sold property is not shared. One line says why, in place of the buttons */}
+        {item.listing && <OffFeedNote />}
       </div>
     </div>
   )
