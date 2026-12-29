@@ -577,6 +577,13 @@ for (const [tag, vp, mode] of [['390-day', PHONE, 'day'], ['390-night', PHONE, '
     const k = secretOf(clip)
     const addr = await page.evaluate(() => ({ href: location.href, search: location.search, len: history.length, stored: JSON.stringify(localStorage) + JSON.stringify(sessionStorage) + document.cookie, robots: document.querySelector('meta[name="robots"][data-vip]')?.content, ref: document.querySelector('meta[name="referrer"]')?.content }))
     check(T('דף ההזמנה: הטוקן ירד משורת הכתובת ולא נשמר בדפדפן'), !addr.href.includes(k) && addr.search === '' && !addr.stored.includes(k), addr.href)
+    if (full) {
+      const slash = await device(s, { vp, mode })
+      await slash.go(`/kehila/vip/?t=${'Z'.repeat(43)}`, 300)
+      await until(async () => (await slash.state()) === 'bad')
+      check(T('/kehila/vip/ (עם לוכסן בסוף, כמו באתר החי): הדף נטען, בלי כפתור צף, והטוקן יורד מהכתובת'), (await slash.state()) === 'bad' && !(await slash.has('nav.dn')) && !slash.url().includes('t='), slash.url())
+      await slash.done()
+    }
     check(T('דף ההזמנה: noindex ו-Referrer-Policy: no-referrer'), /noindex/.test(addr.robots ?? '') && addr.ref === 'no-referrer', [addr.robots, addr.ref])
     check(T('דף ההזמנה: הטוקן נשלח רק בגוף הבקשה, ולא באף כתובת של בקשה'), !page.asked.slice(1).some((u) => u.includes(k)) && !s.log.some((l) => l.url.includes(k)) && s.log.some((l) => l.path === '/api/vip-invite/lookup' && l.method === 'POST'))
     const hello = await page.words('[data-hello]')
@@ -662,6 +669,16 @@ for (const [tag, vp, mode] of [['390-day', PHONE, 'day'], ['390-night', PHONE, '
     check(T('בלי הטבה: כרטיס עם שם ועיר, ובלי תג ההטבה'), (await y.words('[data-vip-card]')).includes('יואב כהן') && (await y.words('[data-vip-card]')).includes('תל אביב') && !(await y.has('[data-card-badge]')) && !/עדיפות|מתווך מוביל/.test(await y.words('[data-page="vip"]')))
     await wait(1700)
     await y.shot(`${tag}-5b-invite-plain`)
+    {
+      // the address as the live site serves it, with a slash at its end: the whole page, and no switch floats on it
+      const sl = await device(s, { vp, mode })
+      await sl.go(`/kehila/vip/?t=${secretOf((await send(s, yoav.id)).data.link)}`, 300)
+      await until(async () => (await sl.state()) === 'form')
+      await wait(1700)
+      check(T('/kehila/vip/ עם הזמנה תקפה (לוכסן בסוף): הדף המלא, כפתור בהיר/כהה בראש הדף ובלי כפתור צף'), (await sl.state()) === 'form' && new URL(sl.url()).pathname.endsWith('/kehila/vip/') && !sl.url().includes('t=') && (await sl.has('[data-buyer-top] .bsp-mode')) && !(await sl.has('nav.dn')), sl.url())
+      await sl.shot(`${tag}-11-vip-slash`)
+      await sl.done()
+    }
     if (full) {
       await y.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
       const calm = await y.evaluate(() => ['.vip-card', '.vip-card-name', '.vip-form'].map((q) => getComputedStyle(document.querySelector(q)).animationName).concat(getComputedStyle(document.querySelector('.vip-card-shine')).display))
@@ -732,6 +749,13 @@ for (const [tag, vp, mode] of [['390-day', PHONE, 'day'], ['390-night', PHONE, '
     const mails = (t) => t.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/g) ?? []
     for (const where of ['terms', 'privacy']) {
       await e.go(`/${where}`, 600)
+      {
+        // the live site sends /terms to /terms/: the page is the same one, and no switch floats there either
+        await e.go(`/${where}/`, 500)
+        check(T(`/${where}/ (עם לוכסן בסוף, כמו באתר החי): אותו דף, בלי כפתור צף`), new URL(e.url()).pathname.endsWith(`/${where}/`) && (await e.has('.pv-top .bsp-mode')) && !(await e.has('nav.dn')), e.url())
+        if (where === 'terms') await e.shot(`${tag}-11-terms-slash`)
+        await e.go(`/${where}`, 500)
+      }
       const words = await e.words('.pv')
       const html = await e.$eval('.pv', (x) => x.innerHTML)
       check(T(`/${where}: אין "[להשלים", "טיוטה", "nadlanupcontact" או סוגריים מרובעים גלויים`), clean(words) && !/להשלים|טיוטה|nadlanupcontact|data-draft|pv-draft/.test(html), words.match(/.{0,30}(\[|\]|טיוטה).{0,30}/)?.[0])
@@ -747,6 +771,27 @@ for (const [tag, vp, mode] of [['390-day', PHONE, 'day'], ['390-night', PHONE, '
         check(T('/terms 1.2: השותפות עם שמות השותפים'), sec('1.2.').includes("נדלנאפ, שותפות מס' 558652871, ששותפיה הם אופק בקשי כהן ואריאל סיבוני, פיק\"א 13, ראשון לציון"), sec('1.2.'))
         check(T('/terms: הביטויים "או למי שמותר לו לעסוק בתיווך" ו"אם יתבקש" לא מופיעים'), !words.includes('או למי שמותר לו לעסוק בתיווך') && !words.includes('אם יתבקש') && sec('5.2.').includes('בעלי רישיון תקף בלבד') && sec('5.3.').includes('וימסור את מספר רישיון התיווך שלו'), [sec('5.2.'), sec('5.3.')])
         const ltr = await e.$$eval('.pv bdi[data-ltr]', (bs) => bs.map((b) => [b.dir, b.textContent]))
+        // as it is drawn: inside each bdi the first letter stands to the left of the last one (on one line), a path opens with its slash,
+        // and the brackets around it stay outside the bdi
+        const drawn = await e.$$eval('.pv bdi[data-ltr]', (bs) =>
+          bs.map((b) => {
+            const t = b.firstChild
+            const text = b.textContent
+            const at = (i) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return r.getBoundingClientRect() }
+            const first = at(0), last = at(text.length - 1)
+            const prev = b.previousSibling?.textContent ?? '', next = b.nextSibling?.textContent ?? ''
+            return { text, dir: getComputedStyle(b).direction, oneLine: Math.abs(first.top - last.top) < 4, leftToRight: first.left < last.left, brackets: /[()]/.test(text), wrapped: prev.endsWith('(') && next.startsWith(')') }
+          }),
+        )
+        const paths = drawn.filter((d) => !d.text.includes('@') && !d.text.startsWith('http'))
+        check(T('/terms כפי שמצויר: כל נתיב מתחיל בלוכסן, הלוכסן הראשון משמאל, והסוגריים מחוץ ל-bdi'), paths.length === 3 && paths.every((d) => d.text.startsWith('/') && d.dir === 'ltr' && d.wrapped && !d.brackets && (!d.oneLine || d.leftToRight)) && paths.some((d) => d.oneLine) && drawn.every((d) => d.dir === 'ltr' && !d.brackets && (!d.oneLine || d.leftToRight)), drawn)
+        {
+          // section 1.1 alone, for the eye
+          const p11 = await e.evaluateHandle(() => [...document.querySelectorAll('.pv p, .pv li')].find((x) => x.textContent.trim().startsWith('1.1.')))
+          await p11.asElement().evaluate((x) => x.scrollIntoView({ block: 'center' }))
+          await wait(250)
+          await p11.asElement().screenshot({ path: `${out}/${tag}-12-terms-1-1.png` })
+        }
         check(T('/terms: כל נתיב, כתובת אתר ומייל עטופים ב-bdi משמאל לימין'), ltr.every((b) => b[0] === 'ltr') && ['/kehila/early', '/kehila', '/app', 'https://nadlanup.co.il', MAIL].every((v) => ltr.some((b) => b[1] === v)) && !/[\s(]\/[a-z]/.test(await e.$eval('.pv', (x) => [...x.querySelectorAll('p, li, h1, h2, h3')].map((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ')).join(' '))), ltr.slice(0, 8))
         check(T('/terms: כל 23 הסעיפים של התקנון בדף'), (await e.$$eval('.pv h2', (hs) => hs.length)) === 23 && words.includes('23. יצירת קשר') && words.includes('1. כללי'))
         await e.shot(`${tag}-10-terms`)
