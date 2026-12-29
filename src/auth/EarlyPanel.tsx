@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Download, LoaderCircle, MapPin, Megaphone, Phone, Search, Star, Trash2, TriangleAlert, Users, X } from 'lucide-react'
+import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Crown, Download, LoaderCircle, MailX, MapPin, Megaphone, Phone, RotateCw, Search, Send, Star, Trash2, TriangleAlert, Users, X } from 'lucide-react'
 import { call } from './session'
 import { ago } from './LeadsPanel'
 import '../styles/early-admin.css'
@@ -9,6 +9,8 @@ import '../styles/early-admin.css'
  * "הרשמה מוקדמת" in the admin (prompt 78): the brokers who left their details on /kehila/early before the community
  * opens. It reads GET /api/admin/early-signups and writes POST /api/admin/early-signups/:id/status, staff only.
  * Prompt 105: DELETE /api/admin/early-signups/:id removes a sign-up for good, after a window that asks first.
+ * Prompt 110: "הזמנת VIP ל-MVP" on each card: POST /api/admin/early-signups/:id/vip-invite, after a window that shows
+ * who gets it and what the e-mail says. The link comes back once, to copy and pass on by hand.
  * This is the COMMUNITY's list. It has nothing to do with "לידים למשרד" (the office's leads), which is another tab,
  * another table and another address of the server.
  */
@@ -35,9 +37,17 @@ export type Signup = {
   priority_launch_month?: boolean
   /** the friends this broker invited: 'joined' signed up through them, 'invited' was written down and has not yet */
   friends?: { name: string; phone: string; email: string; status: 'joined' | 'invited' }[]
+  /** prompt 110: asked for no more e-mails, so a VIP invitation is a link to copy and no e-mail */
+  marketing_opt_out?: boolean
+  /** the last VIP invitation: when, by whom, and where it stands */
+  vip?: { invited_at: number; sent_by: string; expires_at: number; state: 'open' | 'used' | 'revoked' | 'expired'; send_count: number; sends_today: number } | null
+  /** the broker this sign-up became: through the invitation ('vip'), or one who was in the community already ('other') */
+  member?: { status: 'approved' | 'pending' | 'rejected'; joined_at: number | null; via: 'vip' | 'other' } | null
   created_at: number
   updated_at: number | null
 }
+/** what the server answers to an invitation: the link is here once, and kept nowhere but in this screen's memory */
+type VipSent = { link: string; mailed: boolean; mail: string; signup: Signup }
 const STATUS: { id: Status; label: string }[] = [
   { id: 'new', label: 'חדש' },
   { id: 'verified', label: 'אומת' },
@@ -51,6 +61,12 @@ const LICENSE: Record<License, { label: string; icon: typeof BadgeCheck }> = {
 }
 const TZ = 'Asia/Jerusalem'
 const when = (ms: number) => new Date(ms).toLocaleString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+/** prompt 110, round 2: a date and an hour inside a Hebrew line, each kept left to right so neither jumps to the other end */
+const stamp = (ms: number) => (
+  <>
+    <bdi dir="ltr">{new Date(ms).toLocaleDateString('he-IL', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' })}</bdi> בשעה <bdi dir="ltr">{new Date(ms).toLocaleTimeString('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })}</bdi>
+  </>
+)
 const pretty = (phone: string) => (/^05\d{8}$/.test(phone) ? `${phone.slice(0, 3)}-${phone.slice(3)}` : phone)
 const squash = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase()
 
@@ -193,6 +209,117 @@ function DeleteSignup({ who, busy, error, opener, onCancel, onConfirm }: { who: 
   )
 }
 
+/** the window's own trap of the keyboard: Escape cancels (never while a request is on its way), Tab stays inside */
+function useModal(panel: React.RefObject<HTMLDivElement | null>, first: React.RefObject<HTMLButtonElement | null>, opener: HTMLElement | null, busy: boolean, onCancel: () => void, mark: string) {
+  const live = useRef({ busy, onCancel })
+  live.current = { busy, onCancel }
+  useEffect(() => {
+    const back = opener ?? (document.activeElement as HTMLElement | null)
+    const scroll = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    first.current?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        if (!live.current.busy) live.current.onCancel()
+      }
+      if (e.key !== 'Tab') return
+      const stops = [...(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])]
+      if (!stops.length) return e.preventDefault()
+      const a = stops[0]
+      const z = stops[stops.length - 1]
+      if (e.shiftKey && (document.activeElement === a || !panel.current?.contains(document.activeElement))) {
+        e.preventDefault()
+        z.focus()
+      } else if (!e.shiftKey && (document.activeElement === z || !panel.current?.contains(document.activeElement))) {
+        e.preventDefault()
+        a.focus()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('keydown', key)
+      document.body.style.overflow = scroll
+      window.setTimeout(() => back?.isConnected && !document.querySelector(mark) && back.focus(), 0)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
+/**
+ * Prompt 110: "הזמנת VIP ל-MVP". Nothing is sent before this window is answered: who gets it, whether the benefit of
+ * three friends goes along, and what the e-mail says. For a broker who asked for no more e-mails it says so, and the
+ * button only makes a link to copy.
+ */
+function VipConfirm({ who, busy, error, opener, onCancel, onConfirm }: { who: Signup; busy: boolean; error: string; opener: HTMLElement | null; onCancel: () => void; onConfirm: () => void }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  useModal(panel, cancel, opener, busy, onCancel, '[data-vip-confirm]')
+  const first = who.full_name.trim().split(/\s+/)[0]
+  const again = !!who.vip
+  const quiet = !!who.marketing_opt_out
+  return createPortal(
+    <div className="es-del-back" data-vip-confirm={who.id} data-busy={busy ? 'yes' : undefined} onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}>
+      <div ref={panel} className="es-del es-vipw" role="dialog" aria-modal="true" aria-labelledby="es-vip-title" aria-busy={busy || undefined}>
+        <span className="es-vip-mark" aria-hidden>
+          <Crown />
+        </span>
+        <h3 id="es-vip-title">{again ? 'שליחה חוזרת של הזמנת VIP' : 'הזמנת VIP ל-MVP'}</h3>
+        <dl className="es-vip-who" data-who>
+          <div>
+            <dt>שם</dt>
+            <dd data-vip-name>{who.full_name}</dd>
+          </div>
+          <div>
+            <dt>מייל</dt>
+            <dd dir="ltr" data-vip-email>
+              {who.email}
+            </dd>
+          </div>
+          <div>
+            <dt>הטבת 3 חברים</dt>
+            <dd data-vip-benefit={who.priority_launch_month ? 'yes' : 'no'}>{who.priority_launch_month ? 'זכאי: עדיפות חודש 1' : 'לא זכאי'}</dd>
+          </div>
+        </dl>
+        {quiet ? (
+          <p className="es-vip-quiet" data-vip-optout>
+            <MailX aria-hidden /> הנרשם ביקש לא לקבל מיילים, ולכן לא יישלח מייל. ייווצר קישור אישי להעתקה, לשליחה ידנית.
+          </p>
+        ) : (
+          <div className="es-vip-mail" data-mail-preview>
+            <p className="es-vip-cap">המייל שיישלח</p>
+            <p className="es-vip-subject">{first}, נבחרת לכניסה ראשונה לקהילה 🎉</p>
+            <ul>
+              <li>שיתוף נכסים בין מתווכים</li>
+              <li>התאמת נכסים לקונים</li>
+              <li>CRM אישי לנכסים וללקוחות שלך</li>
+            </ul>
+            {who.priority_launch_month && <p className="es-vip-plus">ושורת ההטבה: סמל "מתווך מוביל" ועדיפות חשיפה בחודש הראשון.</p>}
+            <span className="es-vip-cta">לכניסה האישית שלי</span>
+            <p className="es-vip-small">הקישור אישי ותקף ל-14 יום.</p>
+          </div>
+        )}
+        {again && <p className="es-vip-note">הזמנה חדשה מבטלת את הקישור הקודם.</p>}
+        {error && (
+          <p className="es-del-fail" role="alert" data-fail>
+            <X aria-hidden /> {error}
+          </p>
+        )}
+        <div className="es-del-acts">
+          <button ref={cancel} type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy} data-act="cancel-vip">
+            ביטול
+          </button>
+          <button type="button" className="es-vip-yes" onClick={onConfirm} disabled={busy} data-act="confirm-vip">
+            {busy ? <LoaderCircle className="au-spin" aria-hidden /> : <Send aria-hidden />}
+            {busy ? 'שולח...' : quiet ? 'יצירת קישור' : 'שליחת ההזמנה'}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => void }) {
   const [list, setList] = useState<Signup[] | null>(null)
   const [error, setError] = useState('')
@@ -210,6 +337,12 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
   const [deleting, setDeleting] = useState(false)
   const [delError, setDelError] = useState('')
   const [flash, setFlash] = useState('')
+  const [flashKind, setFlashKind] = useState<'deleted' | 'vip'>('deleted')
+  // prompt 110: the sign-up being invited, the request on its way, what went wrong, and the links made in this visit
+  const [guest, setGuest] = useState<Signup | null>(null)
+  const [inviting, setInviting] = useState(false)
+  const [vipError, setVipError] = useState('')
+  const [links, setLinks] = useState<Record<string, string>>({})
   const flashTimer = useRef(0)
   const opener = useRef<HTMLElement | null>(null)
 
@@ -251,9 +384,43 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
     setDeleting(false)
     setDoomed(null)
     setDrafts(({ [doomed.id]: _gone, ...rest }) => rest)
+    setFlashKind('deleted')
     setFlash('הנרשם נמחק')
     window.clearTimeout(flashTimer.current)
     flashTimer.current = window.setTimeout(() => setFlash(''), 4000)
+  }
+
+  const askVip = (s: Signup, from: HTMLElement) => {
+    opener.current = from
+    setVipError('')
+    setGuest(s)
+  }
+  /** the server makes the invitation and sends it; then the whole list is read again, numbers and chips with it */
+  const invite = async () => {
+    if (!guest || inviting) return
+    setInviting(true)
+    setVipError('')
+    const r = await call<VipSent>(`/api/admin/early-signups/${guest.id}/vip-invite`, { method: 'POST', body: {} })
+    if (!r.ok) {
+      setInviting(false)
+      // already a member: the card itself says so once the list is read again
+      if (r.data.code === 'member') await load()
+      return setVipError(r.data.error ?? 'לא הצלחנו לשלוח. ההזמנה לא נשלחה, אפשר לנסות שוב.')
+    }
+    setLinks((all) => ({ ...all, [guest.id]: r.data.link }))
+    await load()
+    setInviting(false)
+    setGuest(null)
+    setFlashKind('vip')
+    setFlash(r.data.mailed ? 'ההזמנה נשלחה' : r.data.mail === 'opt_out' ? 'הקישור מוכן להעתקה' : 'ההזמנה נוצרה, אבל המייל לא נשלח. אפשר להעתיק את הקישור.')
+    window.clearTimeout(flashTimer.current)
+    flashTimer.current = window.setTimeout(() => setFlash(''), 4500)
+  }
+  const copyLink = async (s: Signup) => {
+    const ok = await copyText(links[s.id] ?? '')
+    window.clearTimeout(timer.current)
+    setCopied(ok ? `link-${s.id}` : `nolink-${s.id}`)
+    timer.current = window.setTimeout(() => setCopied(''), 2200)
   }
 
   /** one address for both: a new status, and a note (the server keeps the note when none is sent) */
@@ -468,6 +635,56 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
                       <span aria-live="polite">{copied === s.id ? 'הועתק' : copied === `no-${s.id}` ? 'לא הועתק' : 'העתקת טלפון'}</span>
                     </button>
                   </div>
+                  {/* prompt 110: the VIP invitation, in a row of its own, far from "מחיקה" at the foot of the card */}
+                  <div className="es-vip" data-vip={s.member ? (s.member.via === 'other' ? 'member' : s.member.status === 'approved' ? 'joined' : 'pending') : s.vip ? 'invited' : 'none'}>
+                    {s.member ? (
+                      s.member.via === 'other' ? (
+                        <span className="es-vip-tag is-in" data-vip-tag="member">
+                          <BadgeCheck aria-hidden /> כבר חבר
+                        </span>
+                      ) : s.member.status === 'approved' ? (
+                        <span className="es-vip-tag is-in" data-vip-tag="joined">
+                          <BadgeCheck aria-hidden />
+                          <span>הצטרף ל-MVP ב-{s.member.joined_at ? stamp(s.member.joined_at) : ''}</span>
+                        </span>
+                      ) : (
+                        <span className="es-vip-tag is-wait" data-vip-tag="pending">
+                          <Clock3 aria-hidden /> ממתין לאישור רישיון
+                        </span>
+                      )
+                    ) : s.vip ? (
+                      <>
+                        <span className="es-vip-tag" data-vip-tag="invited">
+                          <Crown aria-hidden />
+                          <span>
+                            הוזמן ל-MVP ב-{stamp(s.vip.invited_at)}
+                            {s.vip.state === 'expired' && <em> · הקישור פג</em>}
+                          </span>
+                        </span>
+                        <div className="es-vip-acts">
+                          {links[s.id] && (
+                            <button type="button" className="es-vip-copy" onClick={() => copyLink(s)} data-act="copy-vip-link" data-copied={copied === `link-${s.id}` ? 'yes' : undefined}>
+                              {copied === `link-${s.id}` ? <Check aria-hidden /> : <Copy aria-hidden />}
+                              <span aria-live="polite">{copied === `link-${s.id}` ? 'הקישור הועתק' : copied === `nolink-${s.id}` ? 'לא הועתק' : 'העתקת קישור לוואטסאפ'}</span>
+                            </button>
+                          )}
+                          <button type="button" className="es-vip-again" onClick={(e) => askVip(s, e.currentTarget)} aria-haspopup="dialog" data-act="vip-resend">
+                            <RotateCw aria-hidden /> {s.marketing_opt_out ? 'קישור חדש' : 'שליחה חוזרת'}
+                          </button>
+                        </div>
+                        {!links[s.id] && <p className="es-vip-hint">הקישור מוצג רק מיד אחרי שליחה. לקישור חדש שולחים שוב.</p>}
+                      </>
+                    ) : (
+                      <button type="button" className="es-vip-btn" onClick={(e) => askVip(s, e.currentTarget)} aria-haspopup="dialog" data-act="vip-invite">
+                        <Crown aria-hidden /> {s.marketing_opt_out ? 'קישור VIP להעתקה' : 'הזמנת VIP ל-MVP'}
+                      </button>
+                    )}
+                    {s.marketing_opt_out && !s.member && (
+                      <p className="es-vip-hint" data-vip-optout-note>
+                        <MailX aria-hidden /> הסיר את עצמו מדיוור: לא נשלח מייל, רק קישור להעתקה.
+                      </p>
+                    )}
+                  </div>
                   <div className="es-status" role="group" aria-label={`הסטטוס של ${s.full_name}`}>
                     {STATUS.map((x) => (
                       <button key={x.id} type="button" aria-pressed={s.status === x.id} data-v={x.id} disabled={busy === s.id} onClick={() => s.status !== x.id && save(s, x.id)}>
@@ -498,9 +715,10 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
         </>
       )}
       {doomed && <DeleteSignup who={doomed} busy={deleting} error={delError} opener={opener.current} onCancel={() => setDoomed(null)} onConfirm={remove} />}
+      {guest && <VipConfirm who={guest} busy={inviting} error={vipError} opener={opener.current} onCancel={() => setGuest(null)} onConfirm={invite} />}
       {flash &&
         createPortal(
-          <p className="es-toast" role="status" data-toast="deleted">
+          <p className="es-toast" role="status" data-toast={flashKind}>
             <Check aria-hidden /> {flash}
           </p>,
           document.body,

@@ -4,7 +4,7 @@ import { dayNight, useDayNight } from '../config/dayNight'
 import '../styles/buyer-share.css'
 
 /** light or dark, one tap: in the page's top line, where it covers nothing (prompt 91; on both buyer pages since prompt 108, round 4) */
-function ModeButton() {
+export function ModeButton() {
   const { mode } = useDayNight()
   const night = mode === 'night'
   return (

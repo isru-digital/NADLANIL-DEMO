@@ -571,3 +571,30 @@ body:has(.ke) .dn {
   position: absolute;
   inset: -5px;
 }
+
+/* ---------------------------------------------------------------- /terms (prompt 110): the same plain page as /privacy */
+.pv h3 {
+  margin: 20px 0 4px;
+  font-size: 1.04rem;
+  color: var(--text);
+}
+.pv p,
+.pv li {
+  overflow-wrap: anywhere;
+}
+.pv strong {
+  color: var(--text);
+}
+/* round 2: the logo and the small day and night button, in one line at the top */
+.pv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pv p > a:not(.pv-back) {
+  color: var(--gold-soft);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

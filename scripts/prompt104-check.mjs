@@ -221,7 +221,7 @@ parts.server = async () => {
   const fresh = new DatabaseSync(':memory:')
   fresh.exec(readFileSync('server/schema.sql', 'utf8'))
   const cols = (db, t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name).sort().join()
-  check('מיגרציה: מביאה בדיוק לעמודות ולטבלה של schema.sql', cols(old, 'community_waitlist') === cols(fresh, 'community_waitlist') && cols(old, 'community_waitlist_invites') === cols(fresh, 'community_waitlist_invites') && ['friend_name', 'friend_phone_normalized', 'friend_email_normalized'].every((c) => cols(old, 'community_waitlist_invites').split(',').includes(c)) && /CREATE INDEX IF NOT EXISTS \w+ ON community_waitlist_invites \(friend_email_normalized/.test(sql), [cols(old, 'community_waitlist'), cols(fresh, 'community_waitlist')])
+  check('מיגרציה: מביאה בדיוק לעמודות ולטבלה של schema.sql', [...cols(old, 'community_waitlist').split(','), 'member_id', 'onboarded_at'].sort().join() === cols(fresh, 'community_waitlist') && cols(old, 'community_waitlist_invites') === cols(fresh, 'community_waitlist_invites') && ['friend_name', 'friend_phone_normalized', 'friend_email_normalized'].every((c) => cols(old, 'community_waitlist_invites').split(',').includes(c)) && /CREATE INDEX IF NOT EXISTS \w+ ON community_waitlist_invites \(friend_email_normalized/.test(sql), [cols(old, 'community_waitlist'), cols(fresh, 'community_waitlist')])
   check('מיגרציה: לא נוגעת בלידים של המשרד ולא בחברי הקהילה', !/\bleads\b|\bmembers\b/.test(sql.replace(/--.*$/gm, '')))
 
   // --- a sign-up

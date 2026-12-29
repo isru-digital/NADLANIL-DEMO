@@ -53,6 +53,10 @@ import EarlySignup, { EARLY_PATH } from './community/EarlySignup'
 import Welcome from './community/Welcome'
 import { WELCOME_PATH } from './config/welcomeVideo'
 import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
+import VipInvite from './community/VipInvite'
+import { VIP_PATH } from './config/vip'
+import { TERMS_PATH } from './config/terms'
 import Admin from './auth/Admin'
 import { AppGuard, DemoStart, Enter, Login } from './auth/Access'
 import { demo } from './auth/session'
@@ -250,6 +254,9 @@ start(NADLANUP_TEASER_MODE ? <Teaser /> : <HomeGreen />, {
       <Route path={EARLY_PATH} element={<EarlySignup />} />
       <Route path={WELCOME_PATH} element={<Welcome />} />
       <Route path="/privacy" element={<Privacy />} />
+      {/* prompt 110: the terms, and the page a VIP invitation opens. Both stay open while the teaser is up */}
+      <Route path={TERMS_PATH} element={<Terms />} />
+      <Route path={VIP_PATH} element={<VipInvite />} />
       <Route path="/kehila/login" element={<Login />} />
       <Route path="/kehila/enter" element={<Enter />} />
       <Route path="/kehila/admin" element={<Admin />} />

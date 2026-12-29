@@ -12,6 +12,7 @@
 import { readBrokerCities } from './cities.js'
 import { PUBLIC_SITE, REFERRAL_GOAL, earlyWelcomeMail, firstName, referralProgressMail } from './referralMail.js'
 import { donePage } from './templates.js'
+import { vipFacts } from './vip.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -54,7 +55,7 @@ const listOf = (text) => {
   }
 }
 /** what staff read. The secret of "להסרה מעדכונים" is nobody's to read */
-const view = ({ unsubscribe_token, ...row }) => ({ ...row, cities: listOf(row.cities_json), consent_privacy: !!row.consent_privacy, referral_count: row.referral_count ?? 0, priority_launch_month: !!row.priority_launch_month, marketing_opt_out: !!row.marketing_opt_out })
+export const view = ({ unsubscribe_token, ...row }) => ({ ...row, cities: listOf(row.cities_json), consent_privacy: !!row.consent_privacy, referral_count: row.referral_count ?? 0, priority_launch_month: !!row.priority_launch_month, marketing_opt_out: !!row.marketing_opt_out })
 
 // ---------------------------------------------------------------- prompt 104: inviting colleagues
 const DAY = 24 * HOUR
@@ -64,7 +65,7 @@ const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.t
 const ipOf = (request) => request.headers.get('cf-connecting-ip') ?? 'local'
 
 /** A row from before the migration's own fill, or one that somehow has no code: it gets its code and token now. */
-async function withCodes(env, row) {
+export async function withCodes(env, row) {
   if (!row || (row.referral_code && row.unsubscribe_token)) return row
   await env.DB.prepare('UPDATE community_waitlist SET referral_code = COALESCE(referral_code, ?), unsubscribe_token = COALESCE(unsubscribe_token, ?) WHERE id = ?').bind(hex(5), hex(16), row.id).run()
   return env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(row.id).first()
@@ -266,7 +267,9 @@ export async function earlySignupsAdmin(env, request, path, staff) {
       ...rows.filter((f) => row.referral_code && f.referred_by_code === row.referral_code).map((f) => ({ name: f.full_name, phone: f.phone, email: f.email, status: 'joined' })),
       ...open.filter((i) => i.inviter_waitlist_id === row.id).map((i) => ({ name: i.friend_name, phone: i.friend_phone_normalized, email: i.friend_email_normalized, status: 'invited' })),
     ]
-    return json({ signups: rows.map((row) => ({ ...view(row), friends: friends(row) })) })
+    // prompt 110: the VIP invitation of each sign-up, and the broker it became
+    const facts = await vipFacts(env)
+    return json({ signups: rows.map((row) => ({ ...view(row), friends: friends(row), ...facts(row) })) })
   }
   const one = path.match(/^\/api\/admin\/early-signups\/([a-f0-9]{16})\/status$/)
   if (one && request.method === 'POST') {
@@ -277,7 +280,8 @@ export async function earlySignupsAdmin(env, request, path, staff) {
     const notes = b?.notes === undefined ? null : String(b.notes ?? '').replace(/\r\n?/g, '\n').trim().slice(0, 1000)
     const done = await env.DB.prepare('UPDATE community_waitlist SET status = ?, notes = COALESCE(?, notes), updated_by = ?, updated_at = ? WHERE id = ?').bind(status, notes, staff.name, Date.now(), one[1]).run()
     if (done.meta.changes !== 1) return json({ error: 'הנרשם לא נמצא.' }, 404)
-    return json({ ok: true, signup: view(await env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(one[1]).first()) })
+    const now = await env.DB.prepare('SELECT * FROM community_waitlist WHERE id = ?').bind(one[1]).first()
+    return json({ ok: true, signup: { ...view(now), ...(await vipFacts(env))(now) } })
   }
   // prompt 105: a sign-up is deleted for good, staff only. Only this list and its invitations are touched: never
   // `members`, never the office's `leads`. Everything goes in ONE batch (a transaction on D1), so nothing is left
@@ -296,6 +300,8 @@ export async function earlySignupsAdmin(env, request, path, staff) {
     if (!row) return json({ error: 'הנרשם לא נמצא.' }, 404)
     const inviter = row.referred_by_code ? await byCode(env, row.referred_by_code) : null
     const steps = [
+      // prompt 110: the VIP invitations of this sign-up go with it, so no link of theirs is left to open
+      env.DB.prepare('DELETE FROM community_vip_invites WHERE waitlist_id = ?').bind(id),
       env.DB.prepare('DELETE FROM community_waitlist_invites WHERE inviter_waitlist_id = ?').bind(id),
       env.DB.prepare('UPDATE community_waitlist_invites SET converted_waitlist_id = NULL WHERE converted_waitlist_id = ?').bind(id),
     ]

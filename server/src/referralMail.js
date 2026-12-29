@@ -184,3 +184,55 @@ export function referralProgressMail({ row, count }) {
   const text = [`${name}, ${line}.`, '', `הזמנת חבר בוואטסאפ: ${whatsappShare(l.ref)}`, `הקישור האישי שלך: ${l.ref}`, '', `להסרה מעדכונים: ${l.unsubscribe}`].join('\n')
   return { subject, html, text, headers: head(l.unsubscribe) }
 }
+
+// ---------------------------------------------------------------- prompt 110: the VIP invitation to the MVP
+/** how long the link of a VIP invitation lives */
+export const VIP_DAYS = 14
+/** what waits inside, in three short lines */
+const VIP_INSIDE = ['שיתוף נכסים בין מתווכים', 'התאמת נכסים לקונים', 'CRM אישי לנכסים וללקוחות שלך']
+const VIP_BENEFIT = `ההטבה שלך שמורה: סמל "${REFERRAL_BADGE_LABEL}" ועדיפות חשיפה בחודש הראשון.`
+
+/**
+ * To one broker of the early sign-up, sent by staff from the broker's card: "you were chosen to come in first".
+ * One big button, to the broker's own page (/kehila/vip), where the details are already filled in. The line of the
+ * benefit is there only for a broker who brought three friends.
+ * `link` carries the secret of the invitation: it is written into this one e-mail and kept nowhere.
+ */
+export function vipInviteMail({ row, link }) {
+  const l = linksOf(row)
+  const name = firstName(row.full_name)
+  const won = !!row.priority_launch_month
+  const subject = `${name}, נבחרת לכניסה ראשונה לקהילה 🎉`
+  const lines = VIP_INSIDE.map(
+    (t) =>
+      `<tr><td width="34" valign="top" style="padding:7px 0;"><div style="width:26px;height:26px;line-height:26px;border-radius:50%;background:${GREEN};color:#ffffff;font-family:${FONT};font-size:15px;font-weight:700;text-align:center;">&#10003;</div></td><td dir="rtl" valign="top" style="padding:8px 8px 7px 0;font-family:${FONT};font-size:17px;line-height:1.45;font-weight:700;color:${INK};text-align:right;">${esc(t)}</td></tr>`,
+  ).join('')
+  const html = mail(
+    `${band('הזמנה אישית', `${esc(name)}, נבחרת לכניסה ראשונה`)}
+     ${p(`קהילת ${COMMUNITY} נפתחת לקבוצה ראשונה של מתווכים, והמקום שלך שמור. הפרטים שלך כבר מחכים בפנים: נשאר רק לאשר ולהיכנס.`)}
+     <div dir="rtl" style="font-family:${FONT};font-size:15px;font-weight:700;color:${DIM};padding:4px 0 2px;">מה מחכה בפנים</div>
+     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;" data-vip-inside>${lines}</table>
+     ${
+       won
+         ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;" data-vip-benefit><tr><td dir="rtl" style="background:#fff8e1;border:2px solid ${GOLD};border-radius:16px;padding:14px 16px;font-family:${FONT};font-size:16px;line-height:1.5;font-weight:700;color:#4a3800;text-align:right;"><span style="color:#b8860b;">&#9733;</span> ${esc(VIP_BENEFIT)}</td></tr></table>`
+         : ''
+     }
+     <div style="padding:6px 0 4px;text-align:center;"><a href="${esc(link)}" data-cta="vip" style="display:inline-block;padding:17px 38px;border-radius:999px;font-family:${FONT};font-size:19px;font-weight:700;text-decoration:none;background:${GREEN};color:#ffffff;border:2px solid ${GREEN};">לכניסה האישית שלי</a></div>
+     ${p(`הקישור אישי ותקף ל-${VIP_DAYS} יום.`, 'font-size:14px;margin:12px 0 0;text-align:center;')}`,
+    { preheader: 'המקום שלך שמור, והפרטים שלך כבר מחכים בפנים', foot: `קיבלת את המייל הזה כי נרשמת להרשמה המוקדמת. ${out(l.unsubscribe)}` },
+  )
+  const text = [
+    `${name}, נבחרת לכניסה ראשונה לקהילת ${COMMUNITY}.`,
+    'המקום שלך שמור. הפרטים שלך כבר מחכים בפנים: נשאר רק לאשר ולהיכנס.',
+    '',
+    'מה מחכה בפנים:',
+    ...VIP_INSIDE.map((t) => `- ${t}`),
+    ...(won ? ['', VIP_BENEFIT] : []),
+    '',
+    `לכניסה האישית שלי: ${link}`,
+    `הקישור אישי ותקף ל-${VIP_DAYS} יום.`,
+    '',
+    `להסרה מעדכונים: ${l.unsubscribe}`,
+  ].join('\n')
+  return { subject, html, text, headers: head(l.unsubscribe) }
+}

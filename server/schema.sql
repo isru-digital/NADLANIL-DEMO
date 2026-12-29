@@ -18,7 +18,10 @@ CREATE TABLE IF NOT EXISTS members (
   decided_at  INTEGER,
   decided_by  TEXT,                      -- the approver's name
   license_status TEXT NOT NULL DEFAULT '', -- 'verified' | 'not_found' | 'unavailable' (migrations/0002)
-  registry_name  TEXT NOT NULL DEFAULT ''  -- the name in the Registrar of Real Estate Brokers
+  registry_name  TEXT NOT NULL DEFAULT '', -- the name in the Registrar of Real Estate Brokers
+  -- prompt 110 (migrations/0011_vip_invites.sql): the terms a broker agreed to, and when
+  terms_version     TEXT,
+  terms_accepted_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS members_status ON members (status, created_at);
 
@@ -221,7 +224,10 @@ CREATE TABLE IF NOT EXISTS community_waitlist (
   referral_count        INTEGER DEFAULT 0, -- how many signed up through this broker
   priority_launch_month INTEGER DEFAULT 0, -- 1: brought three, first month of priority
   marketing_opt_out     INTEGER DEFAULT 0, -- 1: asked for no more updates by e-mail
-  unsubscribe_token     TEXT               -- the secret of the "להסרה מעדכונים" link
+  unsubscribe_token     TEXT,              -- the secret of the "להסרה מעדכונים" link
+  -- prompt 110 (migrations/0011_vip_invites.sql): the broker of this sign-up in the community, once they are in
+  member_id             TEXT,              -- members.id, or NULL
+  onboarded_at          INTEGER            -- when the VIP invitation was used, or NULL
 );
 CREATE INDEX IF NOT EXISTS community_waitlist_created ON community_waitlist (created_at);
 CREATE INDEX IF NOT EXISTS community_waitlist_status ON community_waitlist (status, created_at);
@@ -245,6 +251,20 @@ CREATE TABLE IF NOT EXISTS community_waitlist_invites (
 CREATE INDEX IF NOT EXISTS community_waitlist_invites_phone ON community_waitlist_invites (friend_phone_normalized, created_at);
 CREATE INDEX IF NOT EXISTS community_waitlist_invites_email ON community_waitlist_invites (friend_email_normalized, created_at);
 CREATE INDEX IF NOT EXISTS community_waitlist_invites_inviter ON community_waitlist_invites (inviter_waitlist_id);
+-- prompt 110 (migrations/0011_vip_invites.sql): a VIP invitation to the MVP. The secret of its link is never kept, only its SHA-256
+CREATE TABLE IF NOT EXISTS community_vip_invites (
+  id          TEXT PRIMARY KEY,
+  waitlist_id TEXT NOT NULL,
+  token_hash  TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL,            -- 14 days after it was made
+  used_at     INTEGER,
+  revoked_at  INTEGER,                     -- a newer invitation took its place
+  sent_by     TEXT NOT NULL DEFAULT '',    -- the e-mail address of the staff member who sent it
+  send_count  INTEGER NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS community_vip_invites_hash ON community_vip_invites (token_hash);
+CREATE INDEX IF NOT EXISTS community_vip_invites_waitlist ON community_vip_invites (waitlist_id, created_at);
 
 
 -- the community itself (migrations/0005_community.sql): posts, comments, likes, chats, messages and profiles of brokers.

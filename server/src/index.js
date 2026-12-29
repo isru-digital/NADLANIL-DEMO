@@ -4,6 +4,7 @@ import { activityOf, dayKey, maskPhone, seen, stats } from './stats.js'
 import { crm, publicProperty } from './crm.js'
 import { earlySignup, earlySignupsAdmin, inviteFriend, referralInfo, referralProgress, unsubscribe } from './waitlist.js'
 import { community } from './community.js'
+import { vipAccept, vipInviteAdmin, vipLookup } from './vip.js'
 import { publicShare, sharePage } from './shares.js'
 import { staleSweep } from './listing.js'
 import { dropDevice, pushApi } from './push.js'
@@ -223,6 +224,13 @@ async function askApprovers(env, origin, member, onlyTo = null) {
   return out
 }
 
+/** "ברוכים הבאים" to a broker who is approved, with the button that signs them in. */
+async function sendWelcome(env, member) {
+  const staff = await env.DB.prepare('SELECT email FROM staff WHERE email = ?').bind(member.email).first()
+  const token = await makeToken(env, 'login', { memberId: member.id, staffEmail: staff?.email ?? null, ttl: WELCOME_DAYS * DAY })
+  return sendMail(env, { to: member.email, kind: 'welcome', ...welcomeMail({ site: site(env), member, enter: `${site(env)}/kehila/enter?t=${token}` }) })
+}
+
 /**
  * The decision, made once. The update only passes while the request is still pending, so two approvers (or two
  * clicks) can never both decide: the second one gets `false`.
@@ -235,9 +243,7 @@ async function decide(env, member, approved, by, reason = '') {
   // every other button of this request is spent
   await env.DB.prepare("UPDATE tokens SET used_at = ? WHERE member_id = ? AND kind = 'decide' AND used_at IS NULL").bind(Date.now(), member.id).run()
   if (approved) {
-    const staff = await env.DB.prepare('SELECT email FROM staff WHERE email = ?').bind(member.email).first()
-    const token = await makeToken(env, 'login', { memberId: member.id, staffEmail: staff?.email ?? null, ttl: WELCOME_DAYS * DAY })
-    await sendMail(env, { to: member.email, kind: 'welcome', ...welcomeMail({ site: site(env), member, enter: `${site(env)}/kehila/enter?t=${token}` }) })
+    await sendWelcome(env, member)
   } else {
     await sendMail(env, { to: member.email, kind: 'reject', ...rejectMail({ site: site(env), member, reason }) })
   }
@@ -425,6 +431,17 @@ async function startSession(env, t, refused) {
   return json({ ok: true, token, ...who(s) })
 }
 
+/**
+ * Prompt 110: the session of a broker who came in with a VIP invitation, with no link and no code. It is the same
+ * session a sign-in opens (the same table, the same 30 days), and the page keeps it the same way.
+ * @returns {Promise<{ token: string, member: object | null, staff: object | null } | null>}
+ */
+async function sessionFor(env, member) {
+  const staff = await env.DB.prepare('SELECT email FROM staff WHERE email = ?').bind(member.email).first()
+  const res = await startSession(env, { member_id: member.id, staff_email: staff?.email ?? null }, '')
+  return res.ok ? res.json() : null
+}
+
 // ---------------------------------------------------------------- the two buttons of an approval e-mail
 async function decisionPage(env, request, origin, token, url) {
   const t = await findToken(env, token, 'decide')
@@ -468,6 +485,9 @@ async function decisionPage(env, request, origin, token, url) {
 // ---------------------------------------------------------------- the approvers' screen
 async function admin(env, request, origin, path, s) {
   // the early sign-up of the community (waitlist.js): its own table, apart from the leads below
+  // prompt 110: "הזמנת VIP ל-MVP" from a card of that list (vip.js)
+  const vip = path.match(/^\/api\/admin\/early-signups\/([^/]+)\/vip-invite$/)
+  if (vip && request.method === 'POST') return vipInviteAdmin(env, vip[1], s.staff, { newId, newToken, sha, sendMail })
   if (path === '/api/admin/early-signups' || path.startsWith('/api/admin/early-signups/')) return earlySignupsAdmin(env, request, path, s.staff)
   const method = request.method
   const body = method === 'GET' || method === 'DELETE' ? null : await request.json().catch(() => ({}))
@@ -642,6 +662,10 @@ export default {
       // prompt 109: the page of the film: the count and the link alone, with no name
       const rp = path.match(/^\/api\/early-signup\/progress\/([^/]+)$/)
       if (rp && request.method === 'GET') return withCors(await referralProgress(env, request, rp[1], { allowed }))
+      // prompt 110: the page of a VIP invitation. The secret of the link comes in the body, never in the address
+      if (path === '/api/vip-invite/lookup' && request.method === 'POST') return withCors(await vipLookup(env, request, { allowed, sha }))
+      if (path === '/api/vip-invite/accept' && request.method === 'POST')
+        return withCors(await vipAccept(env, request, { allowed, lookupLicense, newId, sha, later, sessionFor, sendWelcome, askApprovers: (e, member) => askApprovers(e, origin, member) }))
       if (path === '/api/login' && request.method === 'POST') return withCors(await login(env, request))
       if (path === '/api/staff-login' && request.method === 'POST') return withCors(await staffLogin(env, request))
       if (path === '/api/session' && request.method === 'POST') return withCors(await openSession(env, request))
@@ -649,7 +673,7 @@ export default {
       // local testing only: the e-mails that would have gone out
       if (path === '/api/test/outbox' && env.TEST_MODE === '1') {
         if (request.method === 'DELETE') {
-          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'community_waitlist_invites', 'leads', 'community_posts', 'community_comments', 'community_likes', 'community_chats', 'community_messages', 'member_profiles'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
+          await env.DB.batch(['outbox', 'members', 'tokens', 'sessions', 'mail_log', 'rate', 'activity', 'visits', 'properties', 'clients', 'community_waitlist', 'community_waitlist_invites', 'community_vip_invites', 'leads', 'community_posts', 'community_comments', 'community_likes', 'community_chats', 'community_messages', 'member_profiles'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)))
           return withCors(json({ ok: true }))
         }
         return withCors(json({ outbox: (await env.DB.prepare('SELECT * FROM outbox ORDER BY id').all()).results }))

@@ -1,0 +1,604 @@
+/* Prompt 110: /kehila/vip, the page a VIP invitation opens. Day and night come from the site's own tokens; the
+   founding member's card is the brand's deep green in both. Every motion here is transform and opacity only, and
+   none of it runs for whoever asked for less motion. */
+.vip-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 8px 18px calc(44px + env(safe-area-inset-bottom));
+}
+.vip-hello {
+  text-align: center;
+}
+.vip-eyebrow {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+html:not([data-mode='night']) .vip-eyebrow {
+  color: #0a7a4f;
+}
+.vip h1 {
+  margin: 0;
+  font-size: clamp(27px, 7vw, 38px);
+  font-weight: 800;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.vip-sub {
+  margin: 8px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-dim, var(--text));
+  text-wrap: pretty;
+}
+
+/* ---------------------------------------------------------------- the founding member's card */
+.vip-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  padding: 22px 22px 18px;
+  border-radius: 24px;
+  color: #ffffff;
+  background: linear-gradient(140deg, #043b2b 0%, #07643f 58%, #0b8a58 100%);
+  border: 1px solid rgb(242 207 107 / 0.55);
+  box-shadow: 0 26px 60px -30px rgb(4 59 43 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  animation: vip-card-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.vip-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 100% 0%, rgb(242 207 107 / 0.18), transparent 55%);
+  pointer-events: none;
+}
+/* one pass of light over the card, once */
+.vip-card-shine {
+  position: absolute;
+  inset-block: -20%;
+  inset-inline-start: 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: translateX(-160%) skewX(-14deg);
+  animation: vip-shine 1.25s 0.55s ease-out both;
+  pointer-events: none;
+}
+.vip-card > p,
+.vip-card-foot {
+  position: relative;
+  margin: 0;
+}
+.vip-card-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f2cf6b;
+}
+.vip-card-kind svg {
+  width: 17px;
+  height: 17px;
+}
+.vip-card-name {
+  padding-top: 14px;
+  font-size: clamp(26px, 7.4vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  animation: vip-rise 0.55s 0.25s ease-out both;
+}
+.vip-card-city {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15.5px;
+  color: #d6f3e4;
+  animation: vip-rise 0.55s 0.35s ease-out both;
+}
+.vip-card-city svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.vip-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px !important;
+  padding-top: 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.2);
+  font-size: 13px;
+  font-weight: 700;
+  color: #c5ecd9;
+}
+.vip-card-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 12px !important;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid #f2cf6b;
+  background: rgb(242 207 107 / 0.14);
+  font-size: 14.5px;
+  color: #fdf1c7;
+  animation: vip-rise 0.55s 0.6s ease-out both;
+}
+.vip-card-badge svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #f2cf6b;
+  fill: #f2cf6b;
+}
+.vip-card-badge b {
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------- the details */
+.vip-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px 18px 20px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  animation: vip-rise 0.5s 0.3s ease-out both;
+}
+.vip-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.vip-field > label,
+.vip-field > legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.vip-field > label svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.7;
+}
+.vip-field > input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+  transition: border-color 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.vip-field > input[dir='ltr'] {
+  text-align: right;
+}
+.vip-field > input:focus-visible {
+  outline: none;
+  border-color: #0a7a4f;
+  box-shadow: 0 0 0 3px rgb(10 122 79 / 0.25);
+}
+.vip-field > input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+.vip-field > input[readonly] {
+  opacity: 0.78;
+  cursor: default;
+}
+.vip-hint {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-dim, var(--text));
+}
+.vip-err {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #b42318;
+}
+html[data-mode='night'] .vip-err {
+  color: #ffb4ab;
+}
+html[data-mode='night'] .vip-field > input[aria-invalid='true'] {
+  border-color: #ffb4ab;
+}
+.vip-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vip-seg label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--bg);
+  font-size: 16.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.18s ease-out, border-color 0.18s ease-out, color 0.18s ease-out;
+}
+.vip-seg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.vip-seg label[data-on] {
+  border-color: #0a7a4f;
+  background: #0a7a4f;
+  color: #ffffff;
+}
+.vip-seg label:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px rgb(10 122 79 / 0.3);
+}
+.vip-agree label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.vip-agree input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+  accent-color: #0a7a4f;
+}
+.vip-agree a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vip-agree .vip-err {
+  margin-top: 6px;
+}
+.vip-fail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #b42318;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.vip-fail svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------- buttons */
+.vip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.16s ease-out, background 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+.vip-btn svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.vip-btn.is-go {
+  background: #0a7a4f;
+  border-color: #0a7a4f;
+  color: #ffffff;
+  box-shadow: 0 14px 30px -16px rgb(10 122 79 / 0.9);
+}
+.vip-btn.is-go:hover:not(:disabled) {
+  background: #086541;
+  transform: translateY(-2px);
+}
+.vip-btn.is-quiet {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.vip-btn.is-quiet:hover {
+  transform: translateY(-2px);
+}
+.vip-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.vip-btn:disabled {
+  opacity: 0.75;
+  cursor: progress;
+}
+.vip-btn:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.vip-spin {
+  animation: vip-turn 0.9s linear infinite;
+}
+
+/* ---------------------------------------------------------------- the screens after: in, waiting, a link that is over */
+.vip-done {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 6vh;
+  padding: 34px 20px 26px;
+  border-radius: 24px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  text-align: center;
+  overflow: hidden;
+  animation: vip-rise 0.45s ease-out both;
+}
+.vip-done .vip-sub {
+  margin: 0 0 6px;
+}
+.vip-mark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+.vip-mark svg {
+  width: 34px;
+  height: 34px;
+}
+.vip-mark.is-ok {
+  background: #0a7a4f;
+  color: #ffffff;
+  animation: vip-pop 0.5s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.vip-mark.is-wait {
+  background: rgb(10 122 79 / 0.14);
+  color: #0a7a4f;
+}
+html[data-mode='night'] .vip-mark.is-wait {
+  background: rgb(110 231 183 / 0.14);
+  color: #6ee7b7;
+}
+.vip-mark.is-off {
+  background: rgb(180 35 24 / 0.1);
+  color: #b42318;
+}
+html[data-mode='night'] .vip-mark.is-off {
+  background: rgb(255 180 171 / 0.12);
+  color: #ffb4ab;
+}
+.vip-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.vip-confetti i {
+  position: absolute;
+  top: -14px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: vip-fall;
+  animation-timing-function: cubic-bezier(0.3, 0.6, 0.6, 1);
+  animation-fill-mode: both;
+}
+.vip-confetti i[data-c='0'] {
+  background: #0fa46b;
+}
+.vip-confetti i[data-c='1'] {
+  background: #f2cf6b;
+}
+.vip-confetti i[data-c='2'] {
+  background: #6ee7b7;
+  border-radius: 50%;
+  height: 8px;
+}
+.vip-confetti i[data-c='3'] {
+  background: #c9a227;
+  width: 6px;
+}
+
+/* ---------------------------------------------------------------- while the invitation is read */
+.vip-wait {
+  display: grid;
+  gap: 16px;
+  margin-top: 4vh;
+}
+.vip-bone {
+  height: 54px;
+  border-radius: 16px;
+  background: var(--line-strong);
+  opacity: 0.5;
+  animation: vip-breathe 1.2s ease-in-out infinite alternate;
+}
+.vip-bone.is-card {
+  height: 190px;
+  border-radius: 24px;
+}
+
+@keyframes vip-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.96) rotateX(14deg);
+  }
+}
+@keyframes vip-shine {
+  to {
+    transform: translateX(380%) skewX(-14deg);
+  }
+}
+@keyframes vip-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes vip-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes vip-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(330px) rotate(540deg);
+  }
+}
+@keyframes vip-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes vip-breathe {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vip-card,
+  .vip-card-name,
+  .vip-card-city,
+  .vip-card-badge,
+  .vip-form,
+  .vip-done,
+  .vip-mark.is-ok,
+  .vip-bone {
+    animation: none;
+  }
+  .vip-card-shine,
+  .vip-confetti {
+    display: none;
+  }
+  .vip-btn,
+  .vip-seg label,
+  .vip-field > input {
+    transition: none;
+  }
+  .vip-btn:hover,
+  .vip-btn:active {
+    transform: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- the city picker (CityCombo). Its own colours are
+   those of the dark page of the early sign-up; here it takes the day and the night of this page */
+.vip {
+  --ke-text: var(--text);
+  --ke-dim: var(--text-dim, var(--text));
+  --ke-line-strong: var(--line-strong);
+  --ke-mint: #0a7a4f;
+  --ke-danger: #b42318;
+}
+html[data-mode='night'] .vip {
+  --ke-mint: #6ee7b7;
+  --ke-danger: #ffb4ab;
+}
+.vip .cc-field {
+  border-width: 1.5px;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 17px;
+}
+.vip .cc.is-open .cc-field,
+.vip .cc-field:focus-within {
+  border-color: #0a7a4f;
+  box-shadow: 0 0 0 3px rgb(10 122 79 / 0.25);
+}
+.vip .cc-tag {
+  background: rgb(10 122 79 / 0.12);
+}
+.vip .cc-list {
+  background: var(--card);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.45);
+}
+.vip .cc-opt.is-at {
+  background: rgb(10 122 79 / 0.14);
+}
+.vip .cc-type input::placeholder {
+  color: var(--text-dim, var(--text));
+  opacity: 0.8;
+}
+
+/* ---------------------------------------------------------------- round 2 */
+/* the address to write to, as a button that is plainly a button. The address is long: it may shrink, never spill */
+.vip-btn.is-mail {
+  padding-inline: 16px;
+  font-size: clamp(14.5px, 4.3vw, 18px);
+}
+.vip-btn.is-mail bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* a quiet way on from "קיבלנו!" */
+.vip-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-dim, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vip-home:hover {
+  color: var(--text);
+}
+.vip-home:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 8px;
+}

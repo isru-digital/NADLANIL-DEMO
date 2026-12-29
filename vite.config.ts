@@ -93,6 +93,16 @@ function kehilaShareHtml(): Plugin {
     [swaps[3][0], 'name="description" content="ברוכים הבאים לקהילת מתווכים לעסקאות מבית NadlanUP: סרטון הקהילה."'],
     [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila/welcome"'],
   ]
+  // prompt 110: the page of a VIP invitation and the terms: files of their own, so a link from an e-mail and a
+  // reload answer 200. The page of the invitation is for no search engine and tells no site where a visitor came from
+  const vip: [string, string][] = [
+    [swaps[0][0], '<title>הזמנה אישית | מתווכים לעסקאות</title><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">'],
+    [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/kehila"'],
+  ]
+  const terms: [string, string][] = [
+    [swaps[0][0], '<title>תקנון | מתווכים לעסקאות</title>'],
+    [swaps[4][0], 'property="og:url" content="https://nadlanup.co.il/terms"'],
+  ]
   const write = (dir: string[], list: [string, string][]) => {
     let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8')
     for (const [from, to] of list) {
@@ -110,6 +120,8 @@ function kehilaShareHtml(): Plugin {
       write(['kehila'], swaps)
       write(['kehila', 'early'], early)
       write(['kehila', 'welcome'], welcome)
+      write(['kehila', 'vip'], vip)
+      write(['terms'], terms)
     },
   }
 }
