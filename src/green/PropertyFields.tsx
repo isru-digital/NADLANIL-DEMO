@@ -4,6 +4,7 @@ import { Check, Eye, Home, Lock, Search } from 'lucide-react'
 import { formatPriceShort } from '../data/demo'
 import type { CrmItem } from '../data/demo'
 import { DEALS } from '../config/deal'
+import { rentProblem, rentTooHigh } from '../config/priceLimits'
 import type { Deal } from '../config/deal'
 import { useStore } from '../store'
 import { allExtras, knownCities, titleOf } from './whatsapp'
@@ -28,6 +29,8 @@ export type Draft = {
   city: string
   rooms: string
   price: string
+  /** prompt 111: a monthly rent that was read from an ad or a message, was above the ceiling, and so was not filled in */
+  priceDropped?: number
   extras: string[]
   /** step 1: "מגורים" or "מסחרי" ('' until it is picked); step 2: the kind, one of that group's list */
   category: PropCategory | ''
@@ -106,7 +109,7 @@ function CityPick({ city, onPick }: { city: string; onPick: (c: string) => void 
  * all and the card is a property (Itzik 23.11.2026: a card in the CRM is a property. A client who is looking is
  * added in "לקוחות", where the form asks everything a search needs).
  */
-export function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false, missingDeal = false, missingStreet = false }: { draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean; missingDeal?: boolean; missingStreet?: boolean }) {
+export function Fields({ draft, set, kinds, categories = false, full = false, place = false, missing = false, missingCoop = false, missingHood = false, missingDeal = false, missingStreet = false, missingPrice = false }: { missingPrice?: boolean; draft: Draft; set: (d: Partial<Draft>) => void; kinds?: [string, string]; categories?: boolean; full?: boolean; place?: boolean; missing?: boolean; missingCoop?: boolean; missingHood?: boolean; missingDeal?: boolean; missingStreet?: boolean }) {
   const property = draft.kind === 'property'
   // a commercial property (and a plot of land) is measured in square metres; a commercial one has its own extras
   const commercial = categories && bySize(draft)
@@ -299,13 +302,13 @@ export function Fields({ draft, set, kinds, categories = false, full = false, pl
       {/* a property: the price on a slider, and "עמלת שת"פ" (a must) right under it; a buyer's budget stays a box */}
       {property ? (
         <>
-          <PriceField price={num(draft.price)} onPrice={(n) => set({ price: String(n) })} rent={draft.deal === 'rent'} />
+          <PriceField price={num(draft.price)} onPrice={(n) => set({ price: String(n), priceDropped: 0 })} rent={draft.deal === 'rent'} group={draft.category} dropped={draft.priceDropped || 0} missing={missingPrice} />
           <CoopField pct={draft.coopPct} price={num(draft.price)} onPct={(coopPct) => set({ coopPct })} missing={missingCoop} rent={draft.deal === 'rent'} />
         </>
       ) : (
         <label className="field">
           <span className="field-label">תקציב, בשקלים</span>
-          <input className="input num" inputMode="numeric" value={draft.price} onChange={(e) => set({ price: e.target.value })} placeholder="2650000" data-f="price" />
+          <input className="input num" inputMode="numeric" value={draft.price} onChange={(e) => set({ price: e.target.value })} placeholder="למשל 2,650,000" data-f="price" />
           {num(draft.price) > 0 && <small className="ga-price-say">{formatPriceShort(num(draft.price))}</small>}
         </label>
       )}
@@ -412,15 +415,25 @@ export function DescField({ desc, owner, onChange, showProblem }: { desc: string
 }
 
 /** what stops a card from being saved, said at its field */
-export type Miss = { kind?: boolean; deal?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean; street?: boolean }
+export type Miss = { kind?: boolean; deal?: boolean; hood?: boolean; coop?: boolean; story?: boolean; desc?: boolean; street?: boolean; price?: boolean }
 
-/** null when the card can be saved */
-export function missOf(card: Draft, client: string, photos: string[]): Miss | null {
+/**
+ * prompt 111: the save button is off while the price is above the ceiling of a monthly rent. A price that an import
+ * left out keeps it off only where the save also puts the property up in the feed (`needPrice`): a card of the CRM
+ * may be saved with no price, and the line about the import stays in view.
+ */
+export const rentBlocks = (d: Draft | null | undefined, needPrice = false) => !!d && d.kind === 'property' && d.deal === 'rent' && (rentTooHigh('rent', d.category, num(d.price)) || (needPrice && !!d.priceDropped && !num(d.price)))
+
+/**
+ * null when the card can be saved. Round 2 of prompt 111: a card of the CRM may be a rent with no price; one that
+ * goes up in the feed with this save (`needPrice`) may not.
+ */
+export function missOf(card: Draft, client: string, photos: string[], needPrice = false): Miss | null {
   const property = card.kind === 'property'
   // a property needs its kind, and a story needs a picture: said at the field itself, and brought into view
   // the description is read by every broker: one with a phone number or the owner's name in it does not go up
   // prompt 28: and a property is not saved without its neighbourhood (the street stays a choice)
-  const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && !coopFits(card.coopPct, card.deal || undefined), desc: property && !!descProblem(card.desc, client), story: property && card.asStory && photos.length === 0 }
+  const miss = { kind: property && (!card.category || !card.ptype), deal: property && !card.deal, hood: property && !card.hood.trim(), coop: property && !coopFits(card.coopPct, card.deal || undefined), desc: property && !!descProblem(card.desc, client), price: property && !!rentProblem(card.deal, card.category, num(card.price), !needPrice), story: property && card.asStory && photos.length === 0 }
   // prompt 87: in a locked city a street that is not inside the neighbourhood picked is not saved, however it got
   // into the form (a paste, a draft, a quick hand); while the city's list has not come the save waits for it
   const sv = property ? streetVerdict(card.city, [card.hood.trim()], card.street) : 'free'
@@ -430,7 +443,7 @@ export function missOf(card: Draft, client: string, photos: string[]): Miss | nu
 
 /** brings the first field that stops the card into view */
 export function showMiss(miss: Miss) {
-  const first = miss.kind ? '.ga [data-f="category"]' : miss.deal ? '.ga [data-f="deal"]' : miss.hood || miss.street ? '.ga [data-f="address"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
+  const first = miss.kind ? '.ga [data-f="category"]' : miss.deal ? '.ga [data-f="deal"]' : miss.hood || miss.street ? '.ga [data-f="address"]' : miss.price ? '.ga [data-f="price-field"]' : miss.coop ? '.ga [data-f="coop"]' : miss.desc ? '.ga [data-f="desc"]' : '.ga [data-toggle="as-story"]'
   window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
 }
 

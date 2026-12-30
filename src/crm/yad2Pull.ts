@@ -1,3 +1,4 @@
+import { rentTooHigh } from '../config/priceLimits'
 import { call } from '../auth/session'
 import { parseYad2 } from '../green/yad2'
 import { extraWords, knownCities } from '../green/whatsapp'
@@ -27,6 +28,8 @@ export type Form = {
   floors: string
   sqm: string
   price: string
+  /** prompt 111: the ad's monthly rent was above the ceiling of its group, so it was not filled in */
+  priceDropped?: number
   parking: number | null
   renewal: boolean
   extras: string[]
@@ -52,11 +55,17 @@ export const PARTS: [Key, string][] = [
 export const digits = (s: string) => s.replace(/[^\d.]/g, '')
 export const numOf = (s: string) => Number(digits(s)) || 0
 
+/**
+ * Prompt 111: a monthly rent above the ceiling of its group is most likely a zero too many. It is not filled in: the
+ * price is left empty and marked, and every other detail stays as it was read. Both sources pass through here.
+ */
+const capRent = (b: Brought): Brought => (rentTooHigh(b.form.deal, b.form.category, numOf(b.form.price)) ? { ...b, form: { ...b.form, price: '', priceDropped: numOf(b.form.price) } } : b)
+
 /** the first source: the text the broker pasted */
 export function bring(text: string): Brought {
   const ad = parseYad2(text)
   const group = ad.business ? 'business' : 'home'
-  return {
+  return capRent({
     form: {
       deal: ad.deal,
       category: group,
@@ -76,7 +85,7 @@ export function bring(text: string): Brought {
       desc: ad.about,
     },
     phones: ad.phones,
-  }
+  })
 }
 
 export const has = (f: Form, k: Key) => (k === 'extras' ? f.extras.length > 0 : k === 'rooms' || k === 'sqm' || k === 'price' ? numOf(f[k]) > 0 : !!f[k].trim())
@@ -91,7 +100,7 @@ export function fromAd(a: FetchedAd): Brought {
   const group = a.category === 'business' ? 'business' : 'home'
   const features = Array.isArray(a.features) ? a.features.filter((f) => typeof f === 'string') : []
   const other = features.filter((f) => !extraWords.some(([re]) => re.test(f)))
-  return {
+  return capRent({
     form: {
       deal: a.deal_type === 'rent' ? 'rent' : 'sale',
       category: group,
@@ -111,7 +120,7 @@ export function fromAd(a: FetchedAd): Brought {
       desc: [a.description ?? '', other.length ? `עוד בנכס: ${other.join(', ')}` : ''].filter(Boolean).join('\n').slice(0, 2000),
     },
     phones: [],
-  }
+  })
 }
 
 /** One asking of the server for the ad behind a link. Each one costs money: whoever calls sees to it that a link is asked for once. */

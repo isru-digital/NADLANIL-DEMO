@@ -38,7 +38,8 @@ export function propertyBody(it: CrmItem): Body {
     floor: it.floor ?? '',
     rooms: rooms > 0 ? rooms : null,
     sqm: it.sqm || null,
-    price: Math.round(it.price) || 0,
+    // prompt 111, round 2: a card with no price sends none. The server refuses a rent whose price was written as 0
+    price: Math.round(it.price) || null,
     parking: it.parking ?? null,
     condition: it.condition ?? '',
     urban_renewal: !!it.renewal,

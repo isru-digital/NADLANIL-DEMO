@@ -1043,3 +1043,10 @@ html[data-mode='night'] .sample-tag {
   font-weight: 700;
   letter-spacing: 0;
 }
+
+/* prompt 111, round 2: the line that holds a rent with no price, above the buttons of a window */
+.publish-rent,
+.sh-rent {
+  display: block;
+  padding: 4px 22px 12px;
+}

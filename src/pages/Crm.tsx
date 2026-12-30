@@ -2,6 +2,7 @@ import { cardOfRow } from '../crm/serverCrm'
 import { asMember } from '../auth/session'
 import { addressLine, fullAddress } from '../community/place'
 import { dealOf } from '../config/deal'
+import { rentProblem } from '../config/priceLimits'
 import { CoopBadge } from '../components/CoopBadge'
 import { CoopField } from '../green/PriceCoop'
 import { coopFits } from '../config/coop'
@@ -211,7 +212,8 @@ export default function Crm() {
 
   /** Marking a property as שת"פ: opens the preview, or publishes right away when auto-publish is on. */
   const markCoop = (item: CrmItem) => {
-    if (!autoPublish || item.hold) return setPublishing({ item, topicId: 'coop' })
+    // prompt 111: a rent with no price, or above its ceiling, never goes up by itself: the window says why
+    if (!autoPublish || item.hold || rentProblem(dealOf(item), item.category && item.category !== 'home' ? 'business' : 'home', item.price)) return setPublishing({ item, topicId: 'coop' })
     const alert = publishNow(item, draftFor(item, 'coop', me.id))
     toast('פורסם אוטומטית בנושא "נכסים לשיתוף פעולה"')
     if (alert) window.setTimeout(() => showMatch(alert), 900)
@@ -350,7 +352,8 @@ export default function Crm() {
             )}
             <div className="kan-price">
               <span>{isProperty ? (dealOf(it) === 'rent' ? 'השכרה' : 'מחיר') : 'תקציב עד'}</span>
-              <strong className="num">{isProperty ? propPriceShort(it) : formatPriceShort(it.price)}</strong>
+              {/* prompt 111: a property that was saved with no price says so, never "0 ₪" */}
+              <strong className="num">{isProperty ? (it.price > 0 ? propPriceShort(it) : 'לא נקבע מחיר') : formatPriceShort(it.price)}</strong>
               {opens && !it.listing && crmSlots.PriceButton && <crmSlots.PriceButton item={it} onOpen={() => setView({ id: it.id, show: 'price' })} />}
             </div>
             {/* "עמלת שת"פ" as the broker chose it; a card from before has none */}
@@ -659,7 +662,10 @@ function PublishModal({
   const patch = (p: Partial<CommunityItem>) => setDraft((d) => (d ? { ...d, ...p } : d))
 
   const owner = crmSlots.ownerName?.(item) ?? item.client
+  // prompt 111, round 2: the card may be a rent with no price, a post in the feed may not (and never above the ceiling)
+  const rentNote = item.kind === 'property' ? rentProblem(dealOf(item), item.category && item.category !== 'home' ? 'business' : 'home', item.price) : null
   const publish = () => {
+    if (rentNote) return
     const start = draftFor(item, draft.topicId, me.id)
     const written = [draft.title !== start.title && draft.title, draft.body !== start.body && draft.body].filter(Boolean).join('\n')
     if (hasPhone(written) || (owner !== 'בעל הנכס' && hasName(written, owner))) {
@@ -723,7 +729,7 @@ function PublishModal({
                       <legend>מה מוצג לקהילה</legend>
                       <Switch
                         label="מחיר מבוקש"
-                        value={propPriceShort(item)}
+                        value={item.price > 0 ? propPriceShort(item) : 'לא נקבע מחיר'}
                         on={draft.property.showPrice !== false}
                         onToggle={() =>
                           patch({ property: { ...draft.property!, showPrice: draft.property!.showPrice === false } })
@@ -828,8 +834,13 @@ function PublishModal({
                 <CommunityCard item={draft} preview />
               </div>
             </div>
+            {rentNote && (
+              <em className="pf-err publish-rent" role="alert" data-err="rent-price">
+                {rentNote} מעדכנים את המחיר בכרטיס הנכס, ואז מפרסמים.
+              </em>
+            )}
             <div className="modal-foot">
-              <button className="btn btn-gold" onClick={publish}>
+              <button className="btn btn-gold" onClick={publish} disabled={!!rentNote} data-act="publish-go">
                 <Share2 />
                 אישור ופרסום
               </button>

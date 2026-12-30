@@ -7,6 +7,8 @@ import { useStore } from '../store'
 import { greenUi } from '../green/ui'
 import { Modal } from '../components/ui'
 import { MoneyInput } from '../components/MoneyInput'
+import { rentLimitText, rentTooHigh } from '../config/priceLimits'
+import { dealOf } from '../config/deal'
 import '../styles/post-form.css'
 import '../styles/crm-edit.css'
 import '../styles/post-edit.css'
@@ -55,7 +57,11 @@ function PostForm({ item, onClose }: { item: CommunityItem; onClose: () => void 
   const [text, setText] = useState((usesDesc ? item.desc : item.body) ?? '')
   const [price, setPrice] = useState(item.property?.price ?? 0)
   const [miss, setMiss] = useState(false)
+  // prompt 111: the ceiling of a monthly rent, said under the field while it is so; nothing is saved meanwhile
+  const group = item.property?.group === 'business' ? 'business' : 'home'
+  const rentNote = item.property && rentTooHigh(dealOf(item.property), group, price) ? rentLimitText(group) : ''
   const save = () => {
+    if (rentNote) return
     const words = text.trim()
     if (!words) {
       setMiss(true)
@@ -108,10 +114,15 @@ function PostForm({ item, onClose }: { item: CommunityItem; onClose: () => void 
             מחיר <small>(מחיר חדש מסומן "עדכון מחיר" ומקפיץ את הנכס לראש הפיד)</small>
           </span>
           <MoneyInput value={price} onValue={setPrice} label="מחיר" name="post-price" />
+          {rentNote && (
+            <small className="pf-err" role="alert" data-err="rent-price">
+              {rentNote}
+            </small>
+          )}
         </label>
       )}
       <div className="ga-edit-foot">
-        <button type="button" className="btn cf-safe" onClick={save} data-act="save-post">
+        <button type="button" className="btn cf-safe" onClick={save} disabled={!!rentNote} data-act="save-post">
           <Check aria-hidden /> שמירה
         </button>
         <button type="button" className="btn btn-ghost" onClick={onClose} data-act="cancel-post">

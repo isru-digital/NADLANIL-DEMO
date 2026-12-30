@@ -4,6 +4,7 @@ import { ArrowUp, Check, EyeOff, Tag } from 'lucide-react'
 import { live, repriceCard } from '../community/live'
 import { PRICE_TYPED_MAX, priceCaret, priceGroups } from '../config/coop'
 import { dealOf } from '../config/deal'
+import { rentLimitText, rentTooHigh } from '../config/priceLimits'
 import { propPriceShort } from '../data/demo'
 import type { CommunityItem, CrmItem } from '../data/demo'
 import { postsOfCard, useStore } from '../store'
@@ -62,6 +63,10 @@ export function PriceForm({ item, onDone, onCancel }: { item: CrmItem; onDone: (
   const post = postOfCard(items, item.id)
   const hidden = post?.property?.showPrice === false
   const rent = dealOf(item) === 'rent'
+  // prompt 111: the ceiling of a monthly rent, said as it is typed; the button is off while it shows
+  const group = item.category && item.category !== 'home' ? 'business' : 'home'
+  const typed = readPrice(text)
+  const rentNote = rent && 'price' in typed && rentTooHigh('rent', group, typed.price) ? rentLimitText(group) : ''
 
   // the window takes the focus as it opens; a moment later it goes to the one field there is to fill
   useEffect(() => {
@@ -93,6 +98,7 @@ export function PriceForm({ item, onDone, onCancel }: { item: CrmItem; onDone: (
     if (busy) return
     const read = readPrice(text)
     if (!('price' in read)) return refuse(read.error)
+    if (rentNote) return
     if (read.price === Math.round(item.price)) return refuse('זה כבר המחיר של הנכס. כותבים מחיר אחר.')
     if (live) {
       setBusy(true)
@@ -119,7 +125,7 @@ export function PriceForm({ item, onDone, onCancel }: { item: CrmItem; onDone: (
         <label className="field-label" htmlFor="pu-new">
           {rent ? 'שכירות חדשה לחודש' : 'מחיר חדש'}
         </label>
-        <span className={`mny pu-field${error ? ' is-wrong' : ''}`}>
+        <span className={`mny pu-field${error || rentNote ? ' is-wrong' : ''}`}>
           <input
             ref={box}
             id="pu-new"
@@ -130,17 +136,17 @@ export function PriceForm({ item, onDone, onCancel }: { item: CrmItem; onDone: (
             enterKeyHint="done"
             value={text}
             onChange={type}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'pu-err' : undefined}
+            aria-invalid={!!error || !!rentNote}
+            aria-describedby={error || rentNote ? 'pu-err' : undefined}
             data-f="new-price"
           />
           <span className="mny-cur" aria-hidden>
             ₪
           </span>
         </span>
-        {error && (
-          <p className="pf-err pu-err" id="pu-err" role="alert" data-err="price">
-            {error}
+        {(error || rentNote) && (
+          <p className="pf-err pu-err" id="pu-err" role="alert" data-err={rentNote ? 'rent-price' : 'price'}>
+            {rentNote || error}
           </p>
         )}
       </div>
@@ -157,7 +163,7 @@ export function PriceForm({ item, onDone, onCancel }: { item: CrmItem; onDone: (
         </p>
       )}
       <div className="pu-foot">
-        <button type="submit" className="btn cf-safe" disabled={busy} data-act="save-price">
+        <button type="submit" className="btn cf-safe" disabled={busy || !!rentNote} data-act="save-price">
           {busy ? <span className="pu-spin" aria-hidden /> : <Check aria-hidden />}
           {busy ? 'מעדכן...' : 'עדכון המחיר'}
         </button>

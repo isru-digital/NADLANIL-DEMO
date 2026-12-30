@@ -19,6 +19,10 @@ import { dropUnused } from './media.js'
 import { cleanStreet, hideNumbers } from './cleanAddress.js'
 import { activeLifts, postAfter, postsOfProperty, priceLifts } from './community.js'
 import { LISTING, listingView } from './listing.js'
+import { rentProblem } from './priceLimits.js'
+
+/** prompt 111: 'home' is מגורים; an office or a business is מסחרי */
+const groupOf = (category) => (category === 'home' ? 'home' : 'business')
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -262,7 +266,13 @@ async function table(env, request, name, id, memberId, later) {
     if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
     const read = readFields(t.spec, body, true)
     const fields = { ...(name === 'properties' && body.source_url ? strictFields(body) : {}), ...read.fields }
-    if (Object.keys(fields).length) return json({ error: 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
+    // prompt 111: a monthly rent above its ceiling is not saved. Round 2: with no price at all it is, as a sale is;
+    // a price that was written as 0 or below is not
+    if (name === 'properties' && !fields.price && !fields.deal_type && !fields.category) {
+      const bad = rentProblem(read.row.deal_type, groupOf(read.row.category), body.price, true)
+      if (bad) fields.price = bad
+    }
+    if (Object.keys(fields).length) return json({ error: fields.price && Object.keys(fields).length === 1 ? fields.price : 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
     const row = name === 'properties' ? withSource(read.row) : read.row
     const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${name} WHERE member_id = ?`).bind(memberId).first()).n
     if (n >= t.max) return json({ error: t.full }, 400)
@@ -304,6 +314,16 @@ async function table(env, request, name, id, memberId, later) {
     if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
     const read = readFields(t.spec, body, false)
     const fields = { ...(method === 'PATCH' ? strictFields(body) : {}), ...read.fields }
+    // prompt 111: a save that carries the price, the deal or the category is checked on the property as it will be.
+    // One that carries none of them (a stage, a note) passes, so an old property above the ceiling is not locked.
+    if (name === 'properties' && !Object.keys(fields).length && ['price', 'deal_type', 'category'].some((c) => c in read.row)) {
+      const old = await env.DB.prepare('SELECT price, deal_type, category FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+      if (!old) return json({ error: t.gone }, 404)
+      const next = { ...old, ...read.row }
+      // round 2: no price is fine (the 0 that is stored means "none"); a 0 that this request itself wrote is not
+      const bad = rentProblem(next.deal_type, groupOf(next.category), body.price !== undefined ? body.price : old.price || null, true)
+      if (bad) return json({ error: bad, fields: { price: bad } }, 400)
+    }
     if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
     const row = name === 'properties' ? withSource(read.row) : read.row
     if (method === 'PATCH' && !Object.keys(row).length) return json({ error: 'אין מה לעדכן.' }, 400)
@@ -385,7 +405,7 @@ async function fetchAd(env, request, memberId) {
 async function reprice(env, request, id, memberId) {
   const gone = () => json({ error: TABLES.properties.gone }, 404)
   if (!TABLES.properties.id.test(id)) return gone()
-  const row = await env.DB.prepare('SELECT price, listing_status FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
+  const row = await env.DB.prepare('SELECT price, listing_status, deal_type, category FROM properties WHERE id = ? AND member_id = ?').bind(id, memberId).first()
   if (!row) return gone()
   // prompt 108, round 2: a frozen or sold property keeps its new price, and nothing of it is lifted or counted again
   const off = row.listing_status === 'frozen' || row.listing_status === 'sold'
@@ -393,6 +413,9 @@ async function reprice(env, request, id, memberId) {
   if (!body) return json({ error: 'הבקשה לא תקינה.' }, 400)
   const price = body.price
   if (typeof price !== 'number' || !Number.isInteger(price) || price <= 0 || price > 2_000_000_000) return json({ error: 'המחיר צריך להיות מספר שלם וגדול מ-0.', code: 'bad_price' }, 400)
+  // prompt 111: the ceiling of a monthly rent
+  const over = rentProblem(row.deal_type, groupOf(row.category), price)
+  if (over) return json({ error: over, code: 'rent_limit', fields: { price: over } }, 400)
   const same = () => json({ error: 'זה כבר המחיר של הנכס.', code: 'same_price' }, 409)
   if (row.price === price) return same()
   const now = Date.now()

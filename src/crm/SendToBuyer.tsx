@@ -17,6 +17,7 @@ import { clientActions, useClients } from './clients'
 import type { Client } from './clients'
 import { descOf, fromCard, headline, linkFor, messageFor, placeLine, priceWords, waLink } from './sendProperty'
 import type { SendMode, SendProp } from './sendProperty'
+import { RENT_NO_PRICE } from '../config/priceLimits'
 import '../styles/referral.css'
 
 /** WhatsApp shows *...* in bold and a link in blue: the preview does the same (a long link is cut to one line) */
@@ -97,12 +98,14 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
   // a picked client with a phone opens their own chat. A group, or a name that was only typed, opens with no number
   const phone = mode === 'client' && client ? client.phone : ''
   const open = () => {
+    if (p.noPrice) return
     window.open(waLink(phone, text), '_blank', 'noopener')
     if (mode === 'client' && client) clientActions.patch(client.id, {})
     toast(mode === 'group' ? 'וואטסאפ נפתח. בוחרים קבוצה ושולחים בעצמכם.' : 'וואטסאפ נפתח עם ההודעה. בודקים ושולחים בעצמכם.')
     onClose()
   }
   const copy = async () => {
+    if (p.noPrice) return
     try {
       await navigator.clipboard.writeText(text)
     } catch {
@@ -210,12 +213,17 @@ export default function SendToBuyer({ prop, preset, onClose }: { prop: SendProp 
             </p>
           </div>
         </div>
+        {p.noPrice && (
+          <em className="pf-err sh-rent" role="alert" data-err="rent-price">
+            {RENT_NO_PRICE} מעדכנים את המחיר בכרטיס הנכס, ואז שולחים.
+          </em>
+        )}
         <div className="modal-foot sh-foot">
-          <button type="button" className="btn sh-wa-btn" onClick={open} data-act="open-whatsapp" data-wa-link={waLink(phone, text)}>
+          <button type="button" className="btn sh-wa-btn" onClick={open} disabled={!!p.noPrice} data-act="open-whatsapp" data-wa-link={waLink(phone, text)}>
             <WhatsAppIcon />
             פתיחה בוואטסאפ
           </button>
-          <button type="button" className="btn btn-quiet sh-copy" onClick={copy} data-act="copy-message" aria-live="polite">
+          <button type="button" className="btn btn-quiet sh-copy" onClick={copy} disabled={!!p.noPrice} data-act="copy-message" aria-live="polite">
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
             {copied ? 'ההודעה הועתקה' : 'העתקת הודעה'}
           </button>
@@ -251,6 +259,8 @@ function fromPost(post: CommunityItem): SendProp {
     sqm: p.sqm,
     price: p.showPrice === false ? 0 : p.price,
     rent: d.deal === 'rent',
+    // a price that is hidden is still a price; only a rent that has none is held
+    noPrice: d.deal === 'rent' && !(p.price > 0),
     image: p.images?.[0] ?? post.image,
     group: d.category === 'business' ? 'business' : 'home',
     kind: d.ptype || undefined,

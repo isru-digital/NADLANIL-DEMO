@@ -139,7 +139,7 @@ export function PropertyPicker({ open, onClose }: { open: boolean; onClose: () =
                         </>
                       )}
                     </small>
-                    <strong className="num">{propPriceShort(it)}</strong>
+                    <strong className="num">{it.price > 0 ? propPriceShort(it) : 'לא נקבע מחיר'}</strong>
                   </span>
                 </>
               )
@@ -457,7 +457,7 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
         {!owner && (
           <label className="rf-field">
             <span className="rf-label">{side === 'renter' ? 'תקציב לחודש (לא חובה)' : 'תקציב (לא חובה)'}</span>
-            <input className="input ltr num" inputMode="numeric" value={budget ? Number(budget).toLocaleString('en-US') : ''} onChange={(e) => setBudget(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder={side === 'renter' ? '6,000' : '2,500,000'} autoComplete="off" data-f="budget" />
+            <input className="input ltr num" inputMode="numeric" value={budget ? Number(budget).toLocaleString('en-US') : ''} onChange={(e) => setBudget(e.target.value.replace(/\D/g, '').slice(0, 9))} placeholder={side === 'renter' ? 'למשל 6,000' : 'למשל 2,500,000'} autoComplete="off" data-f="budget" />
           </label>
         )}
         <label className="rf-field">

@@ -29,6 +29,8 @@ export type SendProp = {
   sqm?: number
   price: number
   rent: boolean
+  /** prompt 111, round 2: a rent whose card has no price at all. It is not sent to a buyer until it has one */
+  noPrice?: boolean
   image?: string
   /** what the card holds beyond that (prompt 75). A match of another broker has none of these */
   group?: PropGroup
@@ -78,6 +80,7 @@ export const fromCard = (it: CrmItem): SendProp => {
     sqm: it.sqm,
     price: it.price,
     rent: dealOf(it) === 'rent',
+    noPrice: dealOf(it) === 'rent' && !(it.price > 0),
     image: it.image,
     group,
     kind,

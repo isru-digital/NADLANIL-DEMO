@@ -18,6 +18,7 @@ import { createShare } from './shares.js'
 import { sendChatPush, sendCommentPush } from './push.js'
 import { dropUnused } from './media.js'
 import { REMOVE_AFTER, touchWrite } from './listing.js'
+import { rentProblem } from './priceLimits.js'
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
 
@@ -116,6 +117,16 @@ const PROFILE = {
   display_name: ['display_name', line(40, 2)],
   tagline: ['tagline', line(40)],
   cities: ['cities_json', brokerCities],
+}
+
+/**
+ * Prompt 111: the ceiling of a monthly rent, on a post of a property. A post has no column for the deal or the group:
+ * they ride in its tags ("~deal=rent", "~group=business"), which is where the feed reads them from too.
+ */
+function rentOfPost(tags, price) {
+  const list = Array.isArray(tags) ? tags : arr(tags)
+  if (!list.includes('~is=property') || !list.includes('~deal=rent')) return null
+  return rentProblem('rent', list.includes('~group=business') ? 'business' : 'home', price)
 }
 
 /** Reads a request by a list. `all`: a new row, every field; else only what came. A key that is not on the list is refused. */
@@ -327,6 +338,10 @@ async function createPost(env, request, me, tools) {
   const { row, fields } = readFields(POST, body, true)
   // a picture with no words is a post too (a story)
   if (!fields.title && !fields.body && !fields.image_url && !row.title && !row.body && !row.image_url) fields.body = 'צריך כותרת או טקסט'
+  if (!fields.price && !fields.tags) {
+    const bad = rentOfPost(row.tags_json, row.price)
+    if (bad) return json({ error: bad, fields: { price: bad } }, 400)
+  }
   if (Object.keys(fields).length) return json({ error: 'חסרים פרטים או שיש פרט לא תקין.', fields }, 400)
   const refused = await checkProperty(env, row, me)
   if (refused) return refused
@@ -348,6 +363,11 @@ async function editPost(env, request, id, me, later) {
   if (!body) return json({ error: BAD }, 400)
   const { row, fields } = readFields(POST, body, false)
   if (!Object.keys(fields).length && !(row.title ?? post.title) && !(row.body ?? post.body) && !(row.image_url ?? post.image_url)) fields.body = 'צריך כותרת או טקסט'
+  // prompt 111: an edit that carries the price or the tags is checked on the post as it will be
+  if (!Object.keys(fields).length && ('price' in row || 'tags_json' in row)) {
+    const bad = rentOfPost('tags_json' in row ? row.tags_json : post.tags_json, 'price' in row ? row.price : post.price)
+    if (bad) return json({ error: bad, fields: { price: bad } }, 400)
+  }
   if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
   // the check runs on the property and the street as they will be after this change
   const next = { property_id: 'property_id' in row ? row.property_id : post.property_id, street: 'street' in row ? row.street : post.street }
@@ -381,6 +401,11 @@ async function bumpPost(env, request, id, me) {
   Object.assign(fields, price.fields)
   if (!empty(body.status) && !BUMP_STATUS.includes(body.status)) fields.status = 'סטטוס לא מוכר'
   if (Object.keys(fields).length) return json({ error: 'יש פרט לא תקין.', fields }, 400)
+  // prompt 111: a lift with a new price is held by the same ceiling
+  if (price.value !== null) {
+    const bad = rentOfPost(post.tags_json, price.value)
+    if (bad) return json({ error: bad, code: 'rent_limit', fields: { price: bad } }, 400)
+  }
 
   const now = Date.now()
   const ready = (post.bumped_at ?? post.created_at) + BUMP_GAP

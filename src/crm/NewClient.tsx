@@ -14,7 +14,7 @@ import '../styles/new-client.css'
 import { PlacePicker } from '../components/PlacePicker'
 import { CityFind } from '../components/CityFind'
 import '../styles/post-form.css'
-import { DescField, Fields, bySize, cardToItem, emptyDraft, missOf, num, showMiss } from '../green/PropertyFields'
+import { DescField, Fields, bySize, cardToItem, emptyDraft, missOf, num, rentBlocks, showMiss } from '../green/PropertyFields'
 import type { Draft, Miss } from '../green/PropertyFields'
 import PhotoPicker from '../green/PhotoPicker'
 import { useDropPhotos } from '../green/photoUpload'
@@ -505,6 +505,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                 missingCoop={!!miss.coop}
                 missingHood={!!miss.hood}
                 missingStreet={!!miss.street}
+                missingPrice={!!miss.price}
               />
               <DescField
                 desc={home.desc}
@@ -546,7 +547,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
                 </label>
                 <label className="ct-field">
                   <span className="ct-label">{type === 'landlord' ? 'שכירות לחודש, בשקלים' : 'מחיר, בשקלים'}</span>
-                  <input className="input num" inputMode="numeric" value={sumText} onChange={(e) => setSumText(e.target.value)} placeholder={type === 'landlord' ? '5200' : '2650000'} autoComplete="off" data-f="sum" />
+                  <input className="input num" inputMode="numeric" value={sumText} onChange={(e) => setSumText(e.target.value)} placeholder={type === 'landlord' ? 'למשל 5,200' : 'למשל 2,650,000'} autoComplete="off" data-f="sum" />
                 </label>
               </div>
             </section>
@@ -565,7 +566,7 @@ export default function NewClient({ open, onClose, isOffice, onAdd, searchOnly =
           )}
         </div>
         <div className="modal-foot">
-          <button className="btn btn-gold" type="submit" disabled={uploading} data-act={edit ? 'save-client' : 'add-client'}>
+          <button className="btn btn-gold" type="submit" disabled={uploading || (filled && rentBlocks(card))} data-act={edit ? 'save-client' : 'add-client'}>
             {edit ? <Check /> : <Plus />}
             {edit ? 'שמירת השינויים' : filled ? 'שמירת הלקוח והנכס' : 'הוספת הלקוח'}
           </button>

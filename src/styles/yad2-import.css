@@ -1044,3 +1044,8 @@ html[data-mode='night'] .y2 {
   font-size: 12px;
   color: var(--text-dim);
 }
+
+/* prompt 111: a field beside one that carries a message keeps its own height, at the top of its row */
+.y2-field {
+  align-content: start;
+}

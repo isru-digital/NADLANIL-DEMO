@@ -2,6 +2,8 @@ import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { ArrowUp, Check, Handshake, X } from 'lucide-react'
 import { SnapSlider } from '../components/SnapSlider'
 import { COOP_STOPS, RENT_COOP_STOPS, coopFits, coopShekels, monthText, PRICE_LIKELY_LOW, PRICE_TYPED_MAX, coopAmount, coopStop, coopText, priceCaret, priceDigits, priceGroups, priceWords, shekels } from '../config/coop'
+import { RENT_NO_PRICE, rentImportText, rentLimitText, rentTooHigh } from '../config/priceLimits'
+import type { PropGroup } from '../config/propertyTypes'
 import '../styles/post-form.css'
 
 /**
@@ -12,7 +14,15 @@ import '../styles/post-form.css'
  * 0 means "not chosen yet".
  */
 /* prompt 34: `rent` = the price is by the month, so it is low on purpose and is not offered times a thousand */
-export function PriceField({ price, onPrice, rent = false }: { price: number; onPrice: (n: number) => void; rent?: boolean }) {
+/* prompt 111: a monthly rent has a ceiling by its group. Above it the box says so at once and keeps what was typed;
+   `dropped` = a price that was read from an ad or a message was above it and was not filled in; `missing` = a save
+   was tried with no rent at all */
+export function PriceField({ price, onPrice, rent = false, group = 'home', dropped = 0, missing = false }: { price: number; onPrice: (n: number) => void; rent?: boolean; group?: PropGroup | ''; dropped?: number; missing?: boolean }) {
+  const g: PropGroup = group === 'business' ? 'business' : 'home'
+  // round 2: a rent that an import found above the ceiling was not filled in: the box says the sum that was found
+  const lost = rent && dropped > 0 && !price
+  const over = rent && rentTooHigh('rent', g, price)
+  const wrong = lost ? rentImportText(dropped) : over ? rentLimitText(g) : rent && missing && !price ? RENT_NO_PRICE : ''
   const [text, setText] = useState(() => priceGroups(price))
   const box = useRef<HTMLInputElement>(null)
   const caret = useRef<number | null>(null)
@@ -44,7 +54,7 @@ export function PriceField({ price, onPrice, rent = false }: { price: number; on
   }
   const times = !rent && price > 0 && price < PRICE_LIKELY_LOW ? price * 1000 : 0
   return (
-    <div className="field pf-money" data-f="price-field" data-price-value={price || ''}>
+    <div className={`field pf-money${wrong ? ' is-missing' : ''}`} data-f="price-field" data-price-value={price || ''} data-price-wrong={wrong ? (lost ? 'import' : over ? 'limit' : 'empty') : undefined}>
       <label className="field-label" htmlFor="pf-price">
         {rent ? 'מחיר לחודש' : 'מחיר'}
       </label>
@@ -68,9 +78,10 @@ export function PriceField({ price, onPrice, rent = false }: { price: number; on
               box.current?.blur()
             }
           }}
-          placeholder={rent ? '6,500' : '2,790,000'}
+          placeholder={lost ? 'מחיר לחודש' : rent ? 'למשל 6,500' : 'למשל 2,790,000'}
           aria-label={rent ? 'מחיר השכירות לחודש, בשקלים' : 'מחיר הנכס, בשקלים'}
-          aria-describedby="pf-price-say"
+          aria-describedby={wrong ? 'pf-price-say pf-price-err' : 'pf-price-say'}
+          aria-invalid={!!wrong}
           data-f="price"
         />
         {price > 0 && (
@@ -82,6 +93,11 @@ export function PriceField({ price, onPrice, rent = false }: { price: number; on
       <small className={`pf-hint pf-say${price ? ' is-filled' : ''}`} id="pf-price-say" data-price-say aria-live="polite">
         {price ? `${priceWords(price)}${rent ? ' לחודש' : ''}` : 'כותבים את הסכום בספרות, והוא יסתדר לבד.'}
       </small>
+      {wrong && (
+        <em className="pf-err" id="pf-price-err" role="alert" data-err="rent-price">
+          {wrong}
+        </em>
+      )}
       {times > 0 && times <= PRICE_TYPED_MAX && (
         <button type="button" className="pf-lift" onClick={() => onPrice(times)} data-act="price-x1000">
           <ArrowUp aria-hidden />

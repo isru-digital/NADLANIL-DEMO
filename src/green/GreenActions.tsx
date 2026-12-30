@@ -28,7 +28,8 @@ import { Toggle } from '../components/Toggle'
 import CommunityCard from '../components/CommunityCard'
 import { topicById } from '../config/topics'
 import { coopFits } from '../config/coop'
-import { DescField, Fields, cardToItem, emptyDraft, missOf, num, showMiss } from './PropertyFields'
+import { DescField, Fields, cardToItem, emptyDraft, missOf, num, rentBlocks, showMiss } from './PropertyFields'
+import { RENT_MAX, rentProblem } from '../config/priceLimits'
 import { MyPostPicker, myPostsForCard, postToDraft } from '../crm/fromMyPost'
 import { postOf } from '../owner/OwnerPublish'
 import type { FromPost } from '../crm/fromMyPost'
@@ -42,7 +43,9 @@ import '../styles/crm-edit.css'
  * The pop-ups of the actions that work in the browser in the green version: a new CRM card, sharing a post with
  * the community, and "מוואטסאפ למערכת". Everything stays in this browser; nothing is sent anywhere.
  */
-const toDraft = (p: Parsed): Draft => ({ ...emptyDraft, kind: p.kind, city: p.city || 'פתח תקווה', rooms: p.rooms ? String(p.rooms) : '', price: p.price ? String(p.price) : '', sqm: p.sqm ? String(p.sqm) : '', deal: p.deal, extras: p.extras })
+/** prompt 111: a monthly rent that was read from a message and is above the ceiling is not filled in; the box says why */
+const rentOver = (p: Parsed) => p.kind === 'property' && p.deal === 'rent' && !!p.price && p.price > RENT_MAX.home
+const toDraft = (p: Parsed): Draft => ({ ...emptyDraft, kind: p.kind, city: p.city || 'פתח תקווה', rooms: p.rooms ? String(p.rooms) : '', price: p.price && !rentOver(p) ? String(p.price) : '', priceDropped: rentOver(p) ? (p.price ?? 0) : 0, sqm: p.sqm ? String(p.sqm) : '', deal: p.deal, extras: p.extras })
 /**
  * Prompt 107: what "ייבוא מיד 2" brought, onto the form. Only what the ad says is written; a field the ad says
  * nothing about keeps what the broker already filled. A new city takes the old neighbourhood and street away with
@@ -70,7 +73,8 @@ const fillFromBrought = (was: Draft, f: Form): Draft => {
     ...(street ? { street, houseNo, aptNo: '' } : {}),
     ...(business ? { rooms: '' } : rooms ? { rooms: String(Math.min(rooms, 6)) } : {}),
     ...(numOf(f.sqm) ? { sqm: String(numOf(f.sqm)) } : {}),
-    ...(numOf(f.price) ? { price: String(numOf(f.price)) } : {}),
+    // prompt 111: a rent above the ceiling was already taken out of what was brought (yad2Pull.ts); the box is left empty and says why
+    ...(f.priceDropped ? { price: '', priceDropped: f.priceDropped } : numOf(f.price) ? { price: String(numOf(f.price)), priceDropped: 0 } : {}),
     ...(f.parking !== null ? { parking: f.parking } : {}),
     ...(f.renewal ? { renewal: true } : {}),
     ...(extras.length ? { extras } : {}),
@@ -308,7 +312,8 @@ export default function GreenActions() {
 
   const saveCard = () => {
     const rooms = num(card.rooms)
-    const miss = missOf(card, client, photos)
+    // prompt 111, round 2: a rent that goes up in the feed with this save needs its price; a card of the CRM alone does not
+    const miss = missOf(card, client, photos, publishNow && !fromPost)
     if (miss) {
       setCardMiss(miss)
       showMiss(miss)
@@ -341,9 +346,10 @@ export default function GreenActions() {
 
   const publishWa = () => {
     if (!waDraft) return
-    if (waDraft.kind === 'property' && (!waDraft.deal || !coopFits(waDraft.coopPct, waDraft.deal))) {
+    const waPrice = waDraft.kind === 'property' && !!rentProblem(waDraft.deal, waDraft.category, num(waDraft.price))
+    if (waDraft.kind === 'property' && (!waDraft.deal || waPrice || !coopFits(waDraft.coopPct, waDraft.deal))) {
       setWaMiss(true)
-      const first = waDraft.deal ? '.ga [data-f="coop"]' : '.ga [data-f="deal"]'
+      const first = !waDraft.deal ? '.ga [data-f="deal"]' : waPrice ? '.ga [data-f="price-field"]' : '.ga [data-f="coop"]'
       window.setTimeout(() => document.querySelector(first)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
       return
     }
@@ -524,7 +530,7 @@ export default function GreenActions() {
           )}
           </>
           )}
-          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} missingStreet={!!cardMiss.street} />
+          <Fields draft={card} set={(d) => setCard((c) => ({ ...c, ...d }))} categories full missing={!!cardMiss.kind} missingCoop={!!cardMiss.coop} missingHood={!!cardMiss.hood} missingDeal={!!cardMiss.deal} missingStreet={!!cardMiss.street} missingPrice={!!cardMiss.price} />
           {card.kind === 'property' && <DescField desc={card.desc} owner={owned?.name ?? client} onChange={(desc) => {
                 setCard((c) => ({ ...c, desc }))
                 // the message about the owner's name belongs to the try that was stopped: writing again starts clean
@@ -567,7 +573,7 @@ export default function GreenActions() {
           )}
           {editing ? (
             <div className="ga-edit-foot">
-              <button type="button" className="btn cf-safe" onClick={saveEdit} disabled={uploading} data-act="save-edit">
+              <button type="button" className="btn cf-safe" onClick={saveEdit} disabled={uploading || rentBlocks(card)} data-act="save-edit">
                 <Check aria-hidden /> שמירה
               </button>
               <button type="button" className="btn btn-ghost" onClick={leave} data-act="cancel-edit">
@@ -575,7 +581,7 @@ export default function GreenActions() {
               </button>
             </div>
           ) : (
-          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard} disabled={uploading} data-publish={publishNow ? 'now' : undefined}>
+          <button type="button" className="btn btn-gold btn-lg ga-go" onClick={saveCard} disabled={uploading || rentBlocks(card, publishNow && !fromPost)} data-publish={publishNow ? 'now' : undefined}>
             {publishNow && !fromPost ? 'שמירה ופרסום בקהילה' : 'הוספה ל-CRM'} <ArrowLeft />
           </button>
           )}
@@ -629,7 +635,7 @@ export default function GreenActions() {
                   </small>
                 </div>
               </div>
-              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} missingDeal={waMiss} missingStreet={waStreet} place />
+              <Fields draft={waDraft} set={(d) => setWaDraft((c) => (c ? { ...c, ...d } : c))} kinds={['נכס לשיתוף פעולה', 'מחפש לקונה']} missingCoop={waMiss} missingDeal={waMiss} missingStreet={waStreet} missingPrice={waMiss} place />
               <p className="ga-privacy">
                 <ShieldCheck /> {waPhone ? 'מצאנו מספר טלפון בהודעה, והוא לא יתפרסם. ' : ''}שמות ומספרי טלפון של לקוחות לא מתפרסמים בקהילה.
               </p>
@@ -637,7 +643,7 @@ export default function GreenActions() {
                 <button type="button" className="btn btn-ghost btn-lg" onClick={() => setWaDraft(null)}>
                   חזרה להודעה
                 </button>
-                <button type="button" className="btn btn-gold btn-lg" onClick={publishWa}>
+                <button type="button" className="btn btn-gold btn-lg" onClick={publishWa} disabled={rentBlocks(waDraft, true)} data-act="publish-wa">
                   <Send /> אישור ופרסום בקהילה
                 </button>
               </div>

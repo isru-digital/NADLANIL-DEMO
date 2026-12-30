@@ -10,6 +10,7 @@ import { AD_MAX, pricePerSqm, readAdLink, splitPaste } from '../green/yad2'
 import type { AdLink } from '../green/yad2'
 import { allExtras, knownCities } from '../green/whatsapp'
 import { cardToItem, emptyDraft } from '../green/PropertyFields'
+import { rentImportText, rentLimitText, rentTooHigh } from '../config/priceLimits'
 import { greenUi } from '../green/ui'
 import { clearMatch, hasPlaces, loadHoodStreets, loadPlaces, streetVerdict, streetsLocked } from '../config/places'
 import type { CityPlaces } from '../config/places'
@@ -60,6 +61,9 @@ function wrong(f: Form): Partial<Record<Key | 'floors', string>> {
   const out: Partial<Record<Key | 'floors', string>> = {}
   if (!f.city.trim()) out.city = 'חסרה עיר.'
   if (f.price.trim() && !(numOf(f.price) > 0 && numOf(f.price) <= 2_000_000_000)) out.price = 'המחיר צריך להיות גדול מ-0.'
+  // prompt 111: a rent is not saved above its ceiling (said live, under the field). With no price it is saved, as a
+  // sale is, also when the price that the ad carried was left out: the line about it stays, and does not hold the save
+  else if (rentTooHigh(f.deal, f.category, numOf(f.price))) out.price = rentLimitText(f.category)
   if (f.rooms.trim() && !(numOf(f.rooms) >= 0.5 && numOf(f.rooms) <= 20)) out.rooms = 'בין 0.5 ל-20 חדרים.'
   if (f.sqm.trim() && !(numOf(f.sqm) > 0 && numOf(f.sqm) <= 100_000)) out.sqm = 'הגודל צריך להיות גדול מ-0.'
   const fl = f.floor.trim()
@@ -543,14 +547,18 @@ export default function Yad2Import() {
   const tags = [form.floor.trim() ? `קומה ${form.floor.trim()}${Number(form.floors) ? ` מתוך ${Number(form.floors)}` : ''}` : '', numOf(form.sqm) ? `${numOf(form.sqm)} מ"ר` : '', form.parking ? (form.parking > 1 ? `${form.parking} חניות` : 'חניה') : '', ...form.extras].filter((t, i, all) => !!t && all.indexOf(t) === i)
   const verdict = useMemo(() => (form.hood.trim() && form.street.trim() ? streetVerdict(form.city.trim(), [form.hood.trim()], form.street.trim()) : 'free'), [form.city, form.hood, form.street, places, hoodsReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const diff = dup && dup.price > 0 && price > 0 ? price - dup.price : 0
+  // prompt 111: said as soon as it is so, and it follows the deal and the group as they are switched; while it shows, nothing is saved
+  const priceLost = form.deal === 'rent' && !!form.priceDropped && !price
+  const rentOver = form.deal === 'rent' && rentTooHigh('rent', form.category, price)
+  const rentNote = priceLost ? rentImportText(form.priceDropped ?? 0) : rentOver ? rentLimitText(form.category) : ''
 
   const field = (k: Key | 'floors', label: string, input: React.ReactNode) => (
-    <label className={`y2-field${k !== 'floors' && !has(form, k) ? ' is-missing' : ''}${errs[k] ? ' is-bad' : ''}`} data-field={k}>
+    <label className={`y2-field${k !== 'floors' && !has(form, k) ? ' is-missing' : ''}${errs[k] || (k === 'price' && rentNote) ? ' is-bad' : ''}`} data-field={k}>
       <span className="y2-label">{label}</span>
       {input}
-      {errs[k] && (
-        <span className="y2-err" role="alert" data-err={k}>
-          {errs[k]}
+      {(errs[k] || (k === 'price' && rentNote)) && (
+        <span className="y2-err" role="alert" data-err={k === 'price' && rentNote ? 'rent-price' : k}>
+          {k === 'price' && rentNote ? rentNote : errs[k]}
         </span>
       )}
     </label>
@@ -773,11 +781,11 @@ export default function Yad2Import() {
                       <FolderOpen aria-hidden />
                       פתח את הנכס הקיים
                     </button>
-                    <button type="button" className="btn btn-sm btn-gold" data-act="dup-update" disabled={!!busy} onClick={() => void update()}>
+                    <button type="button" className="btn btn-sm btn-gold" data-act="dup-update" disabled={!!busy || rentOver} onClick={() => void update()}>
                       {busy === 'update' ? <LoaderCircle className="y2-spin" aria-hidden /> : <RotateCw aria-hidden />}
                       עדכן מחיר ופרטים בנכס הקיים
                     </button>
-                    <button type="button" className="btn btn-sm btn-ghost" data-act="dup-keep" disabled={!!busy} onClick={() => void save(true)}>
+                    <button type="button" className="btn btn-sm btn-ghost" data-act="dup-keep" disabled={!!busy || rentOver} onClick={() => void save(true)}>
                       <Plus aria-hidden />
                       שמור בכל זאת כנכס נפרד
                     </button>
@@ -814,7 +822,7 @@ export default function Yad2Import() {
                       )}
                     </>
                   ) : (
-                    <span className="y2-noprice">המחיר לא זוהה</span>
+                    <span className="y2-noprice" data-noprice={rentNote ? 'limit' : undefined}>{rentNote ? 'המחיר שבמודעה לא מולא' : 'המחיר לא זוהה'}</span>
                   )}
                 </div>
                 {tags.length > 0 && (
@@ -906,7 +914,7 @@ export default function Yad2Import() {
                 {field('floor', 'קומה', <input className="input num" autoComplete="off" value={form.floor} data-f="floor" onChange={(e) => set('floor', e.target.value)} />)}
                 {field('floors', 'מתוך כמה קומות', <input className="input num" inputMode="numeric" autoComplete="off" value={form.floors} data-f="floors" onChange={(e) => set('floors', e.target.value)} />)}
                 {field('sqm', 'מ"ר', <input className="input num" inputMode="numeric" autoComplete="off" value={form.sqm} data-f="sqm" onChange={(e) => set('sqm', e.target.value)} />)}
-                {field('price', form.deal === 'rent' ? 'מחיר לחודש (₪)' : 'מחיר (₪)', <input className="input num" inputMode="numeric" autoComplete="off" value={form.price ? Number(digits(form.price) || 0).toLocaleString('en-US') : ''} data-f="price" onChange={(e) => set('price', e.target.value.replace(/[^\d-]/g, ''))} />)}
+                {field('price', form.deal === 'rent' ? 'מחיר לחודש (₪)' : 'מחיר (₪)', <input className="input num" inputMode="numeric" autoComplete="off" value={form.price ? Number(digits(form.price) || 0).toLocaleString('en-US') : ''} data-f="price" aria-invalid={!!rentNote || !!errs.price} onChange={(e) => { set('price', e.target.value.replace(/[^\d-]/g, '')); if (form.priceDropped) set('priceDropped', 0) }} placeholder={priceLost ? 'מחיר לחודש' : undefined} />)}
                 <div className={`y2-field y2-wide${form.extras.length ? '' : ' is-missing'}`} data-field="extras">
                   <span className="y2-label" id="y2-extras">
                     תוספות
@@ -948,7 +956,7 @@ export default function Yad2Import() {
                 </div>
               )}
               <div className="y2-foot">
-                <button type="button" className="btn btn-gold y2-go" data-act="save" disabled={!!busy} aria-busy={busy === 'save'} onClick={() => void save()}>
+                <button type="button" className="btn btn-gold y2-go" data-act="save" disabled={!!busy || rentOver} aria-busy={busy === 'save'} onClick={() => void save()}>
                   {busy === 'save' ? <LoaderCircle className="y2-spin" aria-hidden /> : <Check aria-hidden />}
                   {busy === 'save' ? 'שומר...' : fail ? 'לנסות שוב' : 'שמירה ב-CRM'}
                 </button>
