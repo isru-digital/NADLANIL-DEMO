@@ -17,7 +17,7 @@ import { PUBLIC_SITE, VIP_DAYS, firstName, vipInviteMail } from './referralMail.
 import { israeliMobile, view, withCodes } from './waitlist.js'
 
 /** the terms a broker agrees to on the page of the invitation. The site shows the same word (src/config/terms.ts) */
-export const TERMS_VERSION = 'v1-2026-12-29'
+export const TERMS_VERSION = 'v2-2026-12-30'
 
 const HOUR = 3600_000
 const DAY = 24 * HOUR

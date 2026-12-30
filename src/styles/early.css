@@ -585,6 +585,10 @@ body:has(.ke) .dn {
 .pv strong {
   color: var(--text);
 }
+/* prompt 112: a path, an address of the site and an address of mail never split between two lines, so the slash always opens it on the left */
+.pv bdi[data-ltr] {
+  white-space: nowrap;
+}
 /* round 2: the logo and the small day and night button, in one line at the top */
 .pv-top {
   display: flex;

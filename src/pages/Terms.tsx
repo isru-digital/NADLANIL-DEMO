@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { COMMUNITY_NAME } from '../config/community'
-import { PRIVACY_PATH, TERMS_VERSION } from '../config/terms'
+import { PRIVACY_PATH, TERMS_UPDATED_AT, TERMS_VERSION } from '../config/terms'
 import CommunityBrand from '../community/CommunityBrand'
 import { ModeButton } from '../crm/BuyerTop'
 import { TERMS_BLOCKS } from './termsText'
@@ -13,6 +13,9 @@ import '../styles/early.css'
 /** `**...**` of the draft is bold; everything else is shown letter for letter */
 const LTR = /(https?:\/\/[A-Za-z0-9/_-]+(?:\.[A-Za-z0-9/_-]+)*|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|\/[a-z][a-z0-9/_-]*)/
 /** round 3: an address of the site, a path of it and an address of mail are kept left to right, so "/kehila/early" is not shown turned around */
+/** prompt 112: a number inside the Hebrew words (a clause, a sum, a count of years) is kept whole, in its own bdi */
+const NUM = /(\d+(?:[.,]\d+)*)/
+const numbers = (text: string): ReactNode => text.split(NUM).map((part, i) => (i % 2 ? <bdi key={i} data-num>{part}</bdi> : <Fragment key={i}>{part}</Fragment>))
 const plain = (text: string): ReactNode =>
   text.split(LTR).map((part, i) =>
     i % 2 ? (
@@ -20,10 +23,12 @@ const plain = (text: string): ReactNode =>
         {part}
       </bdi>
     ) : (
-      <Fragment key={i}>{part}</Fragment>
+      <Fragment key={i}>{numbers(part)}</Fragment>
     ),
   )
 const words = (text: string): ReactNode => text.split(/(\*\*[^*]+\*\*)/).map((part, i) => (part.startsWith('**') && part.endsWith('**') ? <strong key={i}>{plain(part.slice(2, -2))}</strong> : <Fragment key={i}>{plain(part)}</Fragment>))
+
+const VERSION_LINE = '**גרסה 2**'
 
 /** lines of a list that follow one another are one list */
 const grouped = TERMS_BLOCKS.reduce<(TermsBlock | ['ul', string[]])[]>((all, b) => {
@@ -67,6 +72,16 @@ export default function Terms() {
           if (b[0] === 'h1') return <h1 key={i}>{text}</h1>
           if (b[0] === 'h2') return <h2 key={i}>{text}</h2>
           if (b[0] === 'h3') return <h3 key={i}>{text}</h3>
+          // prompt 112: the day of the last change, under the line of the version
+          if (b[1] === VERSION_LINE)
+            return (
+              <Fragment key={i}>
+                <p data-terms-version>{text}</p>
+                <p data-terms-updated>
+                  עודכן לאחרונה: <bdi dir="ltr">{TERMS_UPDATED_AT}</bdi>
+                </p>
+              </Fragment>
+            )
           return <p key={i}>{text}</p>
         })}
         <p>

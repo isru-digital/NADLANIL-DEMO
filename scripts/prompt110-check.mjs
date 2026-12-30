@@ -284,7 +284,7 @@ parts.server = async () => {
   check('accept: החבר נוצר ב-members עם הפרטים המתוקנים, המייל של ההרשמה והרישיון של ההרשמה', !!mem && mem.status === 'approved' && mem.phone === '0549998877' && mem.work === 'office' && mem.office_name === 'שמש נכסים' && mem.cities === JSON.stringify(['חיפה', 'נשר']) && mem.license === orit.license_no && mem.license_status === 'verified' && !snap(s, 'members').includes('hacker@evil.example'), mem)
   check('accept: שם שנמצא במרשם הוא השם שנשמר (כמו בהרשמה הרגילה לקהילה)', mem.name === 'אורית שמש' && mem.registry_name === 'אורית שמש', [mem.name, mem.registry_name])
   check('accept: אושר בשם ההזמנה, עם מי ששלח אותה', mem.decided_at >= t1 && /הזמנת VIP/.test(mem.decided_by) && mem.decided_by.includes('itzik@test.local'), mem.decided_by)
-  check('accept: גרסת התקנון ומועד האישור נשמרים ב-members', mem.terms_version === TERMS_VERSION && mem.terms_version === 'v1-2026-12-29' && mem.terms_accepted_at >= t1, [mem.terms_version, mem.terms_accepted_at])
+  check('accept: גרסת התקנון ומועד האישור נשמרים ב-members', mem.terms_version === TERMS_VERSION && mem.terms_version === readFileSync('src/config/terms.ts', 'utf8').match(/TERMS_VERSION = '([^']+)'/)?.[1] && mem.terms_accepted_at >= t1, [mem.terms_version, mem.terms_accepted_at])
   const w = fresh(s, orit.id)
   check('accept: community_waitlist מקבל member_id ו-onboarded_at, וההזמנה מסומנת כמנוצלת', w.member_id === mem.id && w.onboarded_at >= t1 && s.rows('community_vip_invites').find((i) => i.token_hash === sha(kOrit)).used_at >= t1, w)
   const perk = s.db.prepare('SELECT w.priority_launch_month AS p, w.referral_count AS n FROM members m JOIN community_waitlist w ON w.member_id = m.id WHERE m.id = ?').get(mem.id)
@@ -367,7 +367,7 @@ parts.server = async () => {
   check('הטוקן לא מופיע באף כתובת של בקשה ל-API', !s.log.some((l) => secrets.some((k) => l.url.includes(k)) || /[?&]t=/.test(l.url)), s.log.filter((l) => /[?&]t=/.test(l.url)).slice(0, 2))
   const src = readFileSync('server/src/vip.js', 'utf8')
   check('קוד: vip.js לא כותב ללוג, ולא מחזיר את הטוקן בשגיאה', !/console\.(log|warn|error|info)/.test(src) && ![expired, revoked, usedLook, unknown, again].some((r) => secrets.some((k) => r.text.includes(k))))
-  check('קוד: TERMS_VERSION זהה בשרת ובאתר, והוא v1-2026-12-29', TERMS_VERSION === 'v1-2026-12-29' && readFileSync('src/config/terms.ts', 'utf8').match(/TERMS_VERSION = '([^']+)'/)?.[1] === TERMS_VERSION && readFileSync('server/src/vip.js', 'utf8').match(/TERMS_VERSION = '([^']+)'/)?.[1] === TERMS_VERSION, TERMS_VERSION)
+  check('קוד: TERMS_VERSION זהה בשרת ובאתר, והוא הגרסה שכתובה ב-src/config/terms.ts', /^v\d+-\d{4}-\d{2}-\d{2}$/.test(TERMS_VERSION) && readFileSync('src/config/terms.ts', 'utf8').match(/TERMS_VERSION = '([^']+)'/)?.[1] === TERMS_VERSION && readFileSync('server/src/vip.js', 'utf8').match(/TERMS_VERSION = '([^']+)'/)?.[1] === TERMS_VERSION, TERMS_VERSION)
   check('הטבלה leads של המשרד לא השתנתה', snap(s, 'leads') === leads)
   const mig = readFileSync('server/migrations/0011_vip_invites.sql', 'utf8')
   check('מיגרציה 0011: רק תוספות (CREATE / ADD COLUMN / INDEX), בלי מחיקה ובלי leads', !/\b(DROP|DELETE|UPDATE|RENAME)\b/i.test(mig.replace(/--.*$/gm, '')) && !/\bleads\b/.test(mig.replace(/--.*$/gm, '')) && /CREATE TABLE IF NOT EXISTS community_vip_invites/.test(mig) && !/\btoken\s+TEXT/i.test(mig))
@@ -766,10 +766,10 @@ for (const [tag, vp, mode] of [['390-day', PHONE, 'day'], ['390-night', PHONE, '
       })
       check(T(`/${where}: כפתור בהיר/כהה בראש הדף, בלי כפתור צף שמסתיר טקסט`), top.top >= 0 && top.top < 160 && top.h >= 44 && !top.floating && top.fixed === 0 && (await e.sideways()) <= 1, top)
       if (where === 'terms') {
-        check(T('/terms: RTL, גרסה 1 בלי תאריך, ועם הערכים שהושלמו'), (await e.$eval('.pv', (x) => x.dir)) === 'rtl' && (await e.$eval('.pv', (x) => x.dataset.terms)) === TERMS_VERSION && words.includes('גרסה 1') && !/תאריך עדכון אחרון|תאריך פרסום/.test(words) && ['נדלנאפ, שותפות מס\' 558652871', 'מתווכי מקרקעין בעלי רישיון תקף בלבד', 'נבדק מול פנקס המתווכים', '100 ש"ח', 'עד 2 ימי עסקים', '14 ימי עסקים', '30 ימי עסקים', 'המוסמכים בראשון לציון', 'כתובת: פיק"א 13, ראשון לציון'].every((v) => words.includes(v)), words.slice(0, 200))
+        check(T('/terms: RTL, גרסה 2, ועם הערכים שהושלמו'), (await e.$eval('.pv', (x) => x.dir)) === 'rtl' && (await e.$eval('.pv', (x) => x.dataset.terms)) === TERMS_VERSION && words.includes('גרסה 2') && !/תאריך עדכון אחרון|תאריך פרסום/.test(words) && ['נדלנאפ, שותפות מס\' 558652871', 'מתווכי מקרקעין בעלי רישיון תקף בלבד', 'לרבות פנקס המתווכים', '500 ש"ח', 'עד 2 ימי עסקים', '14 ימי עסקים', '7 שנים', 'המוסמכים בראשון לציון', 'כתובת: פיק"א 13, ראשון לציון'].every((v) => words.includes(v)), words.slice(0, 200))
         const sec = (n) => words.split('\n').find((l) => l.trim().startsWith(n)) ?? ''
         check(T('/terms 1.2: השותפות עם שמות השותפים'), sec('1.2.').includes("נדלנאפ, שותפות מס' 558652871, ששותפיה הם אופק בקשי כהן ואריאל סיבוני, פיק\"א 13, ראשון לציון"), sec('1.2.'))
-        check(T('/terms: הביטויים "או למי שמותר לו לעסוק בתיווך" ו"אם יתבקש" לא מופיעים'), !words.includes('או למי שמותר לו לעסוק בתיווך') && !words.includes('אם יתבקש') && sec('5.2.').includes('בעלי רישיון תקף בלבד') && sec('5.3.').includes('וימסור את מספר רישיון התיווך שלו'), [sec('5.2.'), sec('5.3.')])
+        check(T('/terms: הביטויים "או למי שמותר לו לעסוק בתיווך" ו"אם יתבקש" לא מופיעים'), !words.includes('או למי שמותר לו לעסוק בתיווך') && !words.includes('אם יתבקש') && sec('5.2.').includes('בעלי רישיון תקף בלבד') && sec('5.3.').includes('ומוסר את מספר רישיון התיווך שלו'), [sec('5.2.'), sec('5.3.')])
         const ltr = await e.$$eval('.pv bdi[data-ltr]', (bs) => bs.map((b) => [b.dir, b.textContent]))
         // as it is drawn: inside each bdi the first letter stands to the left of the last one (on one line), a path opens with its slash,
         // and the brackets around it stay outside the bdi
