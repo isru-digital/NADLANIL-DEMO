@@ -1,3 +1,4 @@
+import { CityFind } from '../components/CityFind'
 import { cardOfRow } from '../crm/serverCrm'
 import { asMember } from '../auth/session'
 import { addressLine, fullAddress } from '../community/place'
@@ -797,7 +798,14 @@ function PublishModal({
                               {c}
                             </button>
                           ))}
+                        {/* prompt 118a: a place the search found, or one written by hand, shows as a picked chip too */}
+                        {draft.referral.toCity && !cities.includes(draft.referral.toCity) && (
+                          <button type="button" className="chip" aria-pressed data-ref-city={draft.referral.toCity}>
+                            {draft.referral.toCity}
+                          </button>
+                        )}
                       </div>
+                      <CityFind id="crm-referral" free picked={draft.referral.toCity ? [draft.referral.toCity] : []} onPick={(c) => patch({ referral: { ...draft.referral!, toCity: c } })} />
                     </div>
                     <div className="ci-terms">
                       <strong>{REFERRAL_TERMS}</strong>

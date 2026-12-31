@@ -185,7 +185,7 @@ export async function vipAccept(env, request, tools) {
     // the number of the sign-up stands; one is taken from the page only when the sign-up has none
     license: /^\d{4,10}$/.test(row.license_no ?? '') ? row.license_no : String(b.license ?? '').replace(/[\s-]/g, '').slice(0, 20),
   }
-  const picked = b.cities === undefined || b.cities === null ? { cities: listOf(row.cities_json) } : readBrokerCities(b.cities)
+  const picked = b.cities === undefined || b.cities === null ? { cities: listOf(row.cities_json) } : readBrokerCities(b.cities, { free: true })
   m.cities = (picked.cities ?? []).filter((c) => c.length >= 2)
   const fields = {}
   if (m.name.length < 2) fields.name = 'צריך שם מלא.'

@@ -9,7 +9,7 @@ import '../styles/city-limit.css'
  * under the field once three are picked.
  */
 
-/** "עד 3 ערים (נבחרו 2/3)" */
+/** "עד 3 יישובים (נבחרו 2/3)" */
 export function CityCount({ n }: { n: number }) {
   return (
     <i className={`cm-count${n >= MAX_BROKER_CITIES ? ' is-full' : ''}`} data-city-count={n}>

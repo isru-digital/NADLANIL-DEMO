@@ -30,10 +30,10 @@ const check = (name, ok, detail = '') => {
 }
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
 const DESK = { width: 1440, height: 900 }
-const TOO_MANY = 'אפשר לבחור עד 3 ערים.'
-const FULL = 'אפשר לבחור עד 3 ערים. כדי להוסיף עיר אחרת, יש להסיר עיר שנבחרה.'
+const TOO_MANY = 'אפשר לבחור עד 3 יישובים.'
+const FULL = 'אפשר לבחור עד 3 יישובים. כדי להוסיף עיר אחרת, יש להסיר עיר שנבחרה.'
 const over = (n) => `נבחרו ${n} מתוך 3 ערים - כדי לשמור שינוי בערים, יש להסיר ערים עד ל-3 לכל היותר.`
-const count = (n) => `עד 3 ערים (נבחרו ${n}/3)`
+const count = (n) => `עד 3 יישובים (נבחרו ${n}/3)`
 const HEBREW = /[\u0590-\u05FF]/
 const until = async (is, ms = 7000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 60))) if (await is()) return true

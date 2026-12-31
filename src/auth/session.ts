@@ -20,6 +20,8 @@ export type MemberInfo = {
   work: 'office' | 'solo'
   office_name: string
   cities: string[]
+  /** prompt 118a: the places written by hand, not on the list of places (staff see them marked) */
+  cities_unlisted?: string[]
   areas: string
   status: 'pending' | 'approved' | 'rejected'
   reason: string

@@ -11,6 +11,7 @@ import '../styles/join-green.css'
 import '../styles/auth.css'
 import '../styles/admin.css'
 import '../styles/admin-dash.css'
+import '../styles/city-find.css'
 import { Breakdown, Decisions, Directory, Engagement, Folds, Kpis, MemberDetails, Signups, Visits } from './AdminDash'
 import type { Stats } from './AdminDash'
 import AdminNav from './AdminNav'
@@ -294,7 +295,8 @@ export default function Admin() {
                             {m.is_test && <em className="ad-test">בדיקה</em>}
                           </b>
                           <small>
-                            {m.cities.join(', ')} · {m.work === 'office' ? `משרד: ${m.office_name}` : 'עצמאי'} · נשלחה {when(m.created_at)}
+                            {m.cities.join(', ')}
+                            {m.cities_unlisted?.length ? ' (יישוב לא מהרשימה)' : ''} · {m.work === 'office' ? `משרד: ${m.office_name}` : 'עצמאי'} · נשלחה {when(m.created_at)}
                           </small>
                         </span>
                         <span className="dk-pend-acts">
@@ -398,7 +400,14 @@ export default function Admin() {
                   </div>
                   <div>
                     <dt>ערים</dt>
-                    <dd>{m.cities.join(', ')}</dd>
+                    <dd data-member-cities>
+                      {m.cities.join(', ')}
+                      {(m.cities_unlisted ?? []).map((c) => (
+                        <em key={c} className="fp-off" data-off-list={c}>
+                          יישוב לא מהרשימה: {c}
+                        </em>
+                      ))}
+                    </dd>
                   </div>
                   <div>
                     <dt>שכונות ואזורים</dt>

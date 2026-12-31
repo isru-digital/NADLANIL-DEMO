@@ -446,7 +446,7 @@ export function ReferralSheet({ open, onClose, initialCity = '' }: { open: boole
               {all ? 'פחות ערים' : 'עוד ערים'}
             </button>
           </div>
-          <CityFind id="referral" picked={city ? [city] : []} onPick={(c) => (c !== city ? (setCity(c), setHood('')) : undefined)} />
+          <CityFind id="referral" free picked={city ? [city] : []} onPick={(c) => (c !== city ? (setCity(c), setHood('')) : undefined)} />
         </div>
         {city && (
           <div className="rf-field" data-f="hood">

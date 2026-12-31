@@ -11,10 +11,11 @@ import { loadPlaces, samePlace } from './places'
 export const MAX_BROKER_CITIES = 3
 export const CITY_NAME_MAX = 40
 /** said under the field once three are picked */
-export const CITIES_FULL = 'אפשר לבחור עד 3 ערים. כדי להוסיף עיר אחרת, יש להסיר עיר שנבחרה.'
+export const CITIES_FULL = 'אפשר לבחור עד 3 יישובים. כדי להוסיף עיר אחרת, יש להסיר עיר שנבחרה.'
 /** said to whoever already had more than three kept, before the rule */
 export const citiesOver = (n: number) => `נבחרו ${n} מתוך 3 ערים - כדי לשמור שינוי בערים, יש להסיר ערים עד ל-3 לכל היותר.`
-export const cityCount = (n: number) => `עד 3 ערים (נבחרו ${n}/3)`
+// prompt 118a: a place of a regional council is not a city, and the words say so
+export const cityCount = (n: number) => `עד 3 יישובים (נבחרו ${n}/3)`
 
 /** two ways of writing one city that the spelling rules alone do not bring together */
 const ALIAS: Record<string, string> = { 'תל אביב יפו': 'תל אביב' }

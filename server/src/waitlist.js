@@ -9,7 +9,7 @@
  * The licence number is looked up in the brokers' registry with the same lookup as the sign-up (index.js). When the
  * registry does not answer, the sign-up is still kept, as 'pending_check'.
  */
-import { readBrokerCities } from './cities.js'
+import { readBrokerCities, unlistedOf } from './cities.js'
 import { PUBLIC_SITE, REFERRAL_GOAL, earlyWelcomeMail, firstName, referralProgressMail } from './referralMail.js'
 import { donePage } from './templates.js'
 import { vipFacts } from './vip.js'
@@ -43,7 +43,7 @@ export function israeliMobile(v) {
  */
 const cityList = (v) => {
   if (v === undefined || v === null) return { cities: [] }
-  const got = readBrokerCities(v)
+  const got = readBrokerCities(v, { free: true })
   return got.error ? got : { cities: got.cities.filter((c) => c.length >= 2) }
 }
 const listOf = (text) => {
@@ -55,7 +55,7 @@ const listOf = (text) => {
   }
 }
 /** what staff read. The secret of "להסרה מעדכונים" is nobody's to read */
-export const view = ({ unsubscribe_token, ...row }) => ({ ...row, cities: listOf(row.cities_json), consent_privacy: !!row.consent_privacy, referral_count: row.referral_count ?? 0, priority_launch_month: !!row.priority_launch_month, marketing_opt_out: !!row.marketing_opt_out })
+export const view = ({ unsubscribe_token, ...row }) => ({ ...row, cities: listOf(row.cities_json), cities_unlisted: unlistedOf(listOf(row.cities_json)), consent_privacy: !!row.consent_privacy, referral_count: row.referral_count ?? 0, priority_launch_month: !!row.priority_launch_month, marketing_opt_out: !!row.marketing_opt_out })
 
 // ---------------------------------------------------------------- prompt 104: inviting colleagues
 const DAY = 24 * HOUR

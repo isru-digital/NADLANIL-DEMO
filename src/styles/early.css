@@ -330,6 +330,11 @@ body:has(.ke) .dn {
   width: 18px;
   height: 18px;
 }
+/* prompt 118a: while the list of places is open, the line of the consent under it is not drawn, so no thin strip of
+   it (the underline of its link) shows under a short list. It is back the moment the list closes */
+.ke-field:has(.cc.is-open) + .ke-check {
+  visibility: hidden;
+}
 .cc-none {
   padding: 14px 12px;
   color: var(--ke-dim);

@@ -4,6 +4,7 @@ import { BadgeCheck, Check, CircleHelp, Clock3, Copy, Crown, Download, LoaderCir
 import { call } from './session'
 import { ago } from './LeadsPanel'
 import '../styles/early-admin.css'
+import '../styles/city-find.css'
 
 /**
  * "הרשמה מוקדמת" in the admin (prompt 78): the brokers who left their details on /kehila/early before the community
@@ -24,6 +25,8 @@ export type Signup = {
   phone: string
   email: string
   cities: string[]
+  /** prompt 118a: the places written by hand, not on the list of places */
+  cities_unlisted?: string[]
   utm_source: string
   utm_medium: string
   utm_campaign: string
@@ -584,7 +587,14 @@ export default function EarlyPanel({ onCount }: { onCount?: (fresh: number) => v
                   <ul className="es-cities" aria-label="אזורי עבודה" data-cities>
                     <MapPin aria-hidden />
                     {s.cities.map((c) => (
-                      <li key={c}>{c}</li>
+                      <li key={c}>
+                        {c}
+                        {s.cities_unlisted?.includes(c) && (
+                          <em className="fp-off" data-off-list={c}>
+                            יישוב לא מהרשימה
+                          </em>
+                        )}
+                      </li>
                     ))}
                   </ul>
                   <p className="es-mail">

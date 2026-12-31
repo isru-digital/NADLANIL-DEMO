@@ -376,7 +376,7 @@ export default function SignUp() {
                   )
                 })}
               </div>
-              <CityFind id="signup" many picked={cities} onPick={toggle} full={full} onBlocked={blocked} />
+              <CityFind id="signup" many free picked={cities} onPick={toggle} full={full} onBlocked={blocked} />
               <CityLimitNote n={cities.length} nudge={nudge} />
               {err('cities')}
             </fieldset>

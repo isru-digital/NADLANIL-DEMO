@@ -9,7 +9,7 @@ import { publicShare, sharePage } from './shares.js'
 import { staleSweep } from './listing.js'
 import { dropDevice, pushApi } from './push.js'
 import { media, mediaPhoto } from './media.js'
-import { readBrokerCities } from './cities.js'
+import { readBrokerCities, unlistedOf } from './cities.js'
 
 /**
  * The community's sign-up, for real: a broker asks to join, an approver says yes or no from an e-mail (or from the
@@ -73,6 +73,8 @@ const memberView = (m) => ({
   work: m.work,
   office_name: m.office_name,
   cities: safeList(m.cities),
+  // prompt 118a: the places that were written by hand, for staff to look at ("יישוב לא מהרשימה")
+  cities_unlisted: unlistedOf(safeList(m.cities)),
   areas: m.areas,
   status: m.status,
   reason: m.reason,
@@ -268,7 +270,7 @@ async function register(env, request, origin) {
     areas: str(b.areas, 300),
   }
   // prompt 88: up to three cities, each once. A fourth is refused, never cut silently; nothing sent is "no city", as before
-  const picked = b.cities === undefined || b.cities === null ? { cities: [] } : readBrokerCities(b.cities)
+  const picked = b.cities === undefined || b.cities === null ? { cities: [] } : readBrokerCities(b.cities, { free: true })
   m.cities = picked.cities ?? []
   // every field is required
   const errors = {}
